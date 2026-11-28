@@ -293,6 +293,10 @@ export class BranchDashboardService implements IBranchDashboardService {
               ? 'Venta corporativa B2B'
               : 'Venta mostrador POS';
 
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Number(f.total || 0) - (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0));
+
       return {
         id: f.id,
         consecutivo: `#${f.consecutivo}`,
@@ -301,7 +305,7 @@ export class BranchDashboardService implements IBranchDashboardService {
         clienteIniciales: obtenerIniciales(clienteNombre),
         tipoCliente,
         canalTexto,
-        total: Number(f.total),
+        total: totalNeto,
         estado: f.estado === 'anulada' ? 'anulada' : 'emitida',
       };
     });
@@ -449,23 +453,35 @@ export class BranchDashboardService implements IBranchDashboardService {
     let totalHoy = 0;
     for (const f of facturasHoy) {
       if (f.estado !== 'emitida') continue;
-      const total = Number(f.total ?? 0);
-      totalHoy += total;
+      const totalDevuelto = f.totalDevuelto !== undefined
+        ? Number(f.totalDevuelto)
+        : (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0);
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Math.round((Number(f.total || 0) - totalDevuelto) * 100) / 100);
+
+      totalHoy += totalNeto;
       const intervalo = intervaloDeHora(new Date(f.fecha).getHours());
-      acumulado.set(intervalo, (acumulado.get(intervalo) ?? 0) + total);
+      acumulado.set(intervalo, (acumulado.get(intervalo) ?? 0) + totalNeto);
     }
     const puntos: SalesVelocityPoint[] = INTERVALOS.map((hora) => ({ hora, ventasHoy: acumulado.get(hora) ?? 0 }));
 
-    const recientes: RecentInvoiceItem[] = todasFacturas.slice(0, 6).map((f) => ({
-      id: f.id,
-      numero: `#${f.consecutivo}`,
-      hora: horaCorta(f.fecha),
-      clienteNombre: clientesMap.get(f.clienteId)?.nombre || '—',
-      cajeroNombre: '—',
-      total: Number(f.total),
-      totalFormateado: formatCOP(Number(f.total)),
-      estado: f.estado === 'anulada' ? 'anulada' : 'completada',
-    }));
+    const recientes: RecentInvoiceItem[] = todasFacturas.slice(0, 6).map((f) => {
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Number(f.total || 0) - (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0));
+
+      return {
+        id: f.id,
+        numero: `#${f.consecutivo}`,
+        hora: horaCorta(f.fecha),
+        clienteNombre: clientesMap.get(f.clienteId)?.nombre || '—',
+        cajeroNombre: '—',
+        total: totalNeto,
+        totalFormateado: formatCOP(totalNeto),
+        estado: f.estado === 'anulada' ? 'anulada' : 'completada',
+      };
+    });
 
     const fechaFormateada = new Date().toLocaleDateString('es-CO', {
       weekday: 'long',
