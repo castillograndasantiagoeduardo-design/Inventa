@@ -84,7 +84,7 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                         </span>
                       </div>
                     ) : (
-                      <span className="font-mono font-bold text-brand-600 dark:text-brand-400">
+                      <span className="font-mono font-bold text-text">
                         {fac.totalFormateado}
                       </span>
                     )}
@@ -208,7 +208,7 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                       </span>
                     </div>
                   ) : (
-                    <span className="font-mono font-bold text-brand-600 dark:text-brand-400 text-base">
+                    <span className="font-mono font-bold text-text text-base">
                       {fac.totalFormateado}
                     </span>
                   )}

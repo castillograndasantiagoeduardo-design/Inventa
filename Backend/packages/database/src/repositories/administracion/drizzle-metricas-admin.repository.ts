@@ -50,18 +50,20 @@ export class DrizzleMetricasAdminRepository
       .from(facturas)
       .where(and(...condicionesFacturas));
 
-    // 2. Reembolsos por devoluciones de venta en el período y sucursal
+    // 2. Reembolsos por devoluciones de venta en el período y sucursal vinculadas a facturas emitidas
     const condicionesDevoluciones: SQL[] = [
       isNull(devoluciones_ventas.deleted_at),
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
     ];
     if (filtro.sucursalId !== undefined) {
-      condicionesDevoluciones.push(eq(devoluciones_ventas.sucursal_id, filtro.sucursalId));
+      condicionesDevoluciones.push(eq(facturas.sucursal_id, filtro.sucursalId));
     }
     if (filtro.desde !== undefined) {
-      condicionesDevoluciones.push(gte(devoluciones_ventas.fecha, filtro.desde));
+      condicionesDevoluciones.push(gte(facturas.fecha, filtro.desde));
     }
     if (filtro.hasta !== undefined) {
-      condicionesDevoluciones.push(lte(devoluciones_ventas.fecha, filtro.hasta));
+      condicionesDevoluciones.push(lte(facturas.fecha, filtro.hasta));
     }
 
     const [devolucionesAgg] = await this.db
@@ -69,6 +71,7 @@ export class DrizzleMetricasAdminRepository
         totalDevoluciones: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
       })
       .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
       .where(and(...condicionesDevoluciones));
 
     // 3. Costo total de los productos vendidos
@@ -102,6 +105,7 @@ export class DrizzleMetricasAdminRepository
         costoDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.cantidad} * ${productos.precio_compra}), '0.00')`,
       })
       .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
       .innerJoin(factura_items, eq(devoluciones_ventas.factura_item_id, factura_items.id_factura_item))
       .innerJoin(productos, eq(factura_items.producto_id, productos.id_producto))
       .where(and(...condicionesDevoluciones, eq(devoluciones_ventas.reingresa_stock, 1)));
@@ -175,28 +179,31 @@ export class DrizzleMetricasAdminRepository
       .groupBy(sql`${formatoSql}`)
       .orderBy(asc(sql`${formatoSql}`));
 
-    // Devoluciones agrupadas por el mismo período
+    // Devoluciones agrupadas por el mismo período de la factura emitida
     const condicionesDevoluciones: SQL[] = [
       isNull(devoluciones_ventas.deleted_at),
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
     ];
     if (filtro.sucursalId !== undefined) {
-      condicionesDevoluciones.push(eq(devoluciones_ventas.sucursal_id, filtro.sucursalId));
+      condicionesDevoluciones.push(eq(facturas.sucursal_id, filtro.sucursalId));
     }
     if (filtro.desde !== undefined) {
-      condicionesDevoluciones.push(gte(devoluciones_ventas.fecha, filtro.desde));
+      condicionesDevoluciones.push(gte(facturas.fecha, filtro.desde));
     }
     if (filtro.hasta !== undefined) {
-      condicionesDevoluciones.push(lte(devoluciones_ventas.fecha, filtro.hasta));
+      condicionesDevoluciones.push(lte(facturas.fecha, filtro.hasta));
     }
 
     const devolucionesRows = await this.db
       .select({
-        periodo: sql<string>`${formatoDevolucionesSql}`,
+        periodo: sql<string>`${formatoSql}`,
         totalDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
       })
       .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
       .where(and(...condicionesDevoluciones))
-      .groupBy(sql`${formatoDevolucionesSql}`);
+      .groupBy(sql`${formatoSql}`);
 
     const mapaDevoluciones = new Map<string, number>();
     for (const d of devolucionesRows) {
@@ -264,28 +271,31 @@ export class DrizzleMetricasAdminRepository
       .groupBy(sucursales.id_sucursal, sucursales.nombre)
       .orderBy(desc(sql`SUM(${factura_items.subtotal})`));
 
-    // Devoluciones por sucursal en el período
+    // Devoluciones por sucursal en el período vinculadas a facturas emitidas
     const condicionesDevolucionesSedes: SQL[] = [
       isNull(devoluciones_ventas.deleted_at),
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
     ];
     if (filtro.sucursalIds && filtro.sucursalIds.length > 0) {
-      condicionesDevolucionesSedes.push(inArray(devoluciones_ventas.sucursal_id, filtro.sucursalIds));
+      condicionesDevolucionesSedes.push(inArray(facturas.sucursal_id, filtro.sucursalIds));
     }
     if (filtro.desde !== undefined) {
-      condicionesDevolucionesSedes.push(gte(devoluciones_ventas.fecha, filtro.desde));
+      condicionesDevolucionesSedes.push(gte(facturas.fecha, filtro.desde));
     }
     if (filtro.hasta !== undefined) {
-      condicionesDevolucionesSedes.push(lte(devoluciones_ventas.fecha, filtro.hasta));
+      condicionesDevolucionesSedes.push(lte(facturas.fecha, filtro.hasta));
     }
 
     const devolucionesSedes = await this.db
       .select({
-        sucursalId: devoluciones_ventas.sucursal_id,
+        sucursalId: facturas.sucursal_id,
         totalDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
       })
       .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
       .where(and(...condicionesDevolucionesSedes))
-      .groupBy(devoluciones_ventas.sucursal_id);
+      .groupBy(facturas.sucursal_id);
 
     const mapaDevolucionesSedes = new Map<number, number>();
     for (const d of devolucionesSedes) {
