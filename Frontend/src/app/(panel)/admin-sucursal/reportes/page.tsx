@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   DollarSign,
@@ -13,6 +13,8 @@ import {
 import {
   useSalesReport,
   KpiReportCard,
+  SalesKpiDetailModal,
+  type SalesKpiDetailType,
   SalesTrendChart,
   PaymentMethodsBar,
   ErrorState,
@@ -25,6 +27,7 @@ function VentasReportView() {
   const defaultRange = obtenerRangoPreset('7d');
   const desde = searchParams.get('desde') || defaultRange.desde;
   const hasta = searchParams.get('hasta') || defaultRange.hasta;
+  const [detalleActivo, setDetalleActivo] = useState<SalesKpiDetailType | null>(null);
 
   const {
     data,
@@ -87,7 +90,7 @@ function VentasReportView() {
         </button>
       </div>
 
-      {/* Fila 1: KPIs con variaciones del período anterior */}
+      {/* Fila 1: KPIs interactivos con variaciones del período anterior y desglose al pulsar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Vendido */}
         <KpiReportCard
@@ -96,7 +99,8 @@ function VentasReportView() {
           icon={<DollarSign className="w-4 h-4" />}
           variacionAbsoluta={comparativaPeriodoAnterior.variacionTotalVendido}
           variacionPorcentual={comparativaPeriodoAnterior.variacionPorcentualTotalVendido}
-          explicacionContexto="Facturas emitidas"
+          explicacionContexto="Ver ventas netas"
+          onClick={() => setDetalleActivo('total_vendido')}
         />
 
         {/* Facturas Emitidas */}
@@ -106,7 +110,8 @@ function VentasReportView() {
           icon={<Receipt className="w-4 h-4" />}
           variacionAbsoluta={comparativaPeriodoAnterior.variacionFacturas}
           variacionPorcentual={comparativaPeriodoAnterior.variacionPorcentualFacturas}
-          explicacionContexto="Transacciones válidas"
+          explicacionContexto="Ver comprobantes"
+          onClick={() => setDetalleActivo('facturas_emitidas')}
         />
 
         {/* Ticket Promedio */}
@@ -115,6 +120,7 @@ function VentasReportView() {
           value={formatCOP(resumen.ticketPromedio)}
           icon={<DollarSign className="w-4 h-4" />}
           explicacionContexto="Ventas / Facturas"
+          onClick={() => setDetalleActivo('ticket_promedio')}
         />
 
         {/* Anuladas (inverso: un aumento es negativo) */}
@@ -124,6 +130,7 @@ function VentasReportView() {
           icon={<AlertOctagon className="w-4 h-4" />}
           explicacionContexto={`${resumen.totalAnuladas} anulada(s)`}
           inverso={true}
+          onClick={() => setDetalleActivo('facturas_anuladas')}
         />
 
         {/* Devoluciones (inverso) */}
@@ -133,6 +140,7 @@ function VentasReportView() {
           icon={<RotateCcw className="w-4 h-4" />}
           explicacionContexto={`${resumen.totalDevoluciones} reembolso(s)`}
           inverso={true}
+          onClick={() => setDetalleActivo('devoluciones')}
         />
       </div>
 
@@ -141,6 +149,17 @@ function VentasReportView() {
 
       {/* Fila 3: Desglose por método de pago */}
       <PaymentMethodsBar desglose={desgloseMetodosPago} />
+
+      {/* Modal de desglose interactivo de la tarjeta seleccionada */}
+      <SalesKpiDetailModal
+        open={Boolean(detalleActivo)}
+        type={detalleActivo}
+        onClose={() => setDetalleActivo(null)}
+        sucursalId={data.sucursalId}
+        desde={data.rango.desde}
+        hasta={data.rango.hasta}
+        resumen={resumen}
+      />
     </div>
   );
 }

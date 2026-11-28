@@ -17,8 +17,8 @@ interface InvoiceDetailModalProps {
   isOpen: boolean;
   facturaId: string | null;
   onClose: () => void;
-  onAnularClick: (factura: FacturaSede) => void;
-  onDevolucionClick: (factura: FacturaSede) => void;
+  onAnularClick?: (factura: FacturaSede) => void;
+  onDevolucionClick?: (factura: FacturaSede) => void;
 }
 
 export function InvoiceDetailModal({
@@ -98,7 +98,7 @@ export function InvoiceDetailModal({
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {factura && !esAnulada && (
+            {factura && !esAnulada && onAnularClick && (
               <button
                 type="button"
                 onClick={() => onAnularClick(factura)}
@@ -118,7 +118,7 @@ export function InvoiceDetailModal({
               Cerrar
             </button>
 
-            {factura && !esAnulada && tieneUnidadesDevolvibles && (
+            {factura && !esAnulada && tieneUnidadesDevolvibles && onDevolucionClick && (
               <button
                 type="button"
                 onClick={() => onDevolucionClick(factura)}
