@@ -34,10 +34,10 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
   constructor(private readonly db: Database) {}
 
   public async obtenerReporteVentas(params: ParametrosReporteVentas): Promise<ReporteVentasDto> {
-    // 1. Facturas emitidas válidas del período
+    // 1. Facturas emitidas válidas del período (importe bruto)
     const [facturasAgg] = await this.db
       .select({
-        totalVendido: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
+        totalBruto: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
         totalFacturas: sql<number>`COUNT(${facturas.id_factura})`,
       })
       .from(facturas)
@@ -51,7 +51,7 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
         ),
       );
 
-    // 2. Facturas anuladas
+    // 2. Facturas anuladas del período
     const [anuladasAgg] = await this.db
       .select({
         montoAnuladas: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
@@ -68,28 +68,58 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
         ),
       );
 
-    // 3. Devoluciones de ventas
+    // 3. Devoluciones de ventas asociadas únicamente a facturas emitidas (no anuladas) del período
     const [devolucionesAgg] = await this.db
       .select({
         montoDevoluciones: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
         totalDevoluciones: sql<number>`COUNT(${devoluciones_ventas.id_devolucion_venta})`,
       })
       .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
       .where(
         and(
-          eq(devoluciones_ventas.sucursal_id, params.sucursalId),
+          eq(facturas.sucursal_id, params.sucursalId),
+          eq(facturas.estado, 'emitida'),
+          isNull(facturas.deleted_at),
           isNull(devoluciones_ventas.deleted_at),
-          gte(devoluciones_ventas.fecha, params.desde),
-          lte(devoluciones_ventas.fecha, params.hasta),
+          gte(facturas.fecha, params.desde),
+          lte(facturas.fecha, params.hasta),
         ),
       );
 
-    // 4. Desglose por método de pago
-    const pagosRows = await this.db
+    // Devoluciones agrupadas por factura para ajustar proporcionalmente los métodos de pago
+    const devolucionesPorFacturaRows = await this.db
       .select({
+        facturaId: devoluciones_ventas.factura_id,
+        montoDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(
+        and(
+          eq(facturas.sucursal_id, params.sucursalId),
+          eq(facturas.estado, 'emitida'),
+          isNull(facturas.deleted_at),
+          isNull(devoluciones_ventas.deleted_at),
+          gte(facturas.fecha, params.desde),
+          lte(facturas.fecha, params.hasta),
+        ),
+      )
+      .groupBy(devoluciones_ventas.factura_id);
+
+    const mapaDevPorFactura = new Map<string, number>();
+    for (const row of devolucionesPorFacturaRows) {
+      mapaDevPorFactura.set(row.facturaId, Number(row.montoDevuelto));
+    }
+
+    // 4. Desglose por método de pago (neto de devoluciones)
+    const pagosIndividualesRows = await this.db
+      .select({
+        idPago: factura_pagos.id_factura_pago,
+        facturaId: facturas.id_factura,
+        totalFactura: facturas.total,
         medioPago: factura_pagos.medio_pago,
-        monto: sql<string>`COALESCE(SUM(${factura_pagos.monto}), '0.00')`,
-        cantidadTransacciones: sql<number>`COUNT(${factura_pagos.id_factura_pago})`,
+        monto: factura_pagos.monto,
       })
       .from(factura_pagos)
       .innerJoin(facturas, eq(factura_pagos.factura_id, facturas.id_factura))
@@ -101,26 +131,41 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
           gte(facturas.fecha, params.desde),
           lte(facturas.fecha, params.hasta),
         ),
-      )
-      .groupBy(factura_pagos.medio_pago)
-      .orderBy(desc(sql`SUM(${factura_pagos.monto})`));
+      );
 
-    const totalVendido = Number(Number(facturasAgg?.totalVendido ?? 0).toFixed(2));
+    const totalBruto = Number(Number(facturasAgg?.totalBruto ?? 0).toFixed(2));
+    const montoDevoluciones = Number(Number(devolucionesAgg?.montoDevoluciones ?? 0).toFixed(2));
+    const totalDevoluciones = Number(devolucionesAgg?.totalDevoluciones ?? 0);
+    const totalVendido = Math.max(0, Number((totalBruto - montoDevoluciones).toFixed(2)));
     const totalFacturas = Number(facturasAgg?.totalFacturas ?? 0);
     const ticketPromedio = totalFacturas > 0 ? Number((totalVendido / totalFacturas).toFixed(2)) : 0;
 
-    const desgloseMetodosPago: DesgloseMetodoPagoDto[] = pagosRows.map((r) => {
-      const monto = Number(Number(r.monto).toFixed(2));
-      const porcentaje = totalVendido > 0 ? Number(((monto / totalVendido) * 100).toFixed(1)) : 0;
-      return {
-        medioPago: r.medioPago,
-        monto,
-        cantidadTransacciones: Number(r.cantidadTransacciones),
-        porcentaje,
-      };
-    });
+    const acumuladoMetodos = new Map<string, { monto: number; cantidadTransacciones: number }>();
+    for (const p of pagosIndividualesRows) {
+      const totalFac = Number(p.totalFactura);
+      const devFac = mapaDevPorFactura.get(p.facturaId) ?? 0;
+      const factorNeto = totalFac > 0 ? Math.max(0, totalFac - devFac) / totalFac : 1;
+      const montoNeto = Number((Number(p.monto) * factorNeto).toFixed(2));
+      const actual = acumuladoMetodos.get(p.medioPago) ?? { monto: 0, cantidadTransacciones: 0 };
+      actual.monto = Number((actual.monto + montoNeto).toFixed(2));
+      actual.cantidadTransacciones += 1;
+      acumuladoMetodos.set(p.medioPago, actual);
+    }
 
-    // 5. Serie temporal con conversión a hora de Bogotá
+    const desgloseMetodosPago: DesgloseMetodoPagoDto[] = Array.from(acumuladoMetodos.entries())
+      .sort((a, b) => b[1].monto - a[1].monto)
+      .map(([medioPago, info]) => {
+        const monto = Number(info.monto.toFixed(2));
+        const porcentaje = totalVendido > 0 ? Number(((monto / totalVendido) * 100).toFixed(1)) : 0;
+        return {
+          medioPago,
+          monto,
+          cantidadTransacciones: info.cantidadTransacciones,
+          porcentaje,
+        };
+      });
+
+    // 5. Serie temporal con conversión a hora de Bogotá (ventas netas por período)
     const formatoSql =
       params.granularidad === 'hora'
         ? sql`DATE_FORMAT(CONVERT_TZ(${facturas.fecha}, '+00:00', '-05:00'), '%H:00')`
@@ -147,17 +192,45 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
       .groupBy(sql`${formatoSql}`)
       .orderBy(asc(sql`${formatoSql}`));
 
-    const serieTemporal: PuntoSerieTemporalDto[] = serieRows.map((r) => ({
-      periodo: r.periodo,
-      label: FechaBogotaUtils.formatearEtiquetaPeriodo(r.periodo, params.granularidad),
-      totalVentas: Number(Number(r.totalVentas).toFixed(2)),
-      cantidadFacturas: Number(r.cantidadFacturas),
-    }));
+    const devolucionesSerieRows = await this.db
+      .select({
+        periodo: sql<string>`${formatoSql}`,
+        totalDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(
+        and(
+          eq(facturas.sucursal_id, params.sucursalId),
+          eq(facturas.estado, 'emitida'),
+          isNull(facturas.deleted_at),
+          isNull(devoluciones_ventas.deleted_at),
+          gte(facturas.fecha, params.desde),
+          lte(facturas.fecha, params.hasta),
+        ),
+      )
+      .groupBy(sql`${formatoSql}`);
 
-    // 6. Comparativa con período anterior de igual duración
+    const mapaDevolucionesSerie = new Map<string, number>();
+    for (const d of devolucionesSerieRows) {
+      mapaDevolucionesSerie.set(d.periodo, Number(d.totalDevuelto));
+    }
+
+    const serieTemporal: PuntoSerieTemporalDto[] = serieRows.map((r) => {
+      const bruto = Number(Number(r.totalVentas).toFixed(2));
+      const devuelto = mapaDevolucionesSerie.get(r.periodo) ?? 0;
+      return {
+        periodo: r.periodo,
+        label: FechaBogotaUtils.formatearEtiquetaPeriodo(r.periodo, params.granularidad),
+        totalVentas: Math.max(0, Number((bruto - devuelto).toFixed(2))),
+        cantidadFacturas: Number(r.cantidadFacturas),
+      };
+    });
+
+    // 6. Comparativa con período anterior de igual duración (neto vs. neto)
     const [anteriorAgg] = await this.db
       .select({
-        totalVendido: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
+        totalBruto: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
         totalFacturas: sql<number>`COUNT(${facturas.id_factura})`,
       })
       .from(facturas)
@@ -171,7 +244,26 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
         ),
       );
 
-    const totalVendidoAnterior = Number(Number(anteriorAgg?.totalVendido ?? 0).toFixed(2));
+    const [devolucionesAnteriorAgg] = await this.db
+      .select({
+        montoDevoluciones: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(
+        and(
+          eq(facturas.sucursal_id, params.sucursalId),
+          eq(facturas.estado, 'emitida'),
+          isNull(facturas.deleted_at),
+          isNull(devoluciones_ventas.deleted_at),
+          gte(facturas.fecha, params.desdeAnterior),
+          lte(facturas.fecha, params.hastaAnterior),
+        ),
+      );
+
+    const totalBrutoAnterior = Number(Number(anteriorAgg?.totalBruto ?? 0).toFixed(2));
+    const devueltoAnterior = Number(Number(devolucionesAnteriorAgg?.montoDevoluciones ?? 0).toFixed(2));
+    const totalVendidoAnterior = Math.max(0, Number((totalBrutoAnterior - devueltoAnterior).toFixed(2)));
     const totalFacturasAnterior = Number(anteriorAgg?.totalFacturas ?? 0);
     const ticketPromedioAnterior =
       totalFacturasAnterior > 0 ? Number((totalVendidoAnterior / totalFacturasAnterior).toFixed(2)) : 0;
@@ -202,8 +294,8 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
         ticketPromedio,
         montoAnuladas: Number(Number(anuladasAgg?.montoAnuladas ?? 0).toFixed(2)),
         totalAnuladas: Number(anuladasAgg?.totalAnuladas ?? 0),
-        montoDevoluciones: Number(Number(devolucionesAgg?.montoDevoluciones ?? 0).toFixed(2)),
-        totalDevoluciones: Number(devolucionesAgg?.totalDevoluciones ?? 0),
+        montoDevoluciones,
+        totalDevoluciones,
       },
       desgloseMetodosPago,
       serieTemporal,
@@ -256,17 +348,60 @@ export class DrizzleReportesAdminRepository implements IReportesAdminRepository 
       .leftJoin(categorias, eq(productos.categoria_id, categorias.id_categoria))
       .where(and(...condicionesRank))
       .groupBy(productos.id_producto, productos.sku, productos.nombre, categorias.nombre)
-      .orderBy(orderSql)
-      .limit(params.limite);
+      .orderBy(orderSql);
 
-    const ranking: ItemRankingProductoDto[] = rankingRows.map((r, idx) => ({
+    // Deducción de devoluciones sobre facturas emitidas por producto
+    const devolucionesProdRows = await this.db
+      .select({
+        productoId: factura_items.producto_id,
+        unidadesDevueltas: sql<number>`COALESCE(SUM(${devoluciones_ventas.cantidad}), 0)`,
+        montoDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(factura_items, eq(devoluciones_ventas.factura_item_id, factura_items.id_factura_item))
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .innerJoin(productos, eq(factura_items.producto_id, productos.id_producto))
+      .where(
+        and(
+          ...condicionesRank,
+          isNull(devoluciones_ventas.deleted_at),
+        ),
+      )
+      .groupBy(factura_items.producto_id);
+
+    const mapaDevProd = new Map<string, { unidades: number; monto: number }>();
+    for (const d of devolucionesProdRows) {
+      mapaDevProd.set(d.productoId, {
+        unidades: Number(d.unidadesDevueltas),
+        monto: Number(d.montoDevuelto),
+      });
+    }
+
+    const rankingNeto = rankingRows
+      .map((r) => {
+        const dev = mapaDevProd.get(r.productoId);
+        const unidadesNetas = Math.max(0, Number(r.unidadesVendidas) - (dev?.unidades ?? 0));
+        const ingresosNetos = Math.max(0, Number((Number(r.ingresosTotales) - (dev?.monto ?? 0)).toFixed(2)));
+        return {
+          productoId: r.productoId,
+          sku: r.sku,
+          nombre: r.nombre,
+          categoriaNombre: r.categoriaNombre ?? undefined,
+          unidadesVendidas: unidadesNetas,
+          ingresosTotales: ingresosNetos,
+        };
+      })
+      .filter((item) => item.unidadesVendidas > 0 || item.ingresosTotales > 0)
+      .sort((a, b) =>
+        params.orden === 'unidades'
+          ? b.unidadesVendidas - a.unidadesVendidas || b.ingresosTotales - a.ingresosTotales
+          : b.ingresosTotales - a.ingresosTotales || b.unidadesVendidas - a.unidadesVendidas,
+      )
+      .slice(0, params.limite);
+
+    const ranking: ItemRankingProductoDto[] = rankingNeto.map((r, idx) => ({
       posicion: idx + 1,
-      productoId: r.productoId,
-      sku: r.sku,
-      nombre: r.nombre,
-      categoriaNombre: r.categoriaNombre ?? undefined,
-      unidadesVendidas: Number(r.unidadesVendidas),
-      ingresosTotales: Number(Number(r.ingresosTotales).toFixed(2)),
+      ...r,
     }));
 
     // 2. Productos activos en inventario de la sede sin ventas en el rango
