@@ -62,22 +62,29 @@ export function InvoiceDetailModal({
     };
   }, [isOpen, facturaId]);
 
+  // Mapear unidades ya devueltas por cada ítem
+  const devueltosPorItem = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!factura) return map;
+    for (const dev of factura.devoluciones || []) {
+      const prev = map.get(dev.facturaItemId) ?? 0;
+      map.set(dev.facturaItemId, prev + dev.cantidad);
+    }
+    return map;
+  }, [factura]);
+
   // Calcula si quedan unidades por devolver
   const tieneUnidadesDevolvibles = useMemo(() => {
     if (!factura || factura.estado === 'anulada') return false;
-    const devueltosPorItem = new Map<string, number>();
-    for (const dev of factura.devoluciones || []) {
-      const prev = devueltosPorItem.get(dev.facturaItemId) ?? 0;
-      devueltosPorItem.set(dev.facturaItemId, prev + dev.cantidad);
-    }
-
     return factura.items.some((it) => {
       const yaDevuelto = devueltosPorItem.get(it.id) ?? 0;
       return it.cantidad - yaDevuelto > 0;
     });
-  }, [factura]);
+  }, [factura, devueltosPorItem]);
 
   const esAnulada = factura?.estado === 'anulada';
+  const tieneDevoluciones = Boolean(factura && factura.totalDevuelto > 0);
+  const esDevolucionTotal = tieneDevoluciones && Boolean(factura && factura.totalNeto === 0);
 
   if (!isOpen) return null;
 
@@ -176,10 +183,20 @@ export function InvoiceDetailModal({
                 className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono border ${
                   esAnulada
                     ? 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30'
-                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    : tieneDevoluciones
+                      ? esDevolucionTotal
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                        : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                 }`}
               >
-                {esAnulada ? 'Anulada' : 'Emitida · Válida'}
+                {esAnulada
+                  ? 'Anulada'
+                  : tieneDevoluciones
+                    ? esDevolucionTotal
+                      ? 'Devolución total'
+                      : 'Devolución parcial'
+                    : 'Emitida · Válida'}
               </span>
             </div>
 
@@ -214,23 +231,31 @@ export function InvoiceDetailModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {factura.items.map((it) => (
-                    <tr key={it.id} className="hover:bg-slate-900/5 dark:hover:bg-white/[0.02] transition-colors">
-                      <td className="py-2.5 px-3">
-                        <span className="font-semibold text-text block">{it.productoNombre}</span>
-                        <span className="text-[10px] text-text-muted font-mono">ID: {it.productoId.slice(0, 8)}</span>
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-mono font-bold text-text">
-                        {it.cantidad}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-text-muted">
-                        {formatCOP(it.precioUnitario)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-text">
-                        {formatCOP(it.subtotal)}
-                      </td>
-                    </tr>
-                  ))}
+                  {factura.items.map((it) => {
+                    const cantDevuelta = devueltosPorItem.get(it.id) ?? 0;
+                    return (
+                      <tr key={it.id} className="hover:bg-slate-900/5 dark:hover:bg-white/[0.02] transition-colors">
+                        <td className="py-2.5 px-3">
+                          <span className="font-semibold text-text block">{it.productoNombre}</span>
+                          <span className="text-[10px] text-text-muted font-mono">ID: {it.productoId.slice(0, 8)}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-mono text-text">
+                          <span className="font-bold">{it.cantidad}</span>
+                          {cantDevuelta > 0 && (
+                            <span className="block text-[10px] text-rose-500 font-medium font-sans">
+                              ({cantDevuelta} devuelta{cantDevuelta > 1 ? 's' : ''})
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-text-muted">
+                          {formatCOP(it.precioUnitario)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-text">
+                          {formatCOP(it.subtotal)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -239,9 +264,16 @@ export function InvoiceDetailModal({
           {/* Medios de Pago y Totales */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="vidrio rounded-xl p-4 border border-border space-y-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted block">
-                Medios de pago asentados
-              </span>
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted block">
+                  Medios de pago asentados
+                </span>
+                {tieneDevoluciones && (
+                  <span className="text-[10px] font-mono text-text-muted">
+                    (Cobro original)
+                  </span>
+                )}
+              </div>
               <div className="space-y-1.5 pt-1">
                 {factura.pagos.map((p) => (
                   <div key={p.id} className="flex justify-between items-center text-xs">
@@ -263,12 +295,37 @@ export function InvoiceDetailModal({
                 <span>IVA (0% / 19%)</span>
                 <span className="font-mono text-text">{formatCOP(factura.iva)}</span>
               </div>
-              <div className="flex justify-between items-baseline text-sm font-bold pt-2 border-t border-border text-text">
-                <span>Total facturado</span>
-                <span className="font-mono text-emerald-600 dark:text-emerald-400 text-base">
-                  {factura.totalFormateado}
-                </span>
-              </div>
+
+              {tieneDevoluciones ? (
+                <>
+                  <div className="flex justify-between text-text-muted pt-1 border-t border-border">
+                    <span>Total facturado original</span>
+                    <span className="font-mono line-through text-text-muted">{factura.totalFormateado}</span>
+                  </div>
+                  <div className="flex justify-between text-rose-500 font-medium">
+                    <span>(-) Devoluciones / reembolsos ({factura.devoluciones?.length || 0})</span>
+                    <span className="font-mono font-bold">- {factura.totalDevueltoFormateado}</span>
+                  </div>
+                  <div className="flex justify-between items-baseline text-sm font-bold pt-2 border-t border-border text-text">
+                    <div>
+                      <span className="block">Total neto efectivo</span>
+                      <span className="text-[10px] font-normal text-text-muted block">
+                        Saldo real retenido en caja
+                      </span>
+                    </div>
+                    <span className="font-mono text-emerald-500 dark:text-emerald-400 text-base">
+                      {factura.totalNetoFormateado}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between items-baseline text-sm font-bold pt-2 border-t border-border text-text">
+                  <span>Total facturado</span>
+                  <span className="font-mono text-emerald-600 dark:text-emerald-400 text-base">
+                    {factura.totalFormateado}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
