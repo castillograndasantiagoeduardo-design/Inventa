@@ -101,6 +101,8 @@ export interface FacturaDto {
   subtotal: number;
   iva: number;
   total: number;
+  totalDevuelto?: number;
+  totalNeto?: number;
   estado: EstadoFactura;
   fecha: string;
   items: FacturaItemDto[];
