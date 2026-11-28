@@ -80,9 +80,16 @@ function inicioDelDia(diasAtras = 0): Date {
   return d;
 }
 
+function finDelDia(diasAtras = 0): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - diasAtras);
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
 function rangoDelPeriodo(periodo: DashboardPeriodo): { desde: Date; hasta: Date } {
   const diasAtras = periodo === '7d' ? 6 : periodo === '30d' ? 29 : 0;
-  return { desde: inicioDelDia(diasAtras), hasta: new Date() };
+  return { desde: inicioDelDia(diasAtras), hasta: finDelDia(0) };
 }
 
 function claveDia(fecha: Date): string {
@@ -396,55 +403,7 @@ export class BranchDashboardService implements IBranchDashboardService {
       ];
     }
 
-    // ─── 6. TENDENCIAS DE 7 DÍAS ────────────────────────────────────────────
-    let tendencias7Dias: PuntoVentaDiaria[] = [];
-    if (tendenciasSemana && tendenciasSemana.length > 0) {
-      const mapaTendencias = new Map(tendenciasSemana.map((t) => [t.periodo.slice(0, 10), Number(t.totalVentas)]));
-      for (let i = 6; i >= 0; i--) {
-        const d = inicioDelDia(i);
-        const k = claveDia(d);
-        const diaNombre = d.toLocaleDateString('es-CO', { weekday: 'short' });
-        const diaNum = String(d.getDate()).padStart(2, '0');
-        const diaEtiqueta = `${diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1)} ${diaNum}`;
-        tendencias7Dias.push({
-          fecha: k,
-          diaEtiqueta,
-          diaCorto: diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1),
-          monto: mapaTendencias.get(k) ?? 0,
-        });
-      }
-    } else {
-      // TODO: datos de respaldo de la especificación si no hay serie histórica de 7 días
-      tendencias7Dias = [
-        { fecha: '2026-10-30', diaEtiqueta: 'Vie 30', diaCorto: 'Vie', monto: 3200000 },
-        { fecha: '2026-10-31', diaEtiqueta: 'Sáb 31', diaCorto: 'Sáb', monto: 4100000 },
-        { fecha: '2026-11-01', diaEtiqueta: 'Dom 01', diaCorto: 'Dom', monto: 2800000 },
-        { fecha: '2026-11-02', diaEtiqueta: 'Lun 02', diaCorto: 'Lun', monto: 3450000 },
-        { fecha: '2026-11-03', diaEtiqueta: 'Mar 03', diaCorto: 'Mar', monto: 3950000 },
-        { fecha: '2026-11-04', diaEtiqueta: 'Mié 04', diaCorto: 'Mié', monto: 4400000 },
-        { fecha: '2026-11-05', diaEtiqueta: 'Jue 05', diaCorto: 'Jue', monto: 4900000 },
-      ];
-    }
-
-    // ─── 7. PERSONAL Y CAJEROS EN TURNO ────────────────────────────────────
-    const empleados = empleadosRes ? aLista<EmpleadoResumen>(empleadosRes) : [];
-    const turnos = turnosRes ?? [];
-    const cajerosEnTurno: CashierShiftItem[] = turnos.map((t) => {
-      const nombre = t.cajeroNombre || t.cajeroEmail;
-      return {
-        id: t.id,
-        cajeroNombre: nombre,
-        cajeroIniciales: obtenerIniciales(nombre),
-        cajaNumero: `Caja ${t.id.slice(0, 2).toUpperCase()}`,
-        horaInicio: horaCorta(t.fechaApertura),
-        totalVentas: t.totalVentas,
-        totalVentasFormateado: formatCOP(t.totalVentas),
-        cantidadVentas: t.cantidadVentas,
-        estado: 'abierto',
-      };
-    });
-
-    // ─── 8. CAMPOS LEGACY PARA COMPATIBILIDAD ──────────────────────────────
+    // ─── 6. CÁLCULO DE VENTAS NETAS REALES DE HOY ─────────────────────────
     const facturasHoy = todasFacturas.filter((f) => {
       const fDia = new Date(f.fecha);
       return fDia >= hoy;
@@ -466,6 +425,61 @@ export class BranchDashboardService implements IBranchDashboardService {
     }
     const puntos: SalesVelocityPoint[] = INTERVALOS.map((hora) => ({ hora, ventasHoy: acumulado.get(hora) ?? 0 }));
 
+    // Si el periodo es 'hoy', priorizamos el neto real de las facturas emitidas deducidas de hoy
+    const ventasDelDia = periodo === 'hoy'
+      ? (totalHoy > 0 ? totalHoy : ingresos)
+      : ingresos;
+
+    // ─── 7. TENDENCIAS DE 7 DÍAS ────────────────────────────────────────────
+    let tendencias7Dias: PuntoVentaDiaria[] = [];
+    if (tendenciasSemana && tendenciasSemana.length > 0) {
+      const mapaTendencias = new Map(tendenciasSemana.map((t) => [t.periodo.slice(0, 10), Number(t.totalVentas)]));
+      for (let i = 6; i >= 0; i--) {
+        const d = inicioDelDia(i);
+        const k = claveDia(d);
+        const diaNombre = d.toLocaleDateString('es-CO', { weekday: 'short' });
+        const diaNum = String(d.getDate()).padStart(2, '0');
+        const diaEtiqueta = `${diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1)} ${diaNum}`;
+        const monto = i === 0 && ventasDelDia > 0 ? ventasDelDia : (mapaTendencias.get(k) ?? 0);
+        tendencias7Dias.push({
+          fecha: k,
+          diaEtiqueta,
+          diaCorto: diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1),
+          monto,
+        });
+      }
+    } else {
+      // TODO: datos de respaldo de la especificación si no hay serie histórica de 7 días
+      tendencias7Dias = [
+        { fecha: '2026-10-30', diaEtiqueta: 'Vie 30', diaCorto: 'Vie', monto: 3200000 },
+        { fecha: '2026-10-31', diaEtiqueta: 'Sáb 31', diaCorto: 'Sáb', monto: 4100000 },
+        { fecha: '2026-11-01', diaEtiqueta: 'Dom 01', diaCorto: 'Dom', monto: 2800000 },
+        { fecha: '2026-11-02', diaEtiqueta: 'Lun 02', diaCorto: 'Lun', monto: 3450000 },
+        { fecha: '2026-11-03', diaEtiqueta: 'Mar 03', diaCorto: 'Mar', monto: 3950000 },
+        { fecha: '2026-11-04', diaEtiqueta: 'Mié 04', diaCorto: 'Mié', monto: 4400000 },
+        { fecha: '2026-11-05', diaEtiqueta: 'Jue 05', diaCorto: 'Jue', monto: 4900000 },
+      ];
+    }
+
+    // ─── 8. PERSONAL Y CAJEROS EN TURNO ────────────────────────────────────
+    const empleados = empleadosRes ? aLista<EmpleadoResumen>(empleadosRes) : [];
+    const turnos = turnosRes ?? [];
+    const cajerosEnTurno: CashierShiftItem[] = turnos.map((t) => {
+      const nombre = t.cajeroNombre || t.cajeroEmail;
+      return {
+        id: t.id,
+        cajeroNombre: nombre,
+        cajeroIniciales: obtenerIniciales(nombre),
+        cajaNumero: `Caja ${t.id.slice(0, 2).toUpperCase()}`,
+        horaInicio: horaCorta(t.fechaApertura),
+        totalVentas: t.totalVentas,
+        totalVentasFormateado: formatCOP(t.totalVentas),
+        cantidadVentas: t.cantidadVentas,
+        estado: 'abierto',
+      };
+    });
+
+    // ─── 9. RECIENTES Y FORMATO DE FECHA ──────────────────────────────────
     const recientes: RecentInvoiceItem[] = todasFacturas.slice(0, 6).map((f) => {
       const totalNeto = f.totalNeto !== undefined
         ? Number(f.totalNeto)
@@ -501,10 +515,10 @@ export class BranchDashboardService implements IBranchDashboardService {
       }),
       kpis: {
         ventas: {
-          valor: ingresos,
-          valorFormateado: formatCOP(ingresos),
-          porcentajeCambio: variacion(ingresos, totalAyer),
-          tendencia: (variacion(ingresos, totalAyer) ?? 0) >= 0 ? 'sube' : 'baja',
+          valor: ventasDelDia,
+          valorFormateado: formatCOP(ventasDelDia),
+          porcentajeCambio: variacion(ventasDelDia, totalAyer),
+          tendencia: (variacion(ventasDelDia, totalAyer) ?? 0) >= 0 ? 'sube' : 'baja',
           comparativaTexto:
             periodo !== 'hoy'
               ? `Últimos ${periodo === '7d' ? 7 : 30} días`
