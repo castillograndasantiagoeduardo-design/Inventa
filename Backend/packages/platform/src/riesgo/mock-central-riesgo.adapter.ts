@@ -15,7 +15,7 @@ import type {
 export class MockCentralRiesgoAdapter implements ICentralRiesgoGateway {
   public readonly nombreProveedor = 'Datacrédito Experian / TransUnion (Sandbox Mock)';
 
-  public async consultarHistorialCrediticio(
+  public consultarHistorialCrediticio(
     params: ConsultaCentralRiesgoParams,
   ): Promise<ReporteCentralRiesgoDto> {
     const limpio = params.nitCompleto.trim().replace(/[\s.]/g, '');
