@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { CheckCircle2, Printer } from 'lucide-react';
+import { CheckCircle2, Printer, QrCode as QrIcon } from 'lucide-react';
 import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
 import type { FacturaDto } from '../../types';
@@ -13,9 +13,10 @@ import type { FacturaDto } from '../../types';
 interface ComprobanteB2BModalProps {
   factura: FacturaDto | null;
   onClose: () => void;
+  onVerDian?: (factura: FacturaDto) => void;
 }
 
-export function ComprobanteB2BModal({ factura, onClose }: ComprobanteB2BModalProps) {
+export function ComprobanteB2BModal({ factura, onClose, onVerDian }: ComprobanteB2BModalProps) {
   if (!factura) return null;
 
   return (
@@ -93,10 +94,31 @@ export function ComprobanteB2BModal({ factura, onClose }: ComprobanteB2BModalPro
               ${factura.total.toLocaleString('es-CO')}
             </span>
           </div>
+          {factura.dian && (
+            <div className="mt-2 p-2.5 rounded-xl bg-green-500/10 border border-green-500/25 text-[11px] space-y-1">
+              <div className="flex items-center justify-between font-medium text-green-700 dark:text-green-300">
+                <span>FE DIAN {factura.dian.numeroDocumentoDian}</span>
+                <span>00 — Validado</span>
+              </div>
+              <p className="font-mono text-[10px] text-text-muted truncate" title={factura.dian.cufe}>
+                CUFE SHA-384: {factura.dian.cufe}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="pt-4 border-t border-border flex items-center gap-2">
+      <div className="pt-4 border-t border-border flex flex-wrap items-center gap-2">
+        {onVerDian && (
+          <button
+            type="button"
+            onClick={() => onVerDian(factura)}
+            className="w-full py-2 px-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/35 text-brand-600 dark:text-brand-300 font-sans font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <QrIcon className="w-3.5 h-3.5" />
+            <span>Ver Representación Gráfica DIAN / Eventos RADIAN</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => window.print()}
