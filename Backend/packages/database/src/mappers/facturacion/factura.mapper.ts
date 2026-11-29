@@ -1,3 +1,4 @@
+import type { FacturaElectronicaDianDto } from '@inventa/contracts';
 import { DevolucionVenta, EstadoFactura, Factura, FacturaItem, FacturaPago, MedioPago } from '@inventa/core';
 import {
     FacturaItemRecord,
@@ -18,6 +19,8 @@ export function facturaItemFromRow(
         Number(row.descuento),
         Number(row.subtotal),
         productoNombre,
+        Number(row.tarifa_iva ?? 0),
+        Number(row.valor_iva ?? 0),
     );
 }
 
@@ -41,7 +44,16 @@ export function facturaFromRow(
     cajeroNombre?: string | null,
     tipoVenta?: 'POS' | 'B2B' | null,
     devoluciones?: DevolucionVenta[],
+    dian?: FacturaElectronicaDianDto | null,
 ): Factura {
+    const total = Number(row.total);
+    const totalRetenciones = Number(row.total_retenciones ?? 0);
+    const netoGuardado = Number(row.neto_a_pagar ?? 0);
+    const netoAPagar =
+        netoGuardado > 0 || total === 0
+            ? netoGuardado
+            : Math.max(0, Math.round((total - totalRetenciones) * 100) / 100);
+
     return new Factura(
         row.id_factura,
         Number(row.consecutivo),
@@ -51,7 +63,7 @@ export function facturaFromRow(
         row.turno_caja_id,
         Number(row.subtotal),
         Number(row.iva),
-        Number(row.total),
+        total,
         row.estado as EstadoFactura,
         row.anulada_por,
         row.fecha,
@@ -62,5 +74,11 @@ export function facturaFromRow(
         cajeroNombre,
         tipoVenta,
         devoluciones,
+        Number(row.retefuente ?? 0),
+        Number(row.reteiva ?? 0),
+        Number(row.reteica ?? 0),
+        totalRetenciones,
+        netoAPagar,
+        dian ?? null,
     );
 }

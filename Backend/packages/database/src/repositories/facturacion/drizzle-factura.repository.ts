@@ -1,5 +1,6 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, like, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
+import type { FacturaElectronicaDianDto } from '@inventa/contracts';
 import { Database } from '../../client.ts';
 import {
     clientes,
@@ -8,6 +9,12 @@ import {
     factura_pagos,
     facturas,
 } from '../../schema/facturacion.schema.ts';
+import {
+    type EventoRadianRecord,
+    eventos_radian,
+    facturas_electronicas_dian,
+} from '../../schema/b2b-colombia.schema.ts';
+import { mapFacturaElectronicaDianRow } from './drizzle-factura-electronica.repository.ts';
 import { turnos_caja } from '../../schema/turnos-caja.schema.ts';
 import { usuarios } from '../../schema/autenticacion.schema.ts';
 import { empleados } from '../../schema/administracion.schema.ts';
@@ -118,6 +125,11 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
                     subtotal: datos.factura.subtotal.toFixed(2),
                     iva: datos.factura.iva.toFixed(2),
                     total: datos.factura.total.toFixed(2),
+                    retefuente: datos.factura.reteFuente.toFixed(2),
+                    reteiva: datos.factura.reteIva.toFixed(2),
+                    reteica: datos.factura.reteIca.toFixed(2),
+                    total_retenciones: datos.factura.totalRetenciones.toFixed(2),
+                    neto_a_pagar: datos.factura.netoAPagar.toFixed(2),
                     estado: datos.factura.estado,
                     anulada_por: datos.factura.anuladaPor,
                 });
@@ -131,6 +143,8 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
                         precio_unitario: item.precioUnitario.toFixed(2),
                         descuento: item.descuento.toFixed(2),
                         subtotal: item.subtotal.toFixed(2),
+                        tarifa_iva: item.tarifaIva.toFixed(2),
+                        valor_iva: item.valorIva.toFixed(2),
                     });
                 }
 
@@ -272,6 +286,8 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
             .from(devoluciones_ventas)
             .where(and(eq(devoluciones_ventas.factura_id, id), isNull(devoluciones_ventas.deleted_at)));
 
+        const dianMap = await this.cargarDianPorFacturas([id]);
+
         const cajeroNombre =
             row.empleadoNombre ||
             row.turnoEmpleadoNombre ||
@@ -291,6 +307,7 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
             cajeroNombre,
             tipoVenta,
             devolucionRows.map(devolucionVentaFromRow),
+            dianMap.get(id) ?? null,
         );
     }
 
@@ -406,6 +423,8 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
             .from(devoluciones_ventas)
             .where(and(inArray(devoluciones_ventas.factura_id, ids), isNull(devoluciones_ventas.deleted_at)));
 
+        const dianMap = await this.cargarDianPorFacturas(ids);
+
         const itemsPorFactura = new Map<string, FacturaItem[]>();
         for (const it of allItems) {
             const list = itemsPorFactura.get(it.item.factura_id) ?? [];
@@ -447,6 +466,7 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
                 cajeroNombre,
                 tipoVenta,
                 devolucionesPorFactura.get(r.factura.id_factura) ?? [],
+                dianMap.get(r.factura.id_factura) ?? null,
             );
         });
 
@@ -456,5 +476,46 @@ export class DrizzleFacturaRepository implements IFacturaRepository {
     public async listar(filtros: FiltrosFacturas): Promise<Factura[]> {
         const resultado = await this.listarPaginado(filtros);
         return resultado.items;
+    }
+
+    private async cargarDianPorFacturas(
+        facturaIds: string[],
+    ): Promise<Map<string, FacturaElectronicaDianDto>> {
+        const resultado = new Map<string, FacturaElectronicaDianDto>();
+        if (facturaIds.length === 0) return resultado;
+
+        try {
+            const feRows = await this.db
+                .select()
+                .from(facturas_electronicas_dian)
+                .where(inArray(facturas_electronicas_dian.factura_id, facturaIds));
+
+            if (feRows.length === 0) return resultado;
+
+            const feIds = feRows.map((r) => r.id_factura_electronica);
+            const evRows = await this.db
+                .select()
+                .from(eventos_radian)
+                .where(inArray(eventos_radian.factura_electronica_id, feIds))
+                .orderBy(asc(eventos_radian.fecha_evento));
+
+            const porFe = new Map<string, EventoRadianRecord[]>();
+            for (const ev of evRows) {
+                const lista = porFe.get(ev.factura_electronica_id) ?? [];
+                lista.push(ev);
+                porFe.set(ev.factura_electronica_id, lista);
+            }
+
+            const ahora = new Date();
+            for (const row of feRows) {
+                resultado.set(
+                    row.factura_id,
+                    mapFacturaElectronicaDianRow(row, porFe.get(row.id_factura_electronica) ?? [], ahora),
+                );
+            }
+        } catch {
+            // Tabla DIAN no disponible en entornos aislados
+        }
+        return resultado;
     }
 }
