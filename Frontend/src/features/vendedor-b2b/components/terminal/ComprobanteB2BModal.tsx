@@ -121,7 +121,7 @@ export function ComprobanteB2BModal({ factura, onClose, onVerDian }: Comprobante
         )}
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={() => globalThis.print()}
           className="flex-1 py-2 px-3 rounded-xl superficie-control text-text font-sans font-medium text-xs hover:border-brand-400/30 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" />

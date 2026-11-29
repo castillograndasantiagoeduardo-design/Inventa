@@ -480,7 +480,7 @@ export function RepresentacionGraficaDianModal({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => globalThis.print()}
                   className="px-3.5 py-2 rounded-xl superficie-control text-text font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />

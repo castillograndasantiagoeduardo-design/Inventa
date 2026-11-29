@@ -35,7 +35,7 @@ import type {
 export class CarterasService implements ICarterasService {
   constructor(private readonly http: IHttpClient = apiClient) {}
 
-  public async listarEmpresas(
+  public listarEmpresas(
     filtros?: FiltrosEmpresasB2B,
   ): Promise<ListarEmpresasB2BResponseDto> {
     const params: Record<string, string | number | boolean> = {};
@@ -47,11 +47,11 @@ export class CarterasService implements ICarterasService {
     return this.http.get<ListarEmpresasB2BResponseDto>('/ventas/empresas-b2b', { params });
   }
 
-  public async obtenerEmpresaDetalle(id: string): Promise<EmpresaB2BDetalleDto> {
+  public obtenerEmpresaDetalle(id: string): Promise<EmpresaB2BDetalleDto> {
     return this.http.get<EmpresaB2BDetalleDto>(`/ventas/empresas-b2b/${id}`);
   }
 
-  public async listarCartera(
+  public listarCartera(
     filtros?: Partial<FiltrosCarteraB2B>,
   ): Promise<ListarCarteraResponseDto> {
     const params: Record<string, string | number> = {
@@ -69,11 +69,11 @@ export class CarterasService implements ICarterasService {
     return Array.isArray(res) ? res : [];
   }
 
-  public async simularCredito(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
+  public simularCredito(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
     return this.http.post<EvaluacionCreditoB2BDto>('/ventas/clientes/simular-credito', payload);
   }
 
-  public async solicitarCredito(
+  public solicitarCredito(
     clienteId: string,
     payload: SolicitarCreditoB2BInput,
   ): Promise<SolicitarCreditoB2BResponseDto> {
@@ -83,7 +83,7 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async evaluarUnderwriting(
+  public evaluarUnderwriting(
     clienteId: string,
     payload: EvaluarUnderwritingCreditoInput,
   ): Promise<ResultadoUnderwritingB2BDto> {
@@ -93,7 +93,7 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async firmarPagareElectronico(
+  public firmarPagareElectronico(
     solicitudId: string,
     payload: FirmarPagareElectronicoInput,
   ): Promise<ResultadoUnderwritingB2BDto> {
@@ -103,7 +103,7 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async avisarPago(
+  public avisarPago(
     creditoId: string,
     payload: AvisarPagoInput,
   ): Promise<AvisoPagoCreditoDto> {
@@ -113,7 +113,7 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async listarAvisosPago(
+  public listarAvisosPago(
     filtros?: Partial<FiltrosAvisosPago>,
   ): Promise<ListarAvisosPagoResponseDto> {
     const params: Record<string, string | number> = {
@@ -126,7 +126,7 @@ export class CarterasService implements ICarterasService {
     return this.http.get<ListarAvisosPagoResponseDto>('/ventas/avisos-pago', { params });
   }
 
-  public async registrarAbonoDirecto(
+  public registrarAbonoDirecto(
     creditoId: string,
     payload: RegistrarAbonoCreditoInput,
   ): Promise<RegistrarAbonoCreditoResponseDto> {
@@ -136,7 +136,7 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async resolverAvisoPago(
+  public resolverAvisoPago(
     avisoId: string,
     payload: ResolverAvisoInput,
   ): Promise<ResolverAvisoPagoResponseDto> {
@@ -146,14 +146,14 @@ export class CarterasService implements ICarterasService {
     );
   }
 
-  public async enviarAvisoLey2157(creditoId: string): Promise<AvisoPrevioLey2157Dto> {
+  public enviarAvisoLey2157(creditoId: string): Promise<AvisoPrevioLey2157Dto> {
     return this.http.post<AvisoPrevioLey2157Dto>(
       `/ventas/creditos-b2b/${creditoId}/aviso-ley2157`,
       {},
     );
   }
 
-  public async simularPasoTiempoCredito(
+  public simularPasoTiempoCredito(
     creditoId: string,
     payload: SimularTiempoCreditoInput,
   ): Promise<ResultadoSimulacionTiempoB2BDto> {

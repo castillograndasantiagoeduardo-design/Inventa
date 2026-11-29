@@ -84,19 +84,19 @@ export class VendedorB2bService implements IVendedorB2bService {
     return [];
   }
 
-  public async validarNitColombia(nit: string): Promise<ValidacionNitDto> {
+  public validarNitColombia(nit: string): Promise<ValidacionNitDto> {
     return this.http.post<ValidacionNitDto>('/ventas/clientes/validar-nit', { nit });
   }
 
-  public async crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto> {
+  public crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto> {
     return this.http.post<CrearClienteResultadoDto>('/ventas/clientes', cliente);
   }
 
-  public async simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
+  public simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
     return this.http.post<EvaluacionCreditoB2BDto>('/ventas/clientes/simular-credito', payload);
   }
 
-  public async crearCotizacionB2B(payload: CrearCotizacionB2BInput): Promise<CotizacionB2BDto> {
+  public crearCotizacionB2B(payload: CrearCotizacionB2BInput): Promise<CotizacionB2BDto> {
     return this.http.post<CotizacionB2BDto>('/ventas/cotizaciones-b2b', payload);
   }
 
@@ -109,7 +109,7 @@ export class VendedorB2bService implements IVendedorB2bService {
     }
   }
 
-  public async facturarCotizacionB2B(
+  public facturarCotizacionB2B(
     cotizacionId: string,
     payload?: { medioPago?: MedioPago; referenciaTransaccion?: string | null },
   ): Promise<FacturarCotizacionResultadoDto> {
@@ -135,11 +135,11 @@ export class VendedorB2bService implements IVendedorB2bService {
     }
   }
 
-  public async obtenerFacturaDian(facturaId: string): Promise<FacturaElectronicaDianDto> {
+  public obtenerFacturaDian(facturaId: string): Promise<FacturaElectronicaDianDto> {
     return this.http.get<FacturaElectronicaDianDto>(`/ventas/facturas/${facturaId}/dian`);
   }
 
-  public async emitirFacturaDian(
+  public emitirFacturaDian(
     facturaId: string,
     opciones?: EmitirFacturaDianOpcionesInput,
   ): Promise<FacturaElectronicaDianDto> {
@@ -149,7 +149,7 @@ export class VendedorB2bService implements IVendedorB2bService {
     );
   }
 
-  public async registrarEventoRadian(
+  public registrarEventoRadian(
     facturaId: string,
     payload: RegistrarEventoRadianInput,
   ): Promise<RegistrarEventoRadianResultadoDto> {
