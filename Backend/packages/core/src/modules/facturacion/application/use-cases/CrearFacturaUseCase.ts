@@ -3,6 +3,7 @@ import { Factura } from '../../domain/entities/Factura.ts';
 import { FacturaItem } from '../../domain/entities/FacturaItem.ts';
 import { FacturaPago, MedioPago } from '../../domain/entities/FacturaPago.ts';
 import {
+    ClienteBloqueadoPorMoraError,
     ClienteNoEncontradoError,
     ClienteRequeridoParaVentaB2BError,
     CreditoNoHabilitadoError,
@@ -10,6 +11,7 @@ import {
     FacturacionSinTurnoAbiertoError,
     PagoInvalidoError,
 } from '../../domain/errors/FacturacionErrors.ts';
+import { MotorTributarioColombia } from '../../domain/services/MotorTributarioColombia.ts';
 import {
     ProductoInactivoError,
     ProductoNoEncontradoError,
@@ -34,6 +36,7 @@ export interface ItemVentaRequest {
     cantidad: number;
     precioUnitario: number;
     descuento?: number;
+    tarifaIva?: number;
 }
 
 export interface PagoVentaRequest {
@@ -107,6 +110,21 @@ export class CrearFacturaUseCase {
                 .reduce((acc, p) => acc + p.monto, 0) * 100,
         ) / 100;
         const tienePagoCredito = montoCredito > 0;
+        if (tienePagoCredito) {
+            let moraMax = cliente.diasMoraActivaMax;
+            if (this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente) {
+                moraMax = Math.max(
+                    moraMax,
+                    await this.carteraRepository.obtenerDiasMoraMaximaActivaCliente(cliente.id),
+                );
+            } else if (this.carteraRepository) {
+                const creditos = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
+                moraMax = creditos.reduce((max, c) => Math.max(max, c.diasMora()), moraMax);
+            }
+            if (moraMax >= 1 || cliente.bloqueadoPorMora) {
+                return Result.fail(new ClienteBloqueadoPorMoraError(Math.max(1, moraMax)));
+            }
+        }
         if (tienePagoCredito && !cliente.puedePagarConCredito) {
             return Result.fail(new CreditoNoHabilitadoError());
         }
@@ -134,8 +152,17 @@ export class CrearFacturaUseCase {
             }
         }
 
-        // 4. Totales calculados en el dominio
-        const { subtotal, iva, total } = Factura.calcularTotales(request.items);
+        // 4. Totales e impuestos calculados en el dominio
+        const desgloseB2B = request.esB2B
+            ? MotorTributarioColombia.calcularDesglose(request.items, cliente.perfilFiscal)
+            : null;
+        const { subtotal, iva, total } = desgloseB2B
+            ? {
+                  subtotal: desgloseB2B.subtotalBase,
+                  iva: desgloseB2B.totalIva,
+                  total: desgloseB2B.totalFacturaBruto,
+              }
+            : Factura.calcularTotales(request.items);
         const sumaPagos = Math.round(request.pagos.reduce((acc, p) => acc + p.monto, 0) * 100) / 100;
 
         if (Math.abs(sumaPagos - total) > 0.01) {
@@ -155,6 +182,8 @@ export class CrearFacturaUseCase {
                 i.cantidad,
                 i.precioUnitario,
                 i.descuento ?? 0,
+                null,
+                i.tarifaIva ?? 0,
             ),
         );
 
@@ -185,6 +214,16 @@ export class CrearFacturaUseCase {
             new Date(),
             itemsEntidades,
             pagosEntidades,
+            cliente.nombreRazonSocial,
+            cliente.numeroDocumento,
+            null,
+            request.esB2B ? 'B2B' : 'POS',
+            undefined,
+            desgloseB2B?.reteFuente ?? 0,
+            desgloseB2B?.reteIva ?? 0,
+            desgloseB2B?.reteIca ?? 0,
+            desgloseB2B?.totalRetenciones ?? 0,
+            desgloseB2B?.netoAPagar ?? total,
         );
 
         // 6. Transacción atómica en repositorio (los triggers validan stock y descuentan kardex)
@@ -216,11 +255,16 @@ export class CrearFacturaUseCase {
 
         // 6.c Registrar obligación de cartera B2B cuando la factura tiene pago a crédito corporativo
         if (tienePagoCredito && this.carteraRepository) {
+            const proporcionCredito = total > 0 ? Math.min(1, montoCredito / total) : 1;
+            const capitalInicial = Math.round(subtotal * proporcionCredito * 100) / 100;
+            const impuestosFactura = Math.round(iva * proporcionCredito * 100) / 100;
             await this.carteraRepository.registrarCreditoFactura({
                 facturaId: facturaGuardada.id,
                 clienteId: cliente.id,
                 sucursalId,
                 monto: montoCredito,
+                capitalInicial,
+                impuestosFactura,
                 fechaEmision: facturaGuardada.fecha,
                 plazoDias: cliente.plazoCreditoDias ?? 30,
             });

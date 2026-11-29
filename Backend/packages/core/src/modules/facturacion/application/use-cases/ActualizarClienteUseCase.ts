@@ -1,4 +1,5 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
+import type { RegimenTributarioRut } from '@inventa/contracts';
 import { Cliente } from '../../domain/entities/Cliente.ts';
 import {
     ClienteNoEncontradoError,
@@ -23,6 +24,12 @@ export interface ActualizarClienteRequest {
     telefono?: string | null;
     direccion?: string | null;
     creditoHabilitado?: boolean;
+    granContribuyente?: boolean;
+    responsableIva?: boolean;
+    autorretenedor?: boolean;
+    regimenTributario?: RegimenTributarioRut;
+    tarifaIcaPorMil?: number;
+    actividadCiiu?: string | null;
     actor: ActorAuditoria;
 }
 
@@ -95,6 +102,36 @@ export class ActualizarClienteUseCase {
             datosAActualizar.creditoHabilitado = request.creditoHabilitado;
             antes.creditoHabilitado = clienteExistente.creditoHabilitado;
             despues.creditoHabilitado = request.creditoHabilitado;
+        }
+        if (request.granContribuyente !== undefined && request.granContribuyente !== clienteExistente.granContribuyente) {
+            datosAActualizar.granContribuyente = request.granContribuyente;
+            antes.granContribuyente = clienteExistente.granContribuyente;
+            despues.granContribuyente = request.granContribuyente;
+        }
+        if (request.responsableIva !== undefined && request.responsableIva !== clienteExistente.responsableIva) {
+            datosAActualizar.responsableIva = request.responsableIva;
+            antes.responsableIva = clienteExistente.responsableIva;
+            despues.responsableIva = request.responsableIva;
+        }
+        if (request.autorretenedor !== undefined && request.autorretenedor !== clienteExistente.autorretenedor) {
+            datosAActualizar.autorretenedor = request.autorretenedor;
+            antes.autorretenedor = clienteExistente.autorretenedor;
+            despues.autorretenedor = request.autorretenedor;
+        }
+        if (request.regimenTributario !== undefined && request.regimenTributario !== clienteExistente.regimenTributario) {
+            datosAActualizar.regimenTributario = request.regimenTributario;
+            antes.regimenTributario = clienteExistente.regimenTributario;
+            despues.regimenTributario = request.regimenTributario;
+        }
+        if (request.tarifaIcaPorMil !== undefined && request.tarifaIcaPorMil !== clienteExistente.tarifaIcaPorMil) {
+            datosAActualizar.tarifaIcaPorMil = request.tarifaIcaPorMil;
+            antes.tarifaIcaPorMil = clienteExistente.tarifaIcaPorMil;
+            despues.tarifaIcaPorMil = request.tarifaIcaPorMil;
+        }
+        if (request.actividadCiiu !== undefined && request.actividadCiiu !== clienteExistente.actividadCiiu) {
+            datosAActualizar.actividadCiiu = request.actividadCiiu;
+            antes.actividadCiiu = clienteExistente.actividadCiiu;
+            despues.actividadCiiu = request.actividadCiiu;
         }
 
         const actualizado = await this.clienteRepository.actualizar(request.id, datosAActualizar);

@@ -18,6 +18,8 @@ import {
   ENTIDADES_AUDITORIA,
 } from '../../../auditoria/domain/entities/LogAuditoria.ts';
 import { CrearFacturaUseCase } from './CrearFacturaUseCase.ts';
+import type { EmitirFacturaElectronicaDianUseCase } from './EmitirFacturaElectronicaDianUseCase.ts';
+import type { FacturaElectronicaDianDto } from '@inventa/contracts';
 
 export interface FacturarCotizacionB2BRequest {
   cotizacionId: string;
@@ -29,13 +31,15 @@ export interface FacturarCotizacionB2BRequest {
 export interface FacturarCotizacionB2BResultado {
   cotizacion: CotizacionB2B;
   factura: Factura;
+  dian?: FacturaElectronicaDianDto | null;
 }
 
 export type FacturarCotizacionB2BResponse = Result<FacturarCotizacionB2BResultado, DomainError>;
 
 /**
  * Modo A (2 pasos): convierte una cotización B2B PREVIAMENTE AVALADA por el Admin de Sucursal
- * en una factura emitida (descontando Kardex y cupo de crédito) y la pasa a `pedido en_proceso`.
+ * en una factura emitida (descontando Kardex y cupo de crédito), transmite al adaptador DIAN
+ * (CUFE SHA-384) y la pasa a `pedido en_proceso`.
  */
 export class FacturarCotizacionB2BUseCase {
   constructor(
@@ -43,6 +47,7 @@ export class FacturarCotizacionB2BUseCase {
     private readonly crearFacturaUseCase: CrearFacturaUseCase,
     private readonly resolverAlcance: ResolverAlcanceSucursalUseCase,
     private readonly auditor: IAuditor,
+    private readonly emitirFacturaDianUseCase?: EmitirFacturaElectronicaDianUseCase,
   ) {}
 
   public async execute(
@@ -86,6 +91,7 @@ export class FacturarCotizacionB2BUseCase {
         cantidad: item.cantidad,
         precioUnitario: item.precioUnitario,
         descuento: item.descuento,
+        tarifaIva: item.tarifaIva,
       })),
       pagos: [
         {
@@ -128,9 +134,51 @@ export class FacturarCotizacionB2BUseCase {
       },
     });
 
+    let dianDto: FacturaElectronicaDianDto | null = null;
+    if (this.emitirFacturaDianUseCase) {
+      const dianRes = await this.emitirFacturaDianUseCase.execute({
+        facturaId: factura.id,
+        actor: request.actor,
+      });
+      if (dianRes.isSuccess) {
+        dianDto = dianRes.value;
+      }
+    }
+
+    const facturaConDian = dianDto
+      ? new Factura(
+          factura.id,
+          factura.consecutivo,
+          factura.clienteId,
+          factura.usuarioId,
+          factura.sucursalId,
+          factura.turnoCajaId,
+          factura.subtotal,
+          factura.iva,
+          factura.total,
+          factura.estado,
+          factura.anuladaPor,
+          factura.fecha,
+          factura.items,
+          factura.pagos,
+          factura.clienteNombre,
+          factura.clienteDocumento,
+          factura.cajeroNombre,
+          factura.tipoVenta,
+          factura.devoluciones,
+          factura.reteFuente,
+          factura.reteIva,
+          factura.reteIca,
+          factura.totalRetenciones,
+          factura.netoAPagar,
+          dianDto,
+        )
+      : factura;
+
     return Result.ok({
       cotizacion: cotizacionFacturada,
-      factura,
+      factura: facturaConDian,
+      dian: dianDto,
     });
   }
 }
