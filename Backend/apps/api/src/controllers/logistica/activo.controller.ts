@@ -21,7 +21,13 @@ export function crearActivoController(container: AppContainer) {
       return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
     }
     const result = await container.logistica.crearActivo.execute({
-      ...parsed.data,
+      codigoActivo: parsed.data.codigoActivo,
+      nombre: parsed.data.nombre,
+      sucursalId: parsed.data.sucursalId,
+      categoriaActivoId: parsed.data.categoriaActivoId ?? undefined,
+      valorAdquisicion: parsed.data.valorAdquisicion ?? undefined,
+      fechaAdquisicion: parsed.data.fechaAdquisicion ?? undefined,
+      condicion: parsed.data.condicion ?? undefined,
       actor: obtenerActor(c),
     });
     return presentResult(c, result, 201);
