@@ -144,16 +144,22 @@ export function CatalogoMultiBodega({
                     {prod.nombre}
                   </h3>
 
-                  {/* Insignia de stock */}
-                  <div className="mb-3">
+                  {/* Insignias de stock y tarifa IVA */}
+                  <div className="mb-3 flex flex-wrap items-center gap-1.5">
                     <Insignia
                       variante={tieneStock ? 'neutral' : 'danger'}
                       conPunto
                       tamano="sm"
                     >
                       {tieneStock
-                        ? `Stock en tu sede: ${prod.stockSede}`
-                        : 'Sin existencias en tu sede'}
+                        ? `Stock sede: ${prod.stockSede}`
+                        : 'Sin existencias'}
+                    </Insignia>
+                    <Insignia
+                      variante={(prod.tarifaIva ?? 19) === 0 ? 'success' : (prod.tarifaIva ?? 19) === 5 ? 'info' : 'brand'}
+                      tamano="sm"
+                    >
+                      {(prod.tarifaIva ?? 19) === 0 ? 'Exento IVA 0%' : `IVA ${prod.tarifaIva ?? 19}%`}
                     </Insignia>
                   </div>
                 </div>

@@ -1,19 +1,18 @@
 'use client';
 
 /**
- * CotizacionPanel.tsx — Panel de pedido / cotización B2B.
- *
- * Facilita la selección de clientes corporativos, cálculo automático y
- * emisión directa sin requisito de turno de caja físico (RF-FMC-A6, B13).
+ * CotizacionPanel.tsx — Panel de pedido / cotización B2B con perfil RUT,
+ * alerta de bloqueo automático de cupo ($0) desde día +1 de mora y desglose tributario DIAN.
  */
 
 import React from 'react';
-import { UserPlus, RefreshCw, Trash2 } from 'lucide-react';
+import { Lock, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import type {
-  ItemCotizacionB2B,
   ClienteDto,
+  DesgloseTributarioColombiaDto,
+  ItemCotizacionB2B,
   MedioPago,
 } from '../../types';
 
@@ -23,6 +22,7 @@ interface CotizacionPanelProps {
   clientesDisponibles: ClienteDto[];
   onSeleccionarCliente: (cliente: ClienteDto | null) => void;
   onAbrirModalNuevoCliente: () => void;
+  onAbrirUnderwriting?: (cliente: ClienteDto) => void;
   medioPago: MedioPago;
   setMedioPago: (medio: MedioPago) => void;
   referenciaPago: string;
@@ -32,6 +32,7 @@ interface CotizacionPanelProps {
   subtotal: number;
   iva: number;
   total: number;
+  desgloseTributario?: DesgloseTributarioColombiaDto;
   onActualizarCantidad: (productoId: string, cantidad: number) => void;
   onRemoverItem: (productoId: string) => void;
   onLimpiar: () => void;
@@ -48,6 +49,7 @@ export function CotizacionPanel({
   clientesDisponibles,
   onSeleccionarCliente,
   onAbrirModalNuevoCliente,
+  onAbrirUnderwriting,
   medioPago,
   setMedioPago,
   referenciaPago,
@@ -57,6 +59,7 @@ export function CotizacionPanel({
   subtotal,
   iva,
   total,
+  desgloseTributario,
   onActualizarCantidad,
   onRemoverItem,
   onLimpiar,
@@ -66,11 +69,15 @@ export function CotizacionPanel({
   onRefrescarClientes,
   isRefreshingClientes = false,
 }: CotizacionPanelProps) {
+  const bloqueadoPorMora = Boolean(clienteSeleccionado?.bloqueadoPorMora);
+  const puedeUsarCredito = Boolean(clienteSeleccionado?.creditoHabilitado) && !bloqueadoPorMora;
+
   const excedeCupoDisponible =
     medioPago === 'credito_corporativo' &&
-    Boolean(clienteSeleccionado?.creditoHabilitado) &&
+    puedeUsarCredito &&
     (clienteSeleccionado?.cupoCreditoAprobado ?? 0) > 0 &&
     total > (clienteSeleccionado?.cupoCreditoDisponible ?? 0);
+
   return (
     <aside className="w-full flex flex-col gap-4">
       {/* Sección Selección de Cliente Corporativo */}
@@ -105,20 +112,49 @@ export function CotizacionPanel({
         </select>
 
         {clienteSeleccionado && (
-          <div className="p-3 rounded-xl superficie-control text-xs space-y-1.5">
+          <div className="p-3 rounded-xl superficie-control text-xs space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-text font-medium truncate">{clienteSeleccionado.nombreRazonSocial}</p>
               <span className="font-mono text-[11px] text-text-muted shrink-0">
                 {clienteSeleccionado.tipoDocumento}: {clienteSeleccionado.numeroDocumento}
               </span>
             </div>
-            <p className="text-xs text-text-muted">
-              Tel: <span className="tabular-nums">{clienteSeleccionado.telefono || 'N/A'}</span>
-            </p>
+
+            {/* Insignias de Perfil Fiscal RUT */}
+            <div className="flex flex-wrap items-center gap-1">
+              <Insignia variante="neutral" tamano="sm">
+                RUT: {clienteSeleccionado.regimenTributario === 'simple' ? 'Régimen Simple' : clienteSeleccionado.regimenTributario === 'no_responsable' ? 'No resp. IVA' : 'Régimen Ordinario'}
+              </Insignia>
+              {clienteSeleccionado.granContribuyente && (
+                <Insignia variante="brand" tamano="sm">Gran Contribuyente</Insignia>
+              )}
+              {clienteSeleccionado.autorretenedor && (
+                <Insignia variante="info" tamano="sm">Autorretenedor</Insignia>
+              )}
+              {clienteSeleccionado.tarifaIcaPorMil !== undefined && (
+                <span className="text-[10px] font-mono text-text-muted px-1.5 py-0.5 rounded bg-bg/50 border border-border">
+                  ICA {clienteSeleccionado.tarifaIcaPorMil}‰
+                </span>
+              )}
+            </div>
+
+            {/* Alerta crítica si el cliente está bloqueado por mora activa (Día +1) */}
+            {bloqueadoPorMora && (
+              <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-700 dark:text-red-300 text-[11px] flex items-start gap-2">
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+                <div>
+                  <strong className="font-semibold block">Cupo bloqueado automáticamente ($0 disp.)</strong>
+                  <span>Presenta mora activa (&ge; 1 día). Solo compras de contado/transferencia hasta normalizar cartera.</span>
+                </div>
+              </div>
+            )}
+
             <div className="pt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-border">
               <Insignia
                 variante={
-                  clienteSeleccionado.creditoHabilitado
+                  bloqueadoPorMora
+                    ? 'danger'
+                    : clienteSeleccionado.creditoHabilitado
                     ? 'success'
                     : clienteSeleccionado.estadoCredito === 'pendiente_aprobacion'
                     ? 'info'
@@ -129,34 +165,46 @@ export function CotizacionPanel({
                 conPunto
                 tamano="sm"
               >
-                {clienteSeleccionado.creditoHabilitado
-                  ? `Crédito liberado${
-                      (clienteSeleccionado.cupoCreditoAprobado ?? 0) > 0
-                        ? ` ($${(clienteSeleccionado.cupoCreditoDisponible ?? 0).toLocaleString('es-CO')} disp.)`
-                        : ''
-                    }`
+                {bloqueadoPorMora
+                  ? 'Bloqueado por mora ($0 disp.)'
+                  : clienteSeleccionado.creditoHabilitado
+                  ? `Cupo disp: $${(clienteSeleccionado.cupoCreditoDisponible ?? 0).toLocaleString('es-CO')}`
                   : clienteSeleccionado.estadoCredito === 'pendiente_aprobacion'
-                  ? `En revisión Super Admin (Sug: $${(clienteSeleccionado.cupoCreditoSugerido ?? 0).toLocaleString('es-CO')})`
+                  ? 'En revisión de riesgo'
                   : clienteSeleccionado.estadoCredito === 'rechazado'
-                  ? 'Crédito rechazado'
+                  ? 'Crédito rechazado (Solo contado)'
                   : 'Sin cupo de crédito'}
               </Insignia>
-              {onRefrescarClientes && (
-                <button
-                  type="button"
-                  disabled={isRefreshingClientes}
-                  onClick={onRefrescarClientes}
-                  className="text-[11px] text-brand-500 hover:text-brand-400 font-sans font-medium hover:underline cursor-pointer disabled:opacity-50 flex items-center gap-1 transition-colors"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isRefreshingClientes ? 'animate-spin' : ''}`} />
-                  <span>{isRefreshingClientes ? 'Actualizando...' : 'Actualizar cupo'}</span>
-                </button>
-              )}
+
+              <div className="flex items-center gap-2">
+                {onAbrirUnderwriting && (
+                  <button
+                    type="button"
+                    onClick={() => onAbrirUnderwriting(clienteSeleccionado)}
+                    className="text-[11px] text-brand-500 hover:text-brand-400 font-sans font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Underwriting / Cupo</span>
+                  </button>
+                )}
+                {onRefrescarClientes && (
+                  <button
+                    type="button"
+                    disabled={isRefreshingClientes}
+                    onClick={onRefrescarClientes}
+                    className="text-[11px] text-text-muted hover:text-text cursor-pointer disabled:opacity-50"
+                    title="Actualizar estado del cliente"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingClientes ? 'animate-spin' : ''}`} />
+                  </button>
+                )}
+              </div>
             </div>
+
             {clienteSeleccionado.estadoCredito === 'rechazado' &&
               clienteSeleccionado.motivoDecisionCredito && (
-                <p className="text-[11px] text-red-600 dark:text-red-400 font-sans mt-1">
-                  Motivo: {clienteSeleccionado.motivoDecisionCredito}
+                <p className="text-[11px] text-red-600 dark:text-red-400 font-sans">
+                  {clienteSeleccionado.motivoDecisionCredito}
                 </p>
               )}
           </div>
@@ -186,7 +234,7 @@ export function CotizacionPanel({
                 No hay productos en la orden comercial. Selecciona ítems del catálogo.
               </div>
             ) : (
-              <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+              <div className="max-h-[240px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
                 {items.map((item) => (
                   <div
                     key={item.productoId}
@@ -195,11 +243,10 @@ export function CotizacionPanel({
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text truncate">{item.nombre}</p>
                       <p className="text-[11px] text-text-muted tabular-nums">
-                        ${item.precioUnitario.toLocaleString('es-CO')} c/u
+                        ${item.precioUnitario.toLocaleString('es-CO')} c/u · IVA {item.tarifaIva}%
                       </p>
                     </div>
 
-                    {/* Controles de cantidad */}
                     <div className="flex items-center gap-1 bg-bg/50 rounded-lg border border-border px-1 py-0.5">
                       <button
                         type="button"
@@ -241,9 +288,8 @@ export function CotizacionPanel({
             )}
           </div>
 
-          {/* Medio de Pago y Totales */}
+          {/* Medio de Pago y Liquidación Tributaria */}
           <div className="pt-3 border-t border-border mt-3 space-y-3">
-            {/* Selector de Medio de Pago Corporativo */}
             <div>
               <label className="text-[11px] font-sans font-medium text-text-muted block mb-1.5">
                 Condición / Medio de pago
@@ -252,11 +298,13 @@ export function CotizacionPanel({
                 <button
                   type="button"
                   onClick={() => setMedioPago('credito_corporativo')}
-                  disabled={!clienteSeleccionado?.creditoHabilitado}
+                  disabled={!puedeUsarCredito}
                   title={
-                    clienteSeleccionado?.creditoHabilitado
+                    bloqueadoPorMora
+                      ? 'Cupo bloqueado a $0 por mora activa'
+                      : puedeUsarCredito
                       ? undefined
-                      : 'El cliente no tiene crédito corporativo habilitado por un administrador'
+                      : 'El cliente no tiene crédito corporativo activo'
                   }
                   className={`disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl text-xs font-sans font-medium border transition-colors cursor-pointer text-center ${
                     medioPago === 'credito_corporativo'
@@ -276,7 +324,7 @@ export function CotizacionPanel({
                       : 'superficie-control text-text-muted hover:text-text'
                   }`}
                 >
-                  Transferencia
+                  Transferencia / Contado
                 </button>
               </div>
 
@@ -300,22 +348,67 @@ export function CotizacionPanel({
               )}
             </div>
 
-            {/* Desglose de Totales */}
+            {/* Desglose Tributario Colombiano (IVA + Retenciones RUT) */}
             <div className="space-y-1.5 text-xs pt-2 border-t border-border">
               <div className="flex justify-between text-text-muted">
-                <span>Subtotal:</span>
-                <span className="tabular-nums">${subtotal.toLocaleString('es-CO')}</span>
+                <span>Subtotal gravable / exento:</span>
+                <span className="tabular-nums font-mono">${subtotal.toLocaleString('es-CO')}</span>
               </div>
+              {desgloseTributario && desgloseTributario.iva5Valor > 0 && (
+                <div className="flex justify-between text-[11px] text-text-muted">
+                  <span>IVA 5% (base ${desgloseTributario.iva5Base.toLocaleString('es-CO')}):</span>
+                  <span className="tabular-nums font-mono">${desgloseTributario.iva5Valor.toLocaleString('es-CO')}</span>
+                </div>
+              )}
+              {desgloseTributario && desgloseTributario.iva19Valor > 0 && (
+                <div className="flex justify-between text-[11px] text-text-muted">
+                  <span>IVA 19% (base ${desgloseTributario.iva19Base.toLocaleString('es-CO')}):</span>
+                  <span className="tabular-nums font-mono">${desgloseTributario.iva19Valor.toLocaleString('es-CO')}</span>
+                </div>
+              )}
               <div className="flex justify-between text-text-muted">
-                <span>IVA:</span>
-                <span className="tabular-nums">${iva.toLocaleString('es-CO')}</span>
+                <span>Total IVA generado:</span>
+                <span className="tabular-nums font-mono">${iva.toLocaleString('es-CO')}</span>
               </div>
+
               <div className="flex justify-between text-sm font-semibold text-text pt-1.5 border-t border-border">
-                <span className="font-titulos">Total cotizado:</span>
+                <span className="font-titulos">Total factura bruto:</span>
                 <span className="tabular-nums font-titulos font-semibold text-brand-600 dark:text-brand-400 text-base">
                   ${total.toLocaleString('es-CO')}
                 </span>
               </div>
+
+              {desgloseTributario && desgloseTributario.totalRetenciones > 0 && (
+                <div className="mt-2 p-2.5 rounded-xl bg-bg/60 border border-border space-y-1 text-[11px]">
+                  <p className="font-semibold text-text-muted uppercase tracking-wider text-[10px]">
+                    Retenciones practicadas por adquirente (RUT)
+                  </p>
+                  {desgloseTributario.reteFuente > 0 && (
+                    <div className="flex justify-between text-amber-700 dark:text-amber-300">
+                      <span>(-) ReteFuente compras (2.5%):</span>
+                      <span className="font-mono tabular-nums">-${desgloseTributario.reteFuente.toLocaleString('es-CO')}</span>
+                    </div>
+                  )}
+                  {desgloseTributario.reteIva > 0 && (
+                    <div className="flex justify-between text-amber-700 dark:text-amber-300">
+                      <span>(-) ReteIVA Gran Contrib. (15%):</span>
+                      <span className="font-mono tabular-nums">-${desgloseTributario.reteIva.toLocaleString('es-CO')}</span>
+                    </div>
+                  )}
+                  {desgloseTributario.reteIca > 0 && (
+                    <div className="flex justify-between text-amber-700 dark:text-amber-300">
+                      <span>(-) ReteICA ({desgloseTributario.tarifaReteIcaPorMil}‰):</span>
+                      <span className="font-mono tabular-nums">-${desgloseTributario.reteIca.toLocaleString('es-CO')}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-semibold text-text pt-1 border-t border-border">
+                    <span>Neto efectivo a recaudar:</span>
+                    <span className="font-mono tabular-nums text-green-600 dark:text-green-400">
+                      ${desgloseTributario.netoAPagar.toLocaleString('es-CO')}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {excedeCupoDisponible && (
@@ -331,7 +424,6 @@ export function CotizacionPanel({
               </div>
             )}
 
-            {/* Botón Modo A: Enviar Cotización a Aval del Admin de Sucursal */}
             <button
               type="button"
               disabled={isSubmitting || items.length === 0 || !clienteSeleccionado || excedeCupoDisponible}
@@ -344,9 +436,6 @@ export function CotizacionPanel({
             >
               {isSubmitting ? 'Enviando cotización...' : 'Enviar cotización a aval'}
             </button>
-            <p className="text-[11px] text-center text-text-muted font-sans">
-              El Administrador de Sucursal debe dar el aval antes de poder facturar y pasar a pedido en proceso.
-            </p>
           </div>
         </div>
       </Tarjeta>
