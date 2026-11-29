@@ -248,6 +248,13 @@ export * from './src/modules/facturacion/application/ports/IFacturacionElectroni
 export * from './src/modules/facturacion/application/ports/IPagareElectronicoGateway.ts';
 export * from './src/modules/facturacion/domain/repositories/ISolicitudCreditoB2BRepository.ts';
 export * from './src/modules/facturacion/domain/repositories/IFacturaElectronicaRepository.ts';
+export * from './src/modules/facturacion/application/use-cases/EvaluarUnderwritingCreditoB2BUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/FirmarPagareElectronicoUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/EmitirFacturaElectronicaDianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/ObtenerFacturaElectronicaDianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/RegistrarEventoRadianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/EnviarAvisoPrevioLey2157UseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/SimularPasoTiempoCreditoUseCase.ts';
 
 // ─── Módulo: MCP Server & Auditoría IA ───────────────────────────────────────
 export * from './src/modules/mcp-audit/domain/entities/LogMcpTool.ts';
