@@ -135,6 +135,7 @@ export class CrearFacturaUseCase {
         }
 
         // 3.b Validar que todos los productos de la venta existan y estén activos en el catálogo maestro
+        const tarifasCatalogo = new Map<string, number>();
         if (this.productoRepository) {
             const idsUnicos = Array.from(new Set(request.items.map((i) => i.productoId)));
             for (const productoId of idsUnicos) {
@@ -149,12 +150,23 @@ export class CrearFacturaUseCase {
                         ),
                     );
                 }
+                tarifasCatalogo.set(productoId, producto.tarifaIva);
             }
         }
 
+        const itemsNormalizados = request.items.map((i) => ({
+            ...i,
+            tarifaIva:
+                i.tarifaIva !== undefined
+                    ? i.tarifaIva
+                    : request.esB2B
+                    ? (tarifasCatalogo.get(i.productoId) ?? 0)
+                    : 0,
+        }));
+
         // 4. Totales e impuestos calculados en el dominio
         const desgloseB2B = request.esB2B
-            ? MotorTributarioColombia.calcularDesglose(request.items, cliente.perfilFiscal)
+            ? MotorTributarioColombia.calcularDesglose(itemsNormalizados, cliente.perfilFiscal)
             : null;
         const { subtotal, iva, total } = desgloseB2B
             ? {
@@ -162,7 +174,7 @@ export class CrearFacturaUseCase {
                   iva: desgloseB2B.totalIva,
                   total: desgloseB2B.totalFacturaBruto,
               }
-            : Factura.calcularTotales(request.items);
+            : Factura.calcularTotales(itemsNormalizados);
         const sumaPagos = Math.round(request.pagos.reduce((acc, p) => acc + p.monto, 0) * 100) / 100;
 
         if (Math.abs(sumaPagos - total) > 0.01) {
@@ -174,7 +186,7 @@ export class CrearFacturaUseCase {
         // 5. Construcción de entidades para inserción atómica
         const facturaId = crypto.randomUUID();
 
-        const itemsEntidades = request.items.map((i) =>
+        const itemsEntidades = itemsNormalizados.map((i) =>
             FacturaItem.crear(
                 crypto.randomUUID(),
                 facturaId,

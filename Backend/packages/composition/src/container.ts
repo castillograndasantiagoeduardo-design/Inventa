@@ -56,6 +56,8 @@ import { DrizzleSucursalOperadorRepository } from '../../database/src/repositori
 import { DrizzleFacturaRepository } from '../../database/src/repositories/facturacion/drizzle-factura.repository.ts';
 import { DrizzleCotizacionB2BRepository } from '../../database/src/repositories/facturacion/drizzle-cotizacion-b2b.repository.ts';
 import { DrizzleCarteraRepository } from '../../database/src/repositories/facturacion/drizzle-cartera.repository.ts';
+import { DrizzleSolicitudCreditoB2BRepository } from '../../database/src/repositories/facturacion/drizzle-solicitud-credito-b2b.repository.ts';
+import { DrizzleFacturaElectronicaRepository } from '../../database/src/repositories/facturacion/drizzle-factura-electronica.repository.ts';
 import { DrizzleDevolucionVentaRepository } from '../../database/src/repositories/facturacion/drizzle-devolucion-venta.repository.ts';
 import { DrizzlePasswordResetRepository } from '../../database/src/repositories/autenticacion/drizzle-password-reset.repository.ts';
 import { DrizzleLogMcpToolRepository } from '../../database/src/repositories/mcp-audit/drizzle-log-mcp-tool.repository.ts';
@@ -70,6 +72,9 @@ import { JwtTokenService } from '../../platform/src/jwt/jwt-token-service.ts';
 import { JwtCuentaTokenService } from '../../platform/src/jwt/jwt-cuenta-token-service.ts';
 import { PasarelaSimulada } from '../../platform/src/pagos/pasarela-simulada.ts';
 import { AnalizadorLogoPng } from '../../platform/src/marca/analizador-logo.ts';
+import { MockCentralRiesgoAdapter } from '../../platform/src/riesgo/mock-central-riesgo.adapter.ts';
+import { MockPagareElectronicoAdapter } from '../../platform/src/riesgo/mock-pagare-electronico.adapter.ts';
+import { MockDianService } from '../../platform/src/dian/mock-dian.service.ts';
 import {
   CentralCuentaRepository,
   CentralMarcaEmpresaRepository,
@@ -256,6 +261,13 @@ import {
   GenerarReporteProductosUseCase,
   GenerarReporteInventarioUseCase,
   ExportarReporteCsvUseCase,
+  EvaluarUnderwritingCreditoB2BUseCase,
+  FirmarPagareElectronicoUseCase,
+  EmitirFacturaElectronicaDianUseCase,
+  ObtenerFacturaElectronicaDianUseCase,
+  RegistrarEventoRadianUseCase,
+  EnviarAvisoPrevioLey2157UseCase,
+  SimularPasoTiempoCreditoUseCase,
 } from '@inventa/core';
 
 export interface AppContainer {
@@ -391,6 +403,13 @@ export interface AppContainer {
     avisarPagoCredito: AvisarPagoCreditoUseCase;
     resolverAvisoPago: ResolverAvisoPagoUseCase;
     listarAvisosPago: ListarAvisosPagoUseCase;
+    evaluarUnderwritingCreditoB2B: EvaluarUnderwritingCreditoB2BUseCase;
+    firmarPagareElectronico: FirmarPagareElectronicoUseCase;
+    emitirFacturaElectronicaDian: EmitirFacturaElectronicaDianUseCase;
+    obtenerFacturaElectronicaDian: ObtenerFacturaElectronicaDianUseCase;
+    registrarEventoRadian: RegistrarEventoRadianUseCase;
+    enviarAvisoPrevioLey2157: EnviarAvisoPrevioLey2157UseCase;
+    simularPasoTiempoCredito: SimularPasoTiempoCreditoUseCase;
   };
   logistica: {
     crearCategoriaActivo: CrearCategoriaActivoUseCase;
@@ -531,6 +550,8 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
   const facturaRepository = new DrizzleFacturaRepository(db);
   const cotizacionB2BRepository = new DrizzleCotizacionB2BRepository(db);
   const carteraRepository = new DrizzleCarteraRepository(db);
+  const solicitudCreditoB2BRepository = new DrizzleSolicitudCreditoB2BRepository(db);
+  const facturaElectronicaRepository = new DrizzleFacturaElectronicaRepository(db);
   const devolucionVentaRepository = new DrizzleDevolucionVentaRepository(db);
   const passwordResetRepository = new DrizzlePasswordResetRepository(db);
   const categoriaActivoRepository = new DrizzleCategoriaActivoRepository(db);
@@ -1024,6 +1045,8 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     sucursalOperadorRepository,
     auditoriaRepository,
     alertaAdminRepository,
+    carteraRepository,
+    productoRepository,
   );
   const listarCotizacionesB2BUseCase = new ListarCotizacionesB2BUseCase(
     cotizacionB2BRepository,
@@ -1038,11 +1061,72 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     resolverAlcanceSucursalUseCase,
     auditoriaRepository,
   );
+
+  const centralRiesgoGateway = new MockCentralRiesgoAdapter();
+  const pagareElectronicoGateway = new MockPagareElectronicoAdapter();
+  const dianGateway = new MockDianService({
+    nitEmisor: getEnv('DIAN_NIT_EMISOR'),
+    razonSocialEmisor: getEnv('DIAN_RAZON_SOCIAL_EMISOR'),
+    prefijo: getEnv('DIAN_PREFIJO_FE'),
+    resolucionDian: getEnv('DIAN_RESOLUCION_FE'),
+    claveTecnica: getEnv('DIAN_CLAVE_TECNICA'),
+    ambiente: getEnv('DIAN_AMBIENTE') === '1' ? '1' : '2',
+  });
+
+  const emitirFacturaElectronicaDianUseCase = new EmitirFacturaElectronicaDianUseCase(
+    facturaRepository,
+    clienteRepository,
+    facturaElectronicaRepository,
+    dianGateway,
+    auditoriaRepository,
+  );
+  const obtenerFacturaElectronicaDianUseCase = new ObtenerFacturaElectronicaDianUseCase(
+    facturaRepository,
+    facturaElectronicaRepository,
+    carteraRepository,
+  );
+  const registrarEventoRadianUseCase = new RegistrarEventoRadianUseCase(
+    facturaRepository,
+    facturaElectronicaRepository,
+    dianGateway,
+    auditoriaRepository,
+    carteraRepository,
+  );
+  const evaluarUnderwritingCreditoB2BUseCase = new EvaluarUnderwritingCreditoB2BUseCase(
+    clienteRepository,
+    solicitudCreditoB2BRepository,
+    centralRiesgoGateway,
+    pagareElectronicoGateway,
+    auditoriaRepository,
+    carteraRepository,
+  );
+  const firmarPagareElectronicoUseCase = new FirmarPagareElectronicoUseCase(
+    solicitudCreditoB2BRepository,
+    clienteRepository,
+    pagareElectronicoGateway,
+    auditoriaRepository,
+  );
+  const enviarAvisoPrevioLey2157UseCase = new EnviarAvisoPrevioLey2157UseCase(
+    carteraRepository,
+    clienteRepository,
+    auditoriaRepository,
+  );
+  const sandboxDemoActivo = getEnv('B2B_SANDBOX_SIMULADOR_ACTIVO') !== 'false';
+  const simularPasoTiempoCreditoUseCase = new SimularPasoTiempoCreditoUseCase(
+    carteraRepository,
+    clienteRepository,
+    auditoriaRepository,
+    facturaElectronicaRepository,
+    registrarEventoRadianUseCase,
+    sandboxDemoActivo,
+  );
+
   const facturarCotizacionB2BUseCase = new FacturarCotizacionB2BUseCase(
     cotizacionB2BRepository,
     crearFacturaUseCase,
     resolverAlcanceSucursalUseCase,
     auditoriaRepository,
+    emitirFacturaElectronicaDianUseCase,
   );
   const actualizarEstadoPedidoB2BUseCase = new ActualizarEstadoPedidoB2BUseCase(
     cotizacionB2BRepository,
@@ -1054,11 +1138,13 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     clienteRepository,
     carteraRepository,
     sucursalOperadorRepository,
+    solicitudCreditoB2BRepository,
   );
   const obtenerEmpresaB2BDetalleUseCase = new ObtenerEmpresaB2BDetalleUseCase(
     clienteRepository,
     carteraRepository,
     sucursalOperadorRepository,
+    solicitudCreditoB2BRepository,
   );
   const listarCarteraUseCase = new ListarCarteraUseCase(
     carteraRepository,
@@ -1268,6 +1354,13 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       avisarPagoCredito: avisarPagoCreditoUseCase,
       resolverAvisoPago: resolverAvisoPagoUseCase,
       listarAvisosPago: listarAvisosPagoUseCase,
+      evaluarUnderwritingCreditoB2B: evaluarUnderwritingCreditoB2BUseCase,
+      firmarPagareElectronico: firmarPagareElectronicoUseCase,
+      emitirFacturaElectronicaDian: emitirFacturaElectronicaDianUseCase,
+      obtenerFacturaElectronicaDian: obtenerFacturaElectronicaDianUseCase,
+      registrarEventoRadian: registrarEventoRadianUseCase,
+      enviarAvisoPrevioLey2157: enviarAvisoPrevioLey2157UseCase,
+      simularPasoTiempoCredito: simularPasoTiempoCreditoUseCase,
     },  
     logistica: {
       crearCategoriaActivo: crearCategoriaActivoUseCase,
