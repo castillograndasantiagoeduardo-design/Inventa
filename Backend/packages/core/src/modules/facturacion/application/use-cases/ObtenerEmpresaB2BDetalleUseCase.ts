@@ -4,6 +4,8 @@ import type { IClienteRepository } from '../../domain/repositories/IClienteRepos
 import type { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import type { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
 import { CalculadorRentabilidadCliente } from '../../domain/services/CalculadorRentabilidadCliente.ts';
+import { LiquidadorMoraYUsuraColombia } from '../../domain/services/LiquidadorMoraYUsuraColombia.ts';
+import type { ISolicitudCreditoB2BRepository } from '../../domain/repositories/ISolicitudCreditoB2BRepository.ts';
 import {
   ClienteNoEncontradoError,
   ClienteRequeridoParaVentaB2BError,
@@ -26,6 +28,7 @@ export class ObtenerEmpresaB2BDetalleUseCase {
     private readonly clienteRepository: IClienteRepository,
     private readonly carteraRepository: ICarteraRepository,
     private readonly sucursalOperadorRepository: ISucursalOperadorRepository,
+    private readonly solicitudCreditoRepository?: ISolicitudCreditoB2BRepository,
   ) {}
 
   public async execute(
@@ -48,7 +51,7 @@ export class ObtenerEmpresaB2BDetalleUseCase {
 
     const hoy = request.fechaReferencia ?? new Date();
 
-    const [creditos, abonosRecientes, avisosResult, rentabilidadMap] = await Promise.all([
+    const [creditos, abonosRecientes, avisosResult, rentabilidadMap, solicitudesUnderwriting] = await Promise.all([
       this.carteraRepository.listarCreditosPorCliente(cliente.id, sucursalId),
       this.carteraRepository.listarAbonosPorCliente(cliente.id, 30),
       this.carteraRepository.listarAvisosPago({
@@ -58,6 +61,9 @@ export class ObtenerEmpresaB2BDetalleUseCase {
         limite: 50,
       }),
       this.carteraRepository.obtenerRentabilidadPorClientes([cliente.id], sucursalId),
+      this.solicitudCreditoRepository
+        ? this.solicitudCreditoRepository.listarPorCliente(cliente.id, 10)
+        : Promise.resolve([]),
     ]);
 
     const rent = CalculadorRentabilidadCliente.calcular(
@@ -90,6 +96,20 @@ export class ObtenerEmpresaB2BDetalleUseCase {
     }
 
     const avisosPendientesCount = avisosResult.items.filter((a) => a.estado === 'pendiente').length;
+    const estadoCupo = LiquidadorMoraYUsuraColombia.calcularCupoDisponibleConBloqueoMora({
+      creditoHabilitado: cliente.creditoHabilitado,
+      cupoAprobado: cliente.cupoCreditoAprobado,
+      cupoUtilizado: cliente.cupoCreditoUtilizado,
+      diasMoraMaximaActiva: diasMoraMax,
+    });
+    const edadesCartera = LiquidadorMoraYUsuraColombia.agregarEdadesCartera(
+      creditos.map((c) => ({
+        saldo: c.saldo,
+        diasMora: c.diasMora(hoy),
+        estaPagado: c.estaPagado,
+      })),
+    );
+    const ultimaSolicitud = solicitudesUnderwriting[0];
 
     return Result.ok({
       id: cliente.id,
@@ -106,7 +126,7 @@ export class ObtenerEmpresaB2BDetalleUseCase {
       cupoCreditoSugerido: cliente.cupoCreditoSugerido,
       cupoCreditoAprobado: cliente.cupoCreditoAprobado,
       cupoCreditoUtilizado: cliente.cupoCreditoUtilizado,
-      cupoCreditoDisponible: cliente.cupoCreditoDisponible,
+      cupoCreditoDisponible: estadoCupo.cupoDisponibleEfectivo,
       saldoPendiente:
         creditos.length > 0
           ? Math.round(creditos.reduce((s, c) => s + c.saldo, 0) * 100) / 100
@@ -126,9 +146,20 @@ export class ObtenerEmpresaB2BDetalleUseCase {
       diasMoraMax,
       antiguedadCarteraDias,
       avisosPendientesCount,
+      bloqueadoPorMora: estadoCupo.bloqueadoPorMora,
+      granContribuyente: cliente.granContribuyente,
+      responsableIva: cliente.responsableIva,
+      autorretenedor: cliente.autorretenedor,
+      regimenTributario: cliente.regimenTributario,
+      tarifaIcaPorMil: cliente.tarifaIcaPorMil,
+      actividadCiiu: cliente.actividadCiiu,
+      ultimoScoreExterno: ultimaSolicitud?.reporteCentral.score ?? null,
+      pagareEstado: ultimaSolicitud?.pagare.estado ?? null,
       creditos: creditos.map((c) => c.toDTO(hoy)),
       abonosRecientes,
       avisosPago: avisosResult.items,
+      solicitudesUnderwriting,
+      edadesCartera,
     });
   }
 }

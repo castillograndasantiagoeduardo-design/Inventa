@@ -3,12 +3,15 @@ import type {
   EmpresaB2BResumenDto,
   FiltrosEmpresasB2B,
   ResumenCarteraDto,
+  SolicitudCreditoUnderwritingDto,
 } from '@inventa/contracts';
 import type { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
 import type { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import type { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
 import { CalculadorRentabilidadCliente } from '../../domain/services/CalculadorRentabilidadCliente.ts';
+import { LiquidadorMoraYUsuraColombia } from '../../domain/services/LiquidadorMoraYUsuraColombia.ts';
 import type { CreditoB2B } from '../../domain/entities/CreditoB2B.ts';
+import type { ISolicitudCreditoB2BRepository } from '../../domain/repositories/ISolicitudCreditoB2BRepository.ts';
 
 export interface ListarEmpresasB2BRequest {
   filtros: FiltrosEmpresasB2B;
@@ -32,6 +35,7 @@ export class ListarEmpresasB2BUseCase {
     private readonly clienteRepository: IClienteRepository,
     private readonly carteraRepository: ICarteraRepository,
     private readonly sucursalOperadorRepository: ISucursalOperadorRepository,
+    private readonly solicitudCreditoRepository?: ISolicitudCreditoB2BRepository,
   ) {}
 
   public async execute(
@@ -67,7 +71,7 @@ export class ListarEmpresasB2BUseCase {
 
     const clienteIds = filtradosEstado.map((c) => c.id);
 
-    const [rentabilidadMap, avisosMap, carteraResult] = await Promise.all([
+    const [rentabilidadMap, avisosMap, carteraResult, ultimasSolicitudes] = await Promise.all([
       this.carteraRepository.obtenerRentabilidadPorClientes(clienteIds, sucursalId),
       this.carteraRepository.contarAvisosPendientesPorClientes(clienteIds, sucursalId),
       this.carteraRepository.listarCreditos({
@@ -75,6 +79,9 @@ export class ListarEmpresasB2BUseCase {
         pagina: 1,
         limite: 1000,
       }),
+      this.solicitudCreditoRepository
+        ? this.solicitudCreditoRepository.obtenerUltimasPorClientes(clienteIds)
+        : Promise.resolve<Record<string, SolicitudCreditoUnderwritingDto>>({}),
     ]);
 
     const creditosPorCliente = new Map<string, CreditoB2B[]>();
@@ -115,6 +122,14 @@ export class ListarEmpresasB2BUseCase {
           antiguedadCarteraDias === null ? dias : Math.max(antiguedadCarteraDias, dias);
       }
 
+      const estadoCupo = LiquidadorMoraYUsuraColombia.calcularCupoDisponibleConBloqueoMora({
+        creditoHabilitado: cliente.creditoHabilitado,
+        cupoAprobado: cliente.cupoCreditoAprobado,
+        cupoUtilizado: cliente.cupoCreditoUtilizado,
+        diasMoraMaximaActiva: diasMoraMax,
+      });
+      const ultimaSol = ultimasSolicitudes[cliente.id];
+
       return {
         id: cliente.id,
         tipoDocumento: cliente.tipoDocumento,
@@ -130,7 +145,7 @@ export class ListarEmpresasB2BUseCase {
         cupoCreditoSugerido: cliente.cupoCreditoSugerido,
         cupoCreditoAprobado: cliente.cupoCreditoAprobado,
         cupoCreditoUtilizado: cliente.cupoCreditoUtilizado,
-        cupoCreditoDisponible: cliente.cupoCreditoDisponible,
+        cupoCreditoDisponible: estadoCupo.cupoDisponibleEfectivo,
         saldoPendiente:
           creditos.length > 0
             ? redondear(creditos.reduce((s, cred) => s + cred.saldo, 0))
@@ -150,6 +165,15 @@ export class ListarEmpresasB2BUseCase {
         diasMoraMax,
         antiguedadCarteraDias,
         avisosPendientesCount: avisosMap[cliente.id] ?? 0,
+        bloqueadoPorMora: estadoCupo.bloqueadoPorMora,
+        granContribuyente: cliente.granContribuyente,
+        responsableIva: cliente.responsableIva,
+        autorretenedor: cliente.autorretenedor,
+        regimenTributario: cliente.regimenTributario,
+        tarifaIcaPorMil: cliente.tarifaIcaPorMil,
+        actividadCiiu: cliente.actividadCiiu,
+        ultimoScoreExterno: ultimaSol?.reporteCentral.score ?? null,
+        pagareEstado: ultimaSol?.pagare.estado ?? null,
       };
     });
 
@@ -165,6 +189,18 @@ export class ListarEmpresasB2BUseCase {
       return true;
     });
 
+    const todosCreditosVisibles = empresas.flatMap((e) => creditosPorCliente.get(e.id) ?? []);
+    const edadesCartera = LiquidadorMoraYUsuraColombia.agregarEdadesCartera(
+      todosCreditosVisibles.map((c) => ({
+        saldo: c.saldo,
+        diasMora: c.diasMora(hoy),
+        estaPagado: c.estaPagado,
+      })),
+    );
+    const interesesMoraTotalesCausados = redondear(
+      todosCreditosVisibles.reduce((acc, c) => acc + c.liquidarMora(hoy).interesesMoraCausados, 0),
+    );
+
     const resumen: ResumenCarteraDto = {
       totalEmpresasB2B: empresas.length,
       empresasConCredito: empresas.filter((e) => e.creditoHabilitado).length,
@@ -178,6 +214,8 @@ export class ListarEmpresasB2BUseCase {
       creditosPagadosCount: empresas.reduce((s, e) => s + e.creditosPagadosCount, 0),
       gananciaTotalGenerada: redondear(empresas.reduce((s, e) => s + e.gananciaGenerada, 0)),
       avisosPendientesCount: empresas.reduce((s, e) => s + e.avisosPendientesCount, 0),
+      edadesCartera,
+      interesesMoraTotalesCausados,
     };
 
     return Result.ok({ empresas, resumen });
