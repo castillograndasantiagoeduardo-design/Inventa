@@ -15,8 +15,12 @@ import {
   ComprobanteB2BModal,
   HistorialVentasB2BModal,
   MisCotizacionesB2BModal,
+  UnderwritingSolicitudModal,
+  RepresentacionGraficaDianModal,
   useVendedorB2B,
   useClientesB2B,
+  type ClienteDto,
+  type FacturaDto,
 } from '@/features/vendedor-b2b';
 import { useAuth } from '@/features/autenticacion';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
@@ -24,6 +28,8 @@ import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 export default function VendedorB2BPage() {
   const [isHistorialOpen, setIsHistorialOpen] = useState(false);
   const [isCotizacionesOpen, setIsCotizacionesOpen] = useState(false);
+  const [clienteUnderwriting, setClienteUnderwriting] = useState<ClienteDto | null>(null);
+  const [facturaParaDian, setFacturaParaDian] = useState<FacturaDto | null>(null);
   const [creditoLiberadoMsg, setCreditoLiberadoMsg] = useState<string | null>(null);
   const { usuario, isLoading: isAuthLoading } = useAuth();
   const sucursalId = usuario?.sucursalId ?? null;
@@ -46,6 +52,7 @@ export default function VendedorB2BPage() {
     subtotal,
     iva,
     total,
+    desgloseTributario,
     isSubmitting,
     errorFactura,
     cotizacionEnviada,
@@ -241,6 +248,7 @@ export default function VendedorB2BPage() {
             clientesDisponibles={clientes}
             onSeleccionarCliente={setClienteSeleccionado}
             onAbrirModalNuevoCliente={() => setIsModalClienteOpen(true)}
+            onAbrirUnderwriting={(cli) => setClienteUnderwriting(cli)}
             medioPago={medioPago}
             setMedioPago={setMedioPago}
             referenciaPago={referenciaPago}
@@ -250,6 +258,7 @@ export default function VendedorB2BPage() {
             subtotal={subtotal}
             iva={iva}
             total={total}
+            desgloseTributario={desgloseTributario}
             onActualizarCantidad={actualizarCantidad}
             onRemoverItem={removerItem}
             onLimpiar={limpiarCotizacion}
@@ -287,7 +296,36 @@ export default function VendedorB2BPage() {
         onFacturar={facturarCotizacionAprobada}
       />
 
-      <ComprobanteB2BModal factura={facturaEmitida} onClose={() => setFacturaEmitida(null)} />
+      <ComprobanteB2BModal
+        factura={facturaEmitida}
+        onClose={() => setFacturaEmitida(null)}
+        onVerDian={(fac) => {
+          setFacturaEmitida(null);
+          setFacturaParaDian(fac);
+        }}
+      />
+
+      <RepresentacionGraficaDianModal
+        open={Boolean(facturaParaDian)}
+        facturaId={facturaParaDian?.id ?? null}
+        facturaResumen={facturaParaDian}
+        onClose={() => setFacturaParaDian(null)}
+      />
+
+      <UnderwritingSolicitudModal
+        open={Boolean(clienteUnderwriting)}
+        empresa={clienteUnderwriting}
+        onClose={() => setClienteUnderwriting(null)}
+        onCompletado={(res) => {
+          void recargarClientes(undefined, true);
+          if (clienteSeleccionado?.id === res.cliente.id) {
+            setClienteSeleccionado(res.cliente);
+            if (res.cliente.creditoHabilitado && !res.cliente.bloqueadoPorMora) {
+              setMedioPago('credito_corporativo');
+            }
+          }
+        }}
+      />
 
       <HistorialVentasB2BModal isOpen={isHistorialOpen} onClose={() => setIsHistorialOpen(false)} />
     </VendedorB2BLayout>

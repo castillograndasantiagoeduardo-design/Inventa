@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { BellRing } from 'lucide-react';
+import { BellRing, QrCode as QrIcon } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
@@ -22,6 +22,7 @@ export interface EmpresaB2BHistorialProps {
   abonosRecientes: AbonoCreditoDto[];
   avisosPago: AvisoPagoCreditoDto[];
   onAvisarPago?: (credito: CreditoB2BDto) => void;
+  onVerDianFactura?: (facturaId: string) => void;
 }
 
 const fechaCorta = (iso: string) =>
@@ -36,6 +37,7 @@ export function EmpresaB2BHistorial({
   abonosRecientes,
   avisosPago,
   onAvisarPago,
+  onVerDianFactura,
 }: EmpresaB2BHistorialProps) {
   return (
     <div className="space-y-6">
@@ -77,27 +79,47 @@ export function EmpresaB2BHistorial({
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-text">
-                        {formatCOP(c.monto)}
+                        <span>{formatCOP(c.monto)}</span>
+                        {c.saldoCapital !== undefined && (
+                          <span className="block text-[10px] text-text-muted">
+                            Cap: {formatCOP(c.saldoCapital)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums font-medium text-text">
-                        {formatCOP(c.saldo)}
+                        <span>{formatCOP(c.saldo)}</span>
+                        {(c.interesesMoraCausados ?? 0) > 0 && (
+                          <span className="block text-[10px] text-amber-500">
+                            +Mora: {formatCOP(c.interesesMoraCausados ?? 0)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <Insignia variante={badge.variante} conPunto>{badge.label}</Insignia>
                       </td>
                       <td className="py-3 px-4 text-right">
-                        {c.estado !== 'pagado' && onAvisarPago ? (
-                          <button
-                            type="button"
-                            onClick={() => onAvisarPago(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer"
-                          >
-                            <BellRing className="w-3 h-3" />
-                            <span>Avisar pago</span>
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-text-muted">—</span>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {onVerDianFactura && (
+                            <button
+                              type="button"
+                              onClick={() => onVerDianFactura(c.facturaId)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer"
+                            >
+                              <QrIcon className="w-3 h-3" />
+                              <span>FE / RADIAN</span>
+                            </button>
+                          )}
+                          {c.estado !== 'pagado' && onAvisarPago ? (
+                            <button
+                              type="button"
+                              onClick={() => onAvisarPago(c)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer"
+                            >
+                              <BellRing className="w-3 h-3" />
+                              <span>Avisar pago</span>
+                            </button>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -152,6 +174,17 @@ export function EmpresaB2BHistorial({
                     <p className="text-[11px] text-text-muted truncate">
                       Confirmado por: {ab.registradoPorNombre ?? 'Administración'}
                     </p>
+                    {((ab.reteFuentePracticada ?? 0) + (ab.reteIvaPracticada ?? 0) + (ab.reteIcaPracticada ?? 0)) > 0 && (
+                      <p className="text-[10px] font-mono text-amber-500">
+                        Cruce retenciones RUT: {formatCOP((ab.reteFuentePracticada ?? 0) + (ab.reteIvaPracticada ?? 0) + (ab.reteIcaPracticada ?? 0))}
+                        {ab.certificadoRetencionRef ? ` (${ab.certificadoRetencionRef})` : ''}
+                      </p>
+                    )}
+                    {(ab.interesMoraCobrado ?? 0) > 0 && (
+                      <p className="text-[10px] font-mono text-text-muted">
+                        Interés mora cubierto: {formatCOP(ab.interesMoraCobrado ?? 0)}
+                      </p>
+                    )}
                   </div>
                   <span className="font-medium text-green-400 tabular-nums shrink-0">
                     +{formatCOP(ab.monto)}

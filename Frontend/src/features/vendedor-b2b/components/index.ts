@@ -21,3 +21,4 @@ export * from './empresas/MisEmpresasView';
 export * from './empresas/EmpresaB2BDetalle';
 export * from './riesgo/UnderwritingSolicitudModal';
 export * from './dian/RepresentacionGraficaDianModal';
+export * from './demo/SimuladorTiempoB2BPanel';

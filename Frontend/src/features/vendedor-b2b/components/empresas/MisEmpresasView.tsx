@@ -20,12 +20,17 @@ import { CarteraPanel } from './CarteraPanel';
 import { MoraPanel } from './MoraPanel';
 import { SoltarCreditoModal } from './SoltarCreditoModal';
 import { AvisarPagoModal } from './AvisarPagoModal';
+import { UnderwritingSolicitudModal } from '../riesgo/UnderwritingSolicitudModal';
+import { RepresentacionGraficaDianModal } from '../dian/RepresentacionGraficaDianModal';
+import { EdadesCarteraBar, SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
 
 type TabMisEmpresas = 'empresas' | 'cartera' | 'mora';
 
 export function MisEmpresasView() {
   const [tab, setTab] = useState<TabMisEmpresas>('empresas');
   const [empresaSolicitud, setEmpresaSolicitud] = useState<EmpresaB2BResumenDto | null>(null);
+  const [empresaUnderwriting, setEmpresaUnderwriting] = useState<EmpresaB2BResumenDto | null>(null);
+  const [facturaIdDian, setFacturaIdDian] = useState<string | null>(null);
   const [creditoAviso, setCreditoAviso] = useState<CreditoB2BDto | null>(null);
   const [notificacion, setNotificacion] = useState<string | null>(null);
 
@@ -143,6 +148,16 @@ export function MisEmpresasView() {
 
       <CarteraKPIs resumen={resumen} cargando={cargando} />
 
+      <EdadesCarteraBar
+        edades={resumen?.edadesCartera}
+        interesesMoraTotales={resumen?.interesesMoraTotalesCausados ?? 0}
+      />
+
+      <SimuladorTiempoB2BPanel
+        creditos={creditos}
+        onSimulacionAplicada={handleRecargar}
+      />
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -189,6 +204,7 @@ export function MisEmpresasView() {
           onChangeFiltros={setFiltros}
           onLimpiarFiltros={limpiarFiltros}
           onSoltarCredito={(emp) => setEmpresaSolicitud(emp)}
+          onAbrirUnderwriting={(emp) => setEmpresaUnderwriting(emp)}
           cargando={cargando}
         />
       )}
@@ -206,6 +222,7 @@ export function MisEmpresasView() {
           onCambiarEstado={cambiarEstadoFiltro}
           onCambiarPagina={setPagina}
           onAvisarPago={(cred) => setCreditoAviso(cred)}
+          onVerDianFactura={(fid) => setFacturaIdDian(fid)}
         />
       )}
 
@@ -225,6 +242,22 @@ export function MisEmpresasView() {
         credito={creditoAviso}
         onClose={() => setCreditoAviso(null)}
         onSubmit={handleAvisarPago}
+      />
+
+      <UnderwritingSolicitudModal
+        open={Boolean(empresaUnderwriting)}
+        empresa={empresaUnderwriting}
+        onClose={() => setEmpresaUnderwriting(null)}
+        onCompletado={() => {
+          handleRecargar();
+          setNotificacion('Estudio de Underwriting y cupo corporativo actualizado correctamente.');
+        }}
+      />
+
+      <RepresentacionGraficaDianModal
+        open={Boolean(facturaIdDian)}
+        facturaId={facturaIdDian}
+        onClose={() => setFacturaIdDian(null)}
       />
     </div>
   );

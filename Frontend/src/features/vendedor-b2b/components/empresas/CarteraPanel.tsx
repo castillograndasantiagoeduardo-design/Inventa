@@ -7,7 +7,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { BellRing, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, Clock, QrCode as QrIcon } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
@@ -31,6 +31,7 @@ export interface CarteraPanelProps {
   onCambiarEstado: (estado?: EstadoCarteraB2B) => void;
   onCambiarPagina: (pagina: number) => void;
   onAvisarPago: (credito: CreditoB2BDto) => void;
+  onVerDianFactura?: (facturaId: string) => void;
 }
 
 const fechaCorta = (iso: string) =>
@@ -52,6 +53,7 @@ export function CarteraPanel({
   onCambiarEstado,
   onCambiarPagina,
   onAvisarPago,
+  onVerDianFactura,
 }: CarteraPanelProps) {
   const totalPaginas = Math.max(1, Math.ceil(totalCreditos / limite));
 
@@ -163,24 +165,41 @@ export function CarteraPanel({
                         </p>
                       </td>
                       <td className="py-3.5 px-4 align-top text-right tabular-nums font-medium text-text">
-                        {formatCOP(cred.saldo)}
+                        <span>{formatCOP(cred.saldo)}</span>
+                        {(cred.interesesMoraCausados ?? 0) > 0 && (
+                          <span className="block text-[10px] text-amber-500">
+                            +Mora cap: {formatCOP(cred.interesesMoraCausados ?? 0)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 align-top">
                         <Insignia variante={badge.variante} conPunto>{badge.label}</Insignia>
                       </td>
                       <td className="py-3.5 px-4 align-top text-right">
-                        {cred.estado !== 'pagado' ? (
-                          <button
-                            type="button"
-                            onClick={() => onAvisarPago(cred)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <BellRing className="w-3 h-3" />
-                            <span>Avisar pago</span>
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-text-muted">Saldado</span>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {onVerDianFactura && (
+                            <button
+                              type="button"
+                              onClick={() => onVerDianFactura(cred.facturaId)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer whitespace-nowrap"
+                            >
+                              <QrIcon className="w-3 h-3" />
+                              <span>FE / RADIAN</span>
+                            </button>
+                          )}
+                          {cred.estado !== 'pagado' ? (
+                            <button
+                              type="button"
+                              onClick={() => onAvisarPago(cred)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <BellRing className="w-3 h-3" />
+                              <span>Avisar pago</span>
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-text-muted">Saldado</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
