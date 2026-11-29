@@ -1,4 +1,8 @@
-import type { EstadoCotizacionB2B, EstadoPedidoB2B } from '@inventa/contracts';
+import type {
+  DesgloseTributarioColombiaDto,
+  EstadoCotizacionB2B,
+  EstadoPedidoB2B,
+} from '@inventa/contracts';
 import type { MedioPago } from './FacturaPago.ts';
 import { Factura } from './Factura.ts';
 
@@ -14,6 +18,8 @@ export class CotizacionB2BItem {
     public readonly productoNombre: string | null = null,
     public readonly productoSku: string | null = null,
     public readonly stockBodegaActual: number | null = null,
+    public readonly tarifaIva: number = 0,
+    public readonly valorIva: number = 0,
   ) {}
 
   public get tieneStockSuficiente(): boolean {
@@ -32,6 +38,8 @@ export class CotizacionB2BItem {
       precioUnitario: this.precioUnitario,
       descuento: this.descuento,
       subtotal: this.subtotal,
+      tarifaIva: this.tarifaIva,
+      valorIva: this.valorIva,
       productoNombre: this.productoNombre,
       productoSku: this.productoSku,
       stockBodegaActual: this.stockBodegaActual,
@@ -49,8 +57,11 @@ export class CotizacionB2BItem {
     productoNombre: string | null = null,
     productoSku: string | null = null,
     stockBodegaActual: number | null = null,
+    tarifaIva: number = 0,
   ): CotizacionB2BItem {
     const subtotal = Math.max(0, Math.round((cantidad * precioUnitario - descuento) * 100) / 100);
+    const tarifaNormalizada = tarifaIva === 5 || tarifaIva === 19 ? tarifaIva : 0;
+    const valorIva = Math.round(subtotal * (tarifaNormalizada / 100) * 100) / 100;
     return new CotizacionB2BItem(
       id,
       cotizacionId,
@@ -62,6 +73,8 @@ export class CotizacionB2BItem {
       productoNombre,
       productoSku,
       stockBodegaActual,
+      tarifaNormalizada,
+      valorIva,
     );
   }
 }
@@ -94,6 +107,12 @@ export class CotizacionB2B {
     public readonly vendedorEmail: string | null = null,
     public readonly sucursalNombre: string | null = null,
     public readonly aprobadoPorEmail: string | null = null,
+    public readonly reteFuente: number = 0,
+    public readonly reteIva: number = 0,
+    public readonly reteIca: number = 0,
+    public readonly totalRetenciones: number = 0,
+    public readonly netoAPagar: number = total,
+    public readonly desgloseTributario: DesgloseTributarioColombiaDto | null = null,
   ) {}
 
   public estaVencida(ahora: Date = new Date()): boolean {
@@ -126,6 +145,12 @@ export class CotizacionB2B {
       subtotal: this.subtotal,
       iva: this.iva,
       total: this.total,
+      reteFuente: this.reteFuente,
+      reteIva: this.reteIva,
+      reteIca: this.reteIca,
+      totalRetenciones: this.totalRetenciones,
+      netoAPagar: this.netoAPagar,
+      desgloseTributario: this.desgloseTributario,
       medioPagoSugerido: this.medioPagoSugerido,
       referenciaPago: this.referenciaPago,
       estado: this.estado,
@@ -151,13 +176,14 @@ export class CotizacionB2B {
 
   /** Reutiliza exactamente el mismo cálculo de totales que `Factura.calcularTotales` (sin desfases al facturar). */
   public static calcularTotales(
-    items: ReadonlyArray<{ cantidad: number; precioUnitario: number; descuento?: number }>,
+    items: ReadonlyArray<{ cantidad: number; precioUnitario: number; descuento?: number; tarifaIva?: number }>,
   ): { subtotal: number; iva: number; total: number } {
     return Factura.calcularTotales(
       items.map((item) => ({
         cantidad: item.cantidad,
         precioUnitario: item.precioUnitario,
         descuento: item.descuento ?? 0,
+        tarifaIva: item.tarifaIva,
       })),
     );
   }

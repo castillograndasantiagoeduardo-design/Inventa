@@ -1,14 +1,25 @@
-import type { EstadoCreditoCliente, NivelRiesgoCredito } from '@inventa/contracts';
+import type {
+    EstadoCreditoCliente,
+    NivelRiesgoCredito,
+    RegimenTributarioRut,
+} from '@inventa/contracts';
 import { Cliente, TipoCliente, TipoDocumentoCliente } from '../entities/Cliente.ts';
 
 export interface DatosCliente {
     tipoDocumento: TipoDocumentoCliente;
     numeroDocumento: string;
+    digitoVerificacion?: string | null;
     nombreRazonSocial: string;
     tipoCliente: TipoCliente;
     email: string | null;
     telefono: string | null;
     direccion: string | null;
+    granContribuyente?: boolean;
+    responsableIva?: boolean;
+    autorretenedor?: boolean;
+    regimenTributario?: RegimenTributarioRut;
+    tarifaIcaPorMil?: number;
+    actividadCiiu?: string | null;
     gananciaNetaMensual?: number | null;
     antiguedadEmpresaMeses?: number | null;
     plazoCreditoDias?: number | null;
@@ -58,6 +69,12 @@ export interface DatosActualizarCliente {
     telefono?: string | null;
     direccion?: string | null;
     creditoHabilitado?: boolean;
+    granContribuyente?: boolean;
+    responsableIva?: boolean;
+    autorretenedor?: boolean;
+    regimenTributario?: RegimenTributarioRut;
+    tarifaIcaPorMil?: number;
+    actividadCiiu?: string | null;
 }
 
 export interface DatosDecisionCreditoCliente {

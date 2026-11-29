@@ -238,6 +238,16 @@ export * from './src/modules/facturacion/application/use-cases/RegistrarAbonoCre
 export * from './src/modules/facturacion/application/use-cases/AvisarPagoCreditoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ResolverAvisoPagoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarAvisosPagoUseCase.ts';
+export * from './src/modules/facturacion/domain/services/ValidadorNitDian.ts';
+export * from './src/modules/facturacion/domain/services/MotorTributarioColombia.ts';
+export * from './src/modules/facturacion/domain/services/MotorScoringUnderwritingB2B.ts';
+export * from './src/modules/facturacion/domain/services/MaquinaEstadosRadian.ts';
+export * from './src/modules/facturacion/domain/services/LiquidadorMoraYUsuraColombia.ts';
+export * from './src/modules/facturacion/application/ports/ICentralRiesgoGateway.ts';
+export * from './src/modules/facturacion/application/ports/IFacturacionElectronicaGateway.ts';
+export * from './src/modules/facturacion/application/ports/IPagareElectronicoGateway.ts';
+export * from './src/modules/facturacion/domain/repositories/ISolicitudCreditoB2BRepository.ts';
+export * from './src/modules/facturacion/domain/repositories/IFacturaElectronicaRepository.ts';
 
 // ─── Módulo: MCP Server & Auditoría IA ───────────────────────────────────────
 export * from './src/modules/mcp-audit/domain/entities/LogMcpTool.ts';
