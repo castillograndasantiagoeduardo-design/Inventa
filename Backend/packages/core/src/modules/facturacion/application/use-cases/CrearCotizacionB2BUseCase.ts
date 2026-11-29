@@ -2,6 +2,7 @@ import { DomainError, Result } from '@inventa/shared-kernel';
 import { CotizacionB2B, CotizacionB2BItem } from '../../domain/entities/CotizacionB2B.ts';
 import type { MedioPago } from '../../domain/entities/FacturaPago.ts';
 import {
+  ClienteBloqueadoPorMoraError,
   ClienteNoEncontradoError,
   ClienteRequeridoParaVentaB2BError,
   CreditoNoHabilitadoError,
@@ -11,7 +12,9 @@ import {
 import { OperadorSinSucursalError } from '../../domain/errors/TurnoCajaErrors.ts';
 import { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
 import { ICotizacionB2BRepository } from '../../domain/repositories/ICotizacionB2BRepository.ts';
+import { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
+import { MotorTributarioColombia } from '../../domain/services/MotorTributarioColombia.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
 import {
@@ -25,6 +28,7 @@ export interface ItemCotizacionRequest {
   cantidad: number;
   precioUnitario: number;
   descuento?: number;
+  tarifaIva?: number;
 }
 
 export interface CrearCotizacionB2BRequest {
@@ -54,6 +58,7 @@ export class CrearCotizacionB2BUseCase {
     private readonly sucursalOperadorRepository: ISucursalOperadorRepository,
     private readonly auditor: IAuditor,
     private readonly alertaAdminRepository?: IAlertaAdminRepository,
+    private readonly carteraRepository?: ICarteraRepository,
   ) {}
 
   public async execute(request: CrearCotizacionB2BRequest): Promise<CrearCotizacionB2BResponse> {
@@ -78,11 +83,25 @@ export class CrearCotizacionB2BUseCase {
       return Result.fail(new ClienteRequeridoParaVentaB2BError());
     }
 
-    const { subtotal, iva, total } = CotizacionB2B.calcularTotales(request.items);
+    const desglose = MotorTributarioColombia.calcularDesglose(request.items, cliente.perfilFiscal);
+    const subtotal = desglose.subtotalBase;
+    const iva = desglose.totalIva;
+    const total = desglose.totalFacturaBruto;
     const medioPagoSugerido = request.medioPagoSugerido ?? 'transferencia';
 
-    // Si el vendedor cotiza a crédito corporativo, el cliente debe tener crédito aprobado y cupo disponible.
+    // Si el vendedor cotiza a crédito corporativo, verificar primero bloqueo automático por mora (Día +1).
     if (medioPagoSugerido === 'credito_corporativo') {
+      let moraMax = cliente.diasMoraActivaMax;
+      if (this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente) {
+        moraMax = Math.max(moraMax, await this.carteraRepository.obtenerDiasMoraMaximaActivaCliente(cliente.id));
+      } else if (this.carteraRepository) {
+        const creditos = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
+        moraMax = creditos.reduce((max, c) => Math.max(max, c.diasMora()), moraMax);
+      }
+
+      if (moraMax >= 1 || cliente.bloqueadoPorMora) {
+        return Result.fail(new ClienteBloqueadoPorMoraError(Math.max(1, moraMax)));
+      }
       if (!cliente.puedePagarConCredito) {
         return Result.fail(new CreditoNoHabilitadoError());
       }
@@ -106,6 +125,10 @@ export class CrearCotizacionB2BUseCase {
         item.cantidad,
         item.precioUnitario,
         item.descuento ?? 0,
+        null,
+        null,
+        null,
+        item.tarifaIva ?? 0,
       ),
     );
 
@@ -131,6 +154,17 @@ export class CrearCotizacionB2BUseCase {
       ahora,
       ahora,
       itemsEntidades,
+      null,
+      null,
+      null,
+      null,
+      null,
+      desglose.reteFuente,
+      desglose.reteIva,
+      desglose.reteIca,
+      desglose.totalRetenciones,
+      desglose.netoAPagar,
+      desglose,
     );
 
     const guardada = await this.cotizacionRepository.crear({
