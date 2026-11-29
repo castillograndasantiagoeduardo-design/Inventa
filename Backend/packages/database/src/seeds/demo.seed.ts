@@ -703,6 +703,13 @@ export async function seedDemo(db: Database): Promise<void> {
 
   console.log('\n✅ Datos de demostración listos.');
   console.log('   Usuarios: admin.norte, cajero1, cajero2 y vendedor.b2b (@inventa.local) con SEED_DEMO_PASSWORD.');
+
+  try {
+    const { sembrarCentral } = await import('./central.seed.ts');
+    await sembrarCentral();
+  } catch {
+    // Si inventa_central aún no está creada en el entorno local, la API usa DB_NAME por defecto.
+  }
 }
 
 if (import.meta.main) {
