@@ -6,7 +6,9 @@ Este directorio contiene los esquemas maestros, semillas y scripts incrementales
 
 ## 1. Estructura de Directorios
 
-- `INVENTA_FULL_BD.sql`: Script DDL consolidado de la base de datos completa.
+- `INVENTA_COMPLETO_WORKBENCH.sql`: Script consolidado todo-en-uno listo para ejecutar en **MySQL Workbench** con un solo clic. Crea tanto `inventa_central` como `inventa` con todas las tablas (42 tablas), triggers (29 triggers) y migraciones actualizadas.
+- `INVENTA_FULL_BD.sql`: Script DDL base de la base de datos operativa `inventa`.
+- `central/INVENTA_CENTRAL_BD.sql`: Script DDL de la base central multiempresa `inventa_central`.
 - `cambios/`: Scripts de migración secuenciales aplicados a lo largo de las distintas fases:
   - `001-logs-auditoria-solo-insercion.sql`
   - `002-turnos-un-abierto-por-usuario.sql`
