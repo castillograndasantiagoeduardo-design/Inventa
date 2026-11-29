@@ -7,8 +7,31 @@ import {
   type NivelRiesgoCredito,
   type PlazoCreditoDias,
 } from './cliente.schema.ts';
+import type { RegimenTributarioRut } from './tributario-colombia.schema.ts';
+import type { SolicitudCreditoUnderwritingDto } from './underwriting-b2b.schema.ts';
 
 export type TipoDocumentoCartera = (typeof TIPOS_DOCUMENTO_CLIENTE)[number];
+
+/** Rangos de edades de cartera B2B (Aging). */
+export const EDADES_CARTERA_B2B = ['al_dia', '0_30', '31_60', '61_90', 'mas_90'] as const;
+export type EdadCarteraB2B = (typeof EDADES_CARTERA_B2B)[number];
+
+/** Estados del aviso previo al reporte negativo (Ley 2157 de 2021 — 20 días calendario). */
+export const ESTADOS_AVISO_LEY_2157 = [
+  'sin_aviso',
+  'aviso_enviado',
+  'habilitado_reporte',
+  'subsanado',
+] as const;
+export type EstadoAvisoLey2157 = (typeof ESTADOS_AVISO_LEY_2157)[number];
+
+export interface EdadesCarteraResumenDto {
+  alDia: number;
+  de0a30: number;
+  de31a60: number;
+  de61a90: number;
+  mas90: number;
+}
 
 /**
  * Estados de una obligación de crédito corporativo B2B.
@@ -50,6 +73,23 @@ export interface CreditoB2BDto {
   diasMora: number;
   diasTranscurridos: number;
   createdAt: string;
+  // Desglose legal Colombia (interés moratorio exclusivo sobre capital + usura + Ley 2157)
+  capitalInicial?: number;
+  impuestosFactura?: number;
+  saldoCapital?: number;
+  retencionesAplicadas?: number;
+  interesesMoraCausados?: number;
+  interesesMoraPagados?: number;
+  tasaIbcEa?: number;
+  tasaUsuraEa?: number;
+  tasaMoraDiariaPct?: number;
+  totalExigibleConMora?: number;
+  edadCartera?: EdadCarteraB2B;
+  avisoLey2157Estado?: EstadoAvisoLey2157;
+  avisoLey2157Fecha?: string | null;
+  diasCalendarioDesdeAvisoLey2157?: number | null;
+  diasRestantesParaReporteLey2157?: number | null;
+  diasSimuladosOffset?: number;
 }
 
 /**
@@ -63,14 +103,29 @@ export interface AbonoCreditoDto {
   registradoPor: string;
   registradoPorNombre?: string | null;
   avisoId: string | null;
+  montoEfectivo?: number;
+  reteFuentePracticada?: number;
+  reteIvaPracticada?: number;
+  reteIcaPracticada?: number;
+  certificadoRetencionRef?: string | null;
+  interesMoraCobrado?: number;
+  capitalAmortizado?: number;
 }
 
 export const registrarAbonoCreditoSchema = z.object({
   monto: z.coerce
-    .number({ required_error: 'El monto del abono es obligatorio.' })
-    .positive({ message: 'El monto del abono debe ser mayor a 0.' })
+    .number({ required_error: 'El monto del abono en efectivo/banco es obligatorio.' })
+    .nonnegative({ message: 'El monto del abono no puede ser negativo.' })
     .max(999_999_999_999),
-});
+  reteFuentePracticada: z.coerce.number().min(0).max(999_999_999_999).optional().default(0),
+  reteIvaPracticada: z.coerce.number().min(0).max(999_999_999_999).optional().default(0),
+  reteIcaPracticada: z.coerce.number().min(0).max(999_999_999_999).optional().default(0),
+  certificadoRetencionRef: z.string().trim().max(80).nullable().optional(),
+  pagarInteresesMora: z.boolean().optional().default(true),
+}).refine(
+  (d) => d.monto + d.reteFuentePracticada + d.reteIvaPracticada + d.reteIcaPracticada > 0,
+  { message: 'El cruce de pago (efectivo + retenciones practicadas) debe ser mayor a $0.', path: ['monto'] },
+);
 
 export type RegistrarAbonoCreditoInput = z.infer<typeof registrarAbonoCreditoSchema>;
 
@@ -111,6 +166,16 @@ export interface EmpresaB2BResumenDto {
   diasMoraMax: number;
   antiguedadCarteraDias: number | null;
   avisosPendientesCount: number;
+  // Perfil fiscal RUT, bloqueo día +1 y underwriting
+  bloqueadoPorMora?: boolean;
+  granContribuyente?: boolean;
+  responsableIva?: boolean;
+  autorretenedor?: boolean;
+  regimenTributario?: RegimenTributarioRut;
+  tarifaIcaPorMil?: number;
+  actividadCiiu?: string | null;
+  ultimoScoreExterno?: number | null;
+  pagareEstado?: string | null;
 }
 
 /**
@@ -120,6 +185,8 @@ export interface EmpresaB2BDetalleDto extends EmpresaB2BResumenDto {
   creditos: CreditoB2BDto[];
   abonosRecientes: AbonoCreditoDto[];
   avisosPago: AvisoPagoCreditoDto[];
+  solicitudesUnderwriting?: SolicitudCreditoUnderwritingDto[];
+  edadesCartera?: EdadesCarteraResumenDto;
 }
 
 const numeroOpcionalCartera = (valor: unknown) => {
@@ -177,6 +244,8 @@ export interface ResumenCarteraDto {
   creditosPagadosCount: number;
   gananciaTotalGenerada: number;
   avisosPendientesCount: number;
+  edadesCartera?: EdadesCarteraResumenDto;
+  interesesMoraTotalesCausados?: number;
 }
 
 /**
@@ -296,3 +365,40 @@ export const filtrosAvisosPagoSchema = z.object({
 });
 
 export type FiltrosAvisosPago = z.infer<typeof filtrosAvisosPagoSchema>;
+
+export const simularTiempoCreditoSchema = z.object({
+  modo: z
+    .enum(['avanzar_mora_35d', 'avanzar_radian_5d', 'avanzar_dias', 'restaurar'])
+    .default('avanzar_mora_35d'),
+  dias: z.coerce.number().int().min(1).max(365).optional(),
+});
+
+export type SimularTiempoCreditoInput = z.infer<typeof simularTiempoCreditoSchema>;
+
+export interface ResultadoSimulacionTiempoB2BDto {
+  credito: CreditoB2BDto;
+  diasDesplazados: number;
+  bloqueadoPorMora: boolean;
+  cupoDisponibleEfectivo: number;
+  radianAceptacionTacitaGenerada: boolean;
+  avisoLey2157Sugerido: boolean;
+  resumenDemo: string;
+}
+
+export interface AvisoPrevioLey2157Dto {
+  creditoId: string;
+  clienteId: string;
+  clienteNombre: string;
+  clienteDocumento: string;
+  facturaConsecutivo: number;
+  saldoPendiente: number;
+  saldoCapital: number;
+  interesesMoraCausados: number;
+  diasMora: number;
+  fechaEnvioAviso: string;
+  fechaHabilitacionReporteCentrales: string;
+  diasCalendarioTranscurridos: number;
+  diasCalendarioRestantes: number;
+  estado: EstadoAvisoLey2157;
+  textoLegalNotificacion: string;
+}
