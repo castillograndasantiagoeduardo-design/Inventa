@@ -19,3 +19,4 @@ export * from './empresas/SoltarCreditoModal';
 export * from './empresas/AvisarPagoModal';
 export * from './empresas/MisEmpresasView';
 export * from './empresas/EmpresaB2BDetalle';
+export * from './riesgo/UnderwritingSolicitudModal';
