@@ -15,7 +15,7 @@ import React from 'react';
 import { Search, X, Copy, Check } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
-import type { ProductoCatalogoB2B, FiltrosCatalogoB2B } from '../types';
+import type { ProductoCatalogoB2B, FiltrosCatalogoB2B } from '../../types';
 
 interface CatalogoMultiBodegaProps {
   productos: ProductoCatalogoB2B[];

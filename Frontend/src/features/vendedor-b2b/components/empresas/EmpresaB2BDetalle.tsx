@@ -21,9 +21,9 @@ import {
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
-import { useEmpresaB2BDetalle } from '../hooks';
-import type { AvisarPagoInput, CreditoB2BDto, SolicitarCreditoB2BInput } from '../types';
-import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from './carteraBadges';
+import { useEmpresaB2BDetalle } from '../../hooks';
+import type { AvisarPagoInput, CreditoB2BDto, SolicitarCreditoB2BInput } from '../../types';
+import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from '../shared/carteraBadges';
 import { EmpresaB2BHistorial } from './EmpresaB2BHistorial';
 import { SoltarCreditoModal } from './SoltarCreditoModal';
 import { AvisarPagoModal } from './AvisarPagoModal';

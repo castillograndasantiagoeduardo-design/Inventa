@@ -6,14 +6,14 @@
  */
 
 import React from 'react';
-import { ModalVidrio } from './ModalVidrio';
+import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
 import type {
   ClienteDto,
   CrearClienteInput,
   EvaluacionCreditoB2BDto,
   PlazoCreditoDias,
-} from '../types';
+} from '../../types';
 
 interface NuevoClienteB2BModalProps {
   isOpen: boolean;

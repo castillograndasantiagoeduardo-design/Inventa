@@ -15,7 +15,7 @@ import type {
   ItemCotizacionB2B,
   ClienteDto,
   MedioPago,
-} from '../types';
+} from '../../types';
 
 interface CotizacionPanelProps {
   items: ItemCotizacionB2B[];

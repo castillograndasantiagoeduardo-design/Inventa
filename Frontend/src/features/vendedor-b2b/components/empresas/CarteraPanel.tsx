@@ -11,8 +11,8 @@ import { BellRing, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
-import type { CreditoB2BDto, EstadoCarteraB2B } from '../types';
-import { BADGE_ESTADO_CARTERA } from './carteraBadges';
+import type { CreditoB2BDto, EstadoCarteraB2B } from '../../types';
+import { BADGE_ESTADO_CARTERA } from '../shared/carteraBadges';
 
 export interface CarteraPanelProps {
   creditos: CreditoB2BDto[];

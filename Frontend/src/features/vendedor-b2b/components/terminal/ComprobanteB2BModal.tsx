@@ -6,9 +6,9 @@
 
 import React from 'react';
 import { CheckCircle2, Printer } from 'lucide-react';
-import { ModalVidrio } from './ModalVidrio';
+import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
-import type { FacturaDto } from '../types';
+import type { FacturaDto } from '../../types';
 
 interface ComprobanteB2BModalProps {
   factura: FacturaDto | null;

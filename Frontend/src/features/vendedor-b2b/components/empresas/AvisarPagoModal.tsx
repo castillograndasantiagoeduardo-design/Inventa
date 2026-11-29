@@ -10,8 +10,8 @@ import React, { useEffect, useState } from 'react';
 import { BellRing, Loader2 } from 'lucide-react';
 import { avisarPagoCreditoSchema } from '@inventa/contracts';
 import { formatCOP } from '@/lib/format/moneda';
-import type { AvisarPagoInput, CreditoB2BDto } from '../types';
-import { ModalVidrio } from './ModalVidrio';
+import type { AvisarPagoInput, CreditoB2BDto } from '../../types';
+import { ModalVidrio } from '../shared/ModalVidrio';
 
 export interface AvisarPagoModalProps {
   open: boolean;

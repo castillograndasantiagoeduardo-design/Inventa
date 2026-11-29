@@ -11,8 +11,8 @@ import { Search, Sparkles, Eye, RotateCcw } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
-import type { EmpresaB2BResumenDto, FiltrosEmpresasB2B } from '../types';
-import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from './carteraBadges';
+import type { EmpresaB2BResumenDto, FiltrosEmpresasB2B } from '../../types';
+import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from '../shared/carteraBadges';
 
 export interface EmpresaB2BTablaProps {
   empresas: EmpresaB2BResumenDto[];
