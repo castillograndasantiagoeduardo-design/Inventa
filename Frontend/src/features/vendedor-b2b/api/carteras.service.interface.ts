@@ -1,12 +1,15 @@
 import type {
   AvisoPagoCreditoDto,
   AvisarPagoInput,
+  AvisoPrevioLey2157Dto,
   EmpresaB2BDetalleDto,
   EmpresaEnMoraDto,
   EvaluacionCreditoB2BDto,
+  EvaluarUnderwritingCreditoInput,
   FiltrosAvisosPago,
   FiltrosCarteraB2B,
   FiltrosEmpresasB2B,
+  FirmarPagareElectronicoInput,
   ListarAvisosPagoResponseDto,
   ListarCarteraResponseDto,
   ListarEmpresasB2BResponseDto,
@@ -14,7 +17,10 @@ import type {
   RegistrarAbonoCreditoResponseDto,
   ResolverAvisoInput,
   ResolverAvisoPagoResponseDto,
+  ResultadoSimulacionTiempoB2BDto,
+  ResultadoUnderwritingB2BDto,
   SimularCreditoB2BInput,
+  SimularTiempoCreditoInput,
   SolicitarCreditoB2BInput,
   SolicitarCreditoB2BResponseDto,
 } from '../types';
@@ -29,6 +35,14 @@ export interface ICarterasService {
     clienteId: string,
     payload: SolicitarCreditoB2BInput,
   ): Promise<SolicitarCreditoB2BResponseDto>;
+  evaluarUnderwriting(
+    clienteId: string,
+    payload: EvaluarUnderwritingCreditoInput,
+  ): Promise<ResultadoUnderwritingB2BDto>;
+  firmarPagareElectronico(
+    solicitudId: string,
+    payload: FirmarPagareElectronicoInput,
+  ): Promise<ResultadoUnderwritingB2BDto>;
   avisarPago(creditoId: string, payload: AvisarPagoInput): Promise<AvisoPagoCreditoDto>;
   listarAvisosPago(filtros?: Partial<FiltrosAvisosPago>): Promise<ListarAvisosPagoResponseDto>;
   registrarAbonoDirecto(
@@ -39,4 +53,9 @@ export interface ICarterasService {
     avisoId: string,
     payload: ResolverAvisoInput,
   ): Promise<ResolverAvisoPagoResponseDto>;
+  enviarAvisoLey2157(creditoId: string): Promise<AvisoPrevioLey2157Dto>;
+  simularPasoTiempoCredito(
+    creditoId: string,
+    payload: SimularTiempoCreditoInput,
+  ): Promise<ResultadoSimulacionTiempoB2BDto>;
 }

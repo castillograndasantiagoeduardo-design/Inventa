@@ -1,6 +1,6 @@
 /**
- * carteras.service.ts — Servicio HTTP para "Mis empresas", cartera B2B,
- * solicitudes de crédito ("Soltar crédito"), avisos de pago y abonos.
+ * carteras.service.ts — Servicio HTTP para "Mis empresas", Underwriting B2B,
+ * pagaré electrónico, cartera por edades, Ley 2157 y Simulador de Tiempo Sandbox.
  */
 
 import { type IHttpClient, apiClient } from '@/lib/api';
@@ -8,12 +8,15 @@ import type { ICarterasService } from './carteras.service.interface';
 import type {
   AvisoPagoCreditoDto,
   AvisarPagoInput,
+  AvisoPrevioLey2157Dto,
   EmpresaB2BDetalleDto,
   EmpresaEnMoraDto,
   EvaluacionCreditoB2BDto,
+  EvaluarUnderwritingCreditoInput,
   FiltrosAvisosPago,
   FiltrosCarteraB2B,
   FiltrosEmpresasB2B,
+  FirmarPagareElectronicoInput,
   ListarAvisosPagoResponseDto,
   ListarCarteraResponseDto,
   ListarEmpresasB2BResponseDto,
@@ -21,7 +24,10 @@ import type {
   RegistrarAbonoCreditoResponseDto,
   ResolverAvisoInput,
   ResolverAvisoPagoResponseDto,
+  ResultadoSimulacionTiempoB2BDto,
+  ResultadoUnderwritingB2BDto,
   SimularCreditoB2BInput,
+  SimularTiempoCreditoInput,
   SolicitarCreditoB2BInput,
   SolicitarCreditoB2BResponseDto,
 } from '../types';
@@ -77,6 +83,26 @@ export class CarterasService implements ICarterasService {
     );
   }
 
+  public async evaluarUnderwriting(
+    clienteId: string,
+    payload: EvaluarUnderwritingCreditoInput,
+  ): Promise<ResultadoUnderwritingB2BDto> {
+    return this.http.post<ResultadoUnderwritingB2BDto>(
+      `/ventas/clientes/${clienteId}/underwriting`,
+      payload,
+    );
+  }
+
+  public async firmarPagareElectronico(
+    solicitudId: string,
+    payload: FirmarPagareElectronicoInput,
+  ): Promise<ResultadoUnderwritingB2BDto> {
+    return this.http.post<ResultadoUnderwritingB2BDto>(
+      `/ventas/solicitudes-credito/${solicitudId}/firmar-pagare`,
+      payload,
+    );
+  }
+
   public async avisarPago(
     creditoId: string,
     payload: AvisarPagoInput,
@@ -116,6 +142,23 @@ export class CarterasService implements ICarterasService {
   ): Promise<ResolverAvisoPagoResponseDto> {
     return this.http.put<ResolverAvisoPagoResponseDto>(
       `/ventas/avisos-pago/${avisoId}/resolver`,
+      payload,
+    );
+  }
+
+  public async enviarAvisoLey2157(creditoId: string): Promise<AvisoPrevioLey2157Dto> {
+    return this.http.post<AvisoPrevioLey2157Dto>(
+      `/ventas/creditos-b2b/${creditoId}/aviso-ley2157`,
+      {},
+    );
+  }
+
+  public async simularPasoTiempoCredito(
+    creditoId: string,
+    payload: SimularTiempoCreditoInput,
+  ): Promise<ResultadoSimulacionTiempoB2BDto> {
+    return this.http.post<ResultadoSimulacionTiempoB2BDto>(
+      `/ventas/creditos-b2b/${creditoId}/simular-tiempo`,
       payload,
     );
   }
