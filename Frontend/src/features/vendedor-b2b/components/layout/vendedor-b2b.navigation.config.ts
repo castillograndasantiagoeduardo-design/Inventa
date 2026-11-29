@@ -50,14 +50,14 @@ export const VENDEDOR_B2B_NAV_ITEMS: readonly VendedorB2BNavItemConfig[] = [
   {
     id: 'cotizaciones',
     label: 'Mis cotizaciones',
-    action: 'cotizaciones',
+    href: '/vendedor-b2b/cotizaciones',
     icon: 'cotizaciones',
     categoria: 'OPERACIONES',
   },
   {
     id: 'historial',
     label: 'Historial de facturas',
-    action: 'historial',
+    href: '/vendedor-b2b/historial',
     icon: 'historial',
     categoria: 'OPERACIONES',
   },
