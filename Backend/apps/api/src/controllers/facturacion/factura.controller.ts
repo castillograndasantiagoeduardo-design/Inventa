@@ -125,7 +125,15 @@ export function listarFacturasController(container: AppContainer) {
         if (result.isFailure) {
             return presentResult(c, result);
         }
-        const val: any = result.value;
+        const val:
+            | {
+                items: Factura[];
+                total?: number;
+                totalPaginas?: number;
+                page?: number;
+                limite?: number;
+            }
+            | Factura[] = result.value;
         const items = Array.isArray(val) ? val : (val?.items ?? []);
         const total = Array.isArray(val) ? items.length : (val?.total ?? items.length);
         const totalPaginas = Array.isArray(val) ? 1 : (val?.totalPaginas ?? 1);
