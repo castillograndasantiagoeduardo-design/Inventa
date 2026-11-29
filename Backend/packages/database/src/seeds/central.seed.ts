@@ -6,7 +6,6 @@
  * Idempotente: se puede ejecutar varias veces (deno task seed:central).
  */
 
-import { sql } from 'drizzle-orm';
 import { getDatabase, closeDatabase } from '../client.ts';
 import { usuarios } from '../schema/autenticacion.schema.ts';
 import { cerrarBasesEmpresa, getCentralDatabase, nombreDbPorDefecto } from '../tenancy/bases-empresa.ts';
@@ -30,7 +29,7 @@ export async function sembrarCentral(): Promise<void> {
     await central
       .insert(directorioUsuarios)
       .values(correos.map((email) => ({ email, empresa_id: empresaId })))
-      .onDuplicateKeyUpdate({ set: { empresa_id: sql`empresa_id` } });
+      .onDuplicateKeyUpdate({ set: { empresa_id: empresaId } });
   }
   console.log(`   ✔ Directorio: ${correos.length} correos de la empresa n.º ${empresaId}`);
 }
