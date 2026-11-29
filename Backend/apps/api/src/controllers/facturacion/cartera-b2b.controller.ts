@@ -5,6 +5,7 @@ import {
   filtrosEmpresasB2BSchema,
   registrarAbonoCreditoSchema,
   resolverAvisoPagoSchema,
+  simularTiempoCreditoSchema,
   solicitarCreditoB2BSchema,
 } from '@inventa/contracts';
 import type { AppContainer } from '@inventa/composition';
@@ -121,9 +122,51 @@ export function registrarAbonoCreditoController(container: AppContainer) {
     const result = await container.facturacion.registrarAbonoCredito.execute({
       creditoId: id,
       monto: parsed.data.monto,
+      reteFuentePracticada: parsed.data.reteFuentePracticada,
+      reteIvaPracticada: parsed.data.reteIvaPracticada,
+      reteIcaPracticada: parsed.data.reteIcaPracticada,
+      certificadoRetencionRef: parsed.data.certificadoRetencionRef ?? null,
+      pagarInteresesMora: parsed.data.pagarInteresesMora,
       actor,
     });
     return presentResult(c, result, 201);
+  });
+}
+
+export function enviarAvisoLey2157Controller(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const id = c.req.param('id');
+    if (!id || id.trim() === '') {
+      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de crédito requerido.' }, 400);
+    }
+    const actor = obtenerActor(c);
+    const result = await container.facturacion.enviarAvisoPrevioLey2157.execute({
+      creditoId: id,
+      actor,
+    });
+    return presentResult(c, result, 201);
+  });
+}
+
+export function simularPasoTiempoCreditoController(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const id = c.req.param('id');
+    if (!id || id.trim() === '') {
+      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de crédito requerido.' }, 400);
+    }
+    const rawBody = await leerJson(c).catch(() => ({}));
+    const parsed = simularTiempoCreditoSchema.safeParse(rawBody ?? {});
+    if (!parsed.success) {
+      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
+    }
+    const actor = obtenerActor(c);
+    const result = await container.facturacion.simularPasoTiempoCredito.execute({
+      creditoId: id,
+      modo: parsed.data.modo,
+      dias: parsed.data.dias,
+      actor,
+    });
+    return presentResult(c, result, 200);
   });
 }
 

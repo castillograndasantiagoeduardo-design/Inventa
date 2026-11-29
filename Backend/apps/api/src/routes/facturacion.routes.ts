@@ -42,6 +42,7 @@ import {
 import { emitirAlertaFacturacionController } from '../controllers/facturacion/alerta-facturacion.controller.ts';
 import {
     avisarPagoCreditoController,
+    enviarAvisoLey2157Controller,
     listarAvisosPagoController,
     listarCarteraB2BController,
     listarEmpresasB2BController,
@@ -49,14 +50,26 @@ import {
     obtenerEmpresaB2BDetalleController,
     registrarAbonoCreditoController,
     resolverAvisoPagoController,
+    simularPasoTiempoCreditoController,
     solicitarCreditoB2BController,
 } from '../controllers/facturacion/cartera-b2b.controller.ts';
+import {
+    evaluarUnderwritingController,
+    firmarPagareElectronicoController,
+    validarNitColombiaController,
+} from '../controllers/facturacion/underwriting-b2b.controller.ts';
+import {
+    emitirFacturaDianController,
+    obtenerFacturaDianController,
+    registrarEventoRadianController,
+} from '../controllers/facturacion/dian-radian.controller.ts';
 
 export function createFacturacionRoutes(container: AppContainer): Hono {
     const api = new Hono();
 
     // Directorio de clientes y evaluación crediticia B2B (RF-FMC-D1..D4)
     api.get('/clientes', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), buscarClientesController(container));
+    api.post('/clientes/validar-nit', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), validarNitColombiaController());
     api.post('/clientes/simular-credito', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), simularCreditoB2BController(container));
     api.get('/clientes/creditos-pendientes', authMiddleware(container, PERMISSIONS.FACTURACION_APROBAR_CREDITO_B2B), listarCreditosPendientesController(container));
     api.get('/clientes/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerClientePorIdController(container));
@@ -65,6 +78,9 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.put('/clientes/:id', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), actualizarClienteController(container));
     // Decisión de cupo de crédito B2B (exclusivo Super Admin)
     api.put('/clientes/:id/credito', authMiddleware(container, PERMISSIONS.FACTURACION_APROBAR_CREDITO_B2B), decidirCreditoClienteB2BController(container));
+    // Flujo de Underwriting B2B (Habeas Data + Central de Riesgo + Scoring Ponderado + Pagaré Electrónico)
+    api.post('/clientes/:id/underwriting', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), evaluarUnderwritingController(container));
+    api.post('/solicitudes-credito/:id/firmar-pagare', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), firmarPagareElectronicoController(container));
 
     // Cartera corporativa B2B ("Mis empresas", cartera activa, mora y avisos de pago)
     api.get('/empresas-b2b', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarEmpresasB2BController(container));
@@ -75,6 +91,8 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.post('/clientes/:id/solicitar-credito', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), solicitarCreditoB2BController(container));
     api.post('/creditos-b2b/:id/abonos', authMiddleware(container, PERMISSIONS.FACTURACION_REGISTRAR_ABONO_CREDITO), registrarAbonoCreditoController(container));
     api.post('/creditos-b2b/:id/avisar-pago', authMiddleware(container, PERMISSIONS.FACTURACION_AVISAR_PAGO_CREDITO), avisarPagoCreditoController(container));
+    api.post('/creditos-b2b/:id/aviso-ley2157', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), enviarAvisoLey2157Controller(container));
+    api.post('/creditos-b2b/:id/simular-tiempo', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), simularPasoTiempoCreditoController(container));
     api.put('/avisos-pago/:id/resolver', authMiddleware(container, PERMISSIONS.FACTURACION_REGISTRAR_ABONO_CREDITO), resolverAvisoPagoController(container));
 
     // Cotizaciones B2B con aval del Admin de Sucursal (Modo A: Cotizar -> Aval -> Facturar y Pedido en Proceso)
@@ -101,6 +119,9 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.post('/facturas/b2b', authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR), crearFacturaController(container, true));
     api.get('/facturas', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarFacturasController(container));
     api.get('/facturas/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerFacturaPorIdController(container));
+    api.get('/facturas/:id/dian', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerFacturaDianController(container));
+    api.post('/facturas/:id/dian/emitir', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), emitirFacturaDianController(container));
+    api.post('/facturas/:id/radian/eventos', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), registrarEventoRadianController(container));
     api.post('/facturas/:id/devoluciones', authMiddleware(container, PERMISSIONS.FACTURACION_DEVOLUCION), registrarDevolucionController(container));
     // Anulación administrativa con reversión de stock (RF-FMC-E10)
     api.post('/facturas/:id/anular', authMiddleware(container, PERMISSIONS.FACTURACION_ANULAR), anularFacturaController(container));
