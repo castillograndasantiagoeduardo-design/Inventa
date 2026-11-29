@@ -1028,6 +1028,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     alertaAdminRepository,
     sucursalOperadorRepository,
     topeCreditoB2B,
+    true,
   );
   const actualizarClienteUseCase = new ActualizarClienteUseCase(clienteRepository, auditoriaRepository);
   const obtenerClientePorIdUseCase = new ObtenerClientePorIdUseCase(clienteRepository);

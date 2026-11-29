@@ -87,7 +87,7 @@ export function crearFacturaController(container: AppContainer, esB2B = false) {
             return presentResult(c, result);
         }
         const dto = toFacturaDto(result.value);
-        if (esOperacionB2B) {
+        if (esOperacionB2B && container.facturacion.emitirFacturaElectronicaDian) {
             const dianRes = await container.facturacion.emitirFacturaElectronicaDian.execute({
                 facturaId: result.value.id,
                 actor,
