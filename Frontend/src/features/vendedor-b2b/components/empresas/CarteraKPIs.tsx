@@ -9,7 +9,7 @@ import { Building2, Wallet, AlertTriangle, TrendingUp } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatNumero } from '@/lib/format/moneda';
-import type { ResumenCarteraDto } from '../types';
+import type { ResumenCarteraDto } from '../../types';
 
 export interface CarteraKPIsProps {
   resumen: ResumenCarteraDto | null;

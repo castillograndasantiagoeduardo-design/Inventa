@@ -5,10 +5,10 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { ModalVidrio } from './ModalVidrio';
+import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
-import type { FacturaDto } from '../types';
-import { vendedorB2bService } from '../api';
+import type { FacturaDto } from '../../types';
+import { vendedorB2bService } from '../../api';
 
 interface HistorialVentasB2BModalProps {
   isOpen: boolean;

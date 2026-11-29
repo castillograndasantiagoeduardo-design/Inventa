@@ -1,6 +1,6 @@
 import type { EstadoCreditoCliente, NivelRiesgoCredito } from '@inventa/contracts';
 import type { VarianteInsignia } from '@/components/Insignia';
-import type { EstadoAvisoPago, EstadoCarteraB2B } from '../types';
+import type { EstadoAvisoPago, EstadoCarteraB2B } from '../../types';
 
 export const BADGE_ESTADO_CREDITO: Record<
   EstadoCreditoCliente,

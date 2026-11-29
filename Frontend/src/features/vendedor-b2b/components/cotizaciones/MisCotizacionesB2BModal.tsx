@@ -7,9 +7,9 @@
 
 import React, { useState } from 'react';
 import { RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
-import { ModalVidrio } from './ModalVidrio';
+import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
-import type { CotizacionB2BDto } from '../types';
+import type { CotizacionB2BDto } from '../../types';
 
 interface MisCotizacionesB2BModalProps {
   isOpen: boolean;

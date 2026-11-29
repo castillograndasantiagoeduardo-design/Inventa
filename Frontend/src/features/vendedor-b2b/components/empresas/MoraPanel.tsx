@@ -11,7 +11,7 @@ import { AlertTriangle, CheckCircle2, Eye, Phone } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
-import type { EmpresaEnMoraDto } from '../types';
+import type { EmpresaEnMoraDto } from '../../types';
 
 export interface MoraPanelProps {
   empresasMora: EmpresaEnMoraDto[];

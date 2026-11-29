@@ -14,8 +14,8 @@ import type {
   AbonoCreditoDto,
   AvisoPagoCreditoDto,
   CreditoB2BDto,
-} from '../types';
-import { BADGE_ESTADO_AVISO, BADGE_ESTADO_CARTERA } from './carteraBadges';
+} from '../../types';
+import { BADGE_ESTADO_AVISO, BADGE_ESTADO_CARTERA } from '../shared/carteraBadges';
 
 export interface EmpresaB2BHistorialProps {
   creditos: CreditoB2BDto[];

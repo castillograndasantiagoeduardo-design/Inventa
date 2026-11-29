@@ -10,15 +10,15 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { PLAZOS_CREDITO_DIAS, solicitarCreditoB2BSchema } from '@inventa/contracts';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
-import { carterasService } from '../api';
+import { carterasService } from '../../api';
 import type {
   EmpresaB2BResumenDto,
   EvaluacionCreditoB2BDto,
   PlazoCreditoDias,
   SolicitarCreditoB2BInput,
-} from '../types';
-import { ModalVidrio } from './ModalVidrio';
-import { BADGE_RIESGO } from './carteraBadges';
+} from '../../types';
+import { ModalVidrio } from '../shared/ModalVidrio';
+import { BADGE_RIESGO } from '../shared/carteraBadges';
 
 export interface SoltarCreditoModalProps {
   open: boolean;

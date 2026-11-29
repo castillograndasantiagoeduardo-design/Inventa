@@ -7,13 +7,13 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Building2, CheckCircle2, Clock, ShieldAlert, RefreshCw, X } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
-import { useEmpresasB2B, useCarteraB2B } from '../hooks';
+import { useEmpresasB2B, useCarteraB2B } from '../../hooks';
 import type {
   AvisarPagoInput,
   CreditoB2BDto,
   EmpresaB2BResumenDto,
   SolicitarCreditoB2BInput,
-} from '../types';
+} from '../../types';
 import { CarteraKPIs } from './CarteraKPIs';
 import { EmpresaB2BTabla } from './EmpresaB2BTabla';
 import { CarteraPanel } from './CarteraPanel';
