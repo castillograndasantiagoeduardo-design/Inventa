@@ -57,6 +57,7 @@ export const productos = mysqlTable('productos', {
   precio_venta: decimal('precio_venta', { precision: 14, scale: 2 }).notNull(),
   precio_corporativo: decimal('precio_corporativo', { precision: 14, scale: 2 }),
   precio_corporativo_actualizado_en: datetime('precio_corporativo_actualizado_en', { mode: 'date' }),
+  tarifa_iva: decimal('tarifa_iva', { precision: 5, scale: 2 }).notNull().default('19.00'),
   is_active: tinyint('is_active').notNull().default(1),
 }, (table) => [
   uniqueIndex('uq_productos_sku').on(table.sku),
