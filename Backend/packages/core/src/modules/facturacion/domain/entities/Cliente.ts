@@ -1,4 +1,9 @@
-import type { EstadoCreditoCliente, NivelRiesgoCredito } from '@inventa/contracts';
+import type {
+    EstadoCreditoCliente,
+    NivelRiesgoCredito,
+    PerfilFiscalClienteDto,
+    RegimenTributarioRut,
+} from '@inventa/contracts';
 
 export type TipoDocumentoCliente = 'CC' | 'NIT' | 'RUT';
 export type TipoCliente = 'B2C' | 'B2B';
@@ -28,20 +33,44 @@ export class Cliente {
         public readonly observacionFinanciera: string | null = null,
         public readonly saldoPendiente: number = 0,
         public readonly totalCompras: number = 0,
+        public readonly digitoVerificacion: string | null = null,
+        public readonly granContribuyente: boolean = false,
+        public readonly responsableIva: boolean = false,
+        public readonly autorretenedor: boolean = false,
+        public readonly regimenTributario: RegimenTributarioRut = 'ordinario',
+        public readonly tarifaIcaPorMil: number = 9.66,
+        public readonly actividadCiiu: string | null = null,
+        public readonly diasMoraActivaMax: number = 0,
     ) { }
 
     public get esB2B(): boolean {
         return this.tipoCliente === 'B2B';
     }
 
-    /** RF-FMC-E2: el crédito corporativo solo aplica a B2B con crédito habilitado. */
-    public get puedePagarConCredito(): boolean {
-        return this.esB2B && this.creditoHabilitado;
+    /** Regla estricta Colombia B2B: desde el día +1 de mora activa, el cupo queda bloqueado a $0. */
+    public get bloqueadoPorMora(): boolean {
+        return this.diasMoraActivaMax >= 1;
     }
 
-    /** Saldo disponible del cupo corporativo aprobado. */
+    public get perfilFiscal(): PerfilFiscalClienteDto {
+        return {
+            granContribuyente: this.granContribuyente,
+            responsableIva: this.esB2B ? this.responsableIva : false,
+            autorretenedor: this.autorretenedor,
+            regimenTributario: this.regimenTributario,
+            tarifaIcaPorMil: this.tarifaIcaPorMil,
+            actividadCiiu: this.actividadCiiu,
+        };
+    }
+
+    /** RF-FMC-E2: el crédito corporativo solo aplica a B2B con crédito habilitado y sin bloqueo por mora. */
+    public get puedePagarConCredito(): boolean {
+        return this.esB2B && this.creditoHabilitado && !this.bloqueadoPorMora;
+    }
+
+    /** Saldo disponible del cupo corporativo aprobado ($0 inmediato si tiene mora >= 1 día). */
     public get cupoCreditoDisponible(): number {
-        if (!this.creditoHabilitado) return 0;
+        if (!this.creditoHabilitado || this.bloqueadoPorMora) return 0;
         return Math.max(0, Math.round((this.cupoCreditoAprobado - this.cupoCreditoUtilizado) * 100) / 100);
     }
 
@@ -63,6 +92,7 @@ export class Cliente {
             id: this.id,
             tipoDocumento: this.tipoDocumento,
             numeroDocumento: this.numeroDocumento,
+            digitoVerificacion: this.digitoVerificacion,
             nombreRazonSocial: this.nombreRazonSocial,
             tipoCliente: this.tipoCliente,
             email: this.email,
@@ -84,6 +114,14 @@ export class Cliente {
             observacionFinanciera: this.observacionFinanciera,
             saldoPendiente: this.saldoPendiente,
             totalCompras: this.totalCompras,
+            granContribuyente: this.granContribuyente,
+            responsableIva: this.responsableIva,
+            autorretenedor: this.autorretenedor,
+            regimenTributario: this.regimenTributario,
+            tarifaIcaPorMil: this.tarifaIcaPorMil,
+            actividadCiiu: this.actividadCiiu,
+            bloqueadoPorMora: this.bloqueadoPorMora,
+            diasMoraActivaMax: this.diasMoraActivaMax,
         };
     }
 }

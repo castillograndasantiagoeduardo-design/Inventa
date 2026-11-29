@@ -8,6 +8,8 @@ export class FacturaItem {
         public readonly descuento: number,
         public readonly subtotal: number,
         public readonly productoNombre?: string | null,
+        public readonly tarifaIva: number = 0,
+        public readonly valorIva: number = 0,
     ) { }
 
     public static crear(
@@ -18,8 +20,11 @@ export class FacturaItem {
         precioUnitario: number,
         descuento: number = 0,
         productoNombre?: string | null,
+        tarifaIva: number = 0,
     ): FacturaItem {
-        const subtotal = Math.round(((cantidad * precioUnitario) - descuento) * 100) / 100;
+        const subtotal = Math.max(0, Math.round(((cantidad * precioUnitario) - descuento) * 100) / 100);
+        const tarifaNormalizada = tarifaIva === 5 || tarifaIva === 19 ? tarifaIva : 0;
+        const valorIva = Math.round(subtotal * (tarifaNormalizada / 100) * 100) / 100;
         return new FacturaItem(
             id,
             facturaId,
@@ -29,6 +34,8 @@ export class FacturaItem {
             descuento,
             subtotal,
             productoNombre,
+            tarifaNormalizada,
+            valorIva,
         );
     }
 }
