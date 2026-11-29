@@ -8,14 +8,15 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { vendedorB2bService } from '../api';
-import type {
-  ProductoCatalogoB2B,
-  ItemCotizacionB2B,
-  FiltrosCatalogoB2B,
-  CotizacionB2BDto,
-  FacturaDto,
-  MedioPago,
-  ClienteDto,
+import {
+  calcularDesgloseTributarioPreview,
+  type ProductoCatalogoB2B,
+  type ItemCotizacionB2B,
+  type FiltrosCatalogoB2B,
+  type CotizacionB2BDto,
+  type FacturaDto,
+  type MedioPago,
+  type ClienteDto,
 } from '../types';
 import { ApiError } from '@/lib/api';
 
@@ -78,7 +79,11 @@ export function useVendedorB2B(sucursalId: number | null) {
   }, []);
 
   useEffect(() => {
-    if (clienteSeleccionado && !clienteSeleccionado.creditoHabilitado && medioPago === 'credito_corporativo') {
+    if (
+      clienteSeleccionado &&
+      (!clienteSeleccionado.creditoHabilitado || clienteSeleccionado.bloqueadoPorMora) &&
+      medioPago === 'credito_corporativo'
+    ) {
       setMedioPago('transferencia');
     }
   }, [clienteSeleccionado, medioPago]);
@@ -119,18 +124,26 @@ export function useVendedorB2B(sucursalId: number | null) {
         producto.precioCorporativo && producto.precioCorporativo > 0
           ? producto.precioCorporativo
           : producto.precioVenta;
+      const tarifaIva =
+        producto.tarifaIva === 0 || producto.tarifaIva === 5 || producto.tarifaIva === 19
+          ? producto.tarifaIva
+          : 19;
 
       if (existente) {
-        return prev.map((item) =>
-          item.productoId === producto.id
-            ? {
-                ...item,
-                cantidad: item.cantidad + 1,
-                subtotal: (item.cantidad + 1) * item.precioUnitario - item.descuento,
-              }
-            : item,
-        );
+        return prev.map((item) => {
+          if (item.productoId !== producto.id) return item;
+          const nuevaCant = item.cantidad + 1;
+          const nuevoSub = Math.round((nuevaCant * item.precioUnitario - item.descuento) * 100) / 100;
+          return {
+            ...item,
+            cantidad: nuevaCant,
+            subtotal: nuevoSub,
+            valorIva: Math.round(nuevoSub * (item.tarifaIva / 100) * 100) / 100,
+          };
+        });
       }
+
+      const valorIvaInicial = Math.round(precioUnitario * (tarifaIva / 100) * 100) / 100;
 
       return [
         ...prev,
@@ -144,6 +157,8 @@ export function useVendedorB2B(sucursalId: number | null) {
           cantidad: 1,
           descuento: 0,
           subtotal: precioUnitario,
+          tarifaIva,
+          valorIva: valorIvaInicial,
           stockDisponible: producto.stockSede,
         },
       ];
@@ -156,16 +171,17 @@ export function useVendedorB2B(sucursalId: number | null) {
       return;
     }
     setItemsCotizacion((prev) =>
-      prev.map((item) =>
-        item.productoId === productoId
-          ? {
-              ...item,
-              cantidad: Math.min(cantidad, item.stockDisponible ?? cantidad),
-              subtotal:
-                Math.min(cantidad, item.stockDisponible ?? cantidad) * item.precioUnitario - item.descuento,
-            }
-          : item,
-      ),
+      prev.map((item) => {
+        if (item.productoId !== productoId) return item;
+        const cantEfectiva = Math.min(cantidad, item.stockDisponible ?? cantidad);
+        const nuevoSub = Math.round((cantEfectiva * item.precioUnitario - item.descuento) * 100) / 100;
+        return {
+          ...item,
+          cantidad: cantEfectiva,
+          subtotal: nuevoSub,
+          valorIva: Math.round(nuevoSub * (item.tarifaIva / 100) * 100) / 100,
+        };
+      }),
     );
   }, []);
 
@@ -181,13 +197,19 @@ export function useVendedorB2B(sucursalId: number | null) {
     setErrorFactura(null);
   }, []);
 
-  const { subtotal, iva, total } = useMemo(() => {
-    const rawSubtotal =
-      Math.round(
-        itemsCotizacion.reduce((acc, item) => acc + Math.round(item.subtotal * 100) / 100, 0) * 100,
-      ) / 100;
-    return { subtotal: rawSubtotal, iva: 0, total: rawSubtotal };
-  }, [itemsCotizacion]);
+  const desgloseTributario = useMemo(
+    () => calcularDesgloseTributarioPreview(itemsCotizacion, clienteSeleccionado),
+    [itemsCotizacion, clienteSeleccionado],
+  );
+
+  const { subtotal, iva, total } = useMemo(
+    () => ({
+      subtotal: desgloseTributario.subtotalBase,
+      iva: desgloseTributario.totalIva,
+      total: desgloseTributario.totalFacturaBruto,
+    }),
+    [desgloseTributario],
+  );
 
   // Paso 1 (Modo A): Vendedor B2B crea y envía la cotización a aval del Admin de Sucursal
   const enviarCotizacionAAval = useCallback(async (): Promise<boolean> => {
@@ -215,6 +237,7 @@ export function useVendedorB2B(sucursalId: number | null) {
           cantidad: i.cantidad,
           precioUnitario: i.precioUnitario,
           descuento: i.descuento,
+          tarifaIva: i.tarifaIva as 0 | 5 | 19,
         })),
       });
 
@@ -291,6 +314,7 @@ export function useVendedorB2B(sucursalId: number | null) {
     subtotal,
     iva,
     total,
+    desgloseTributario,
     isSubmitting,
     errorFactura,
     cotizacionEnviada,

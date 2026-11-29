@@ -4,12 +4,17 @@ import type {
   CrearClienteInput,
   CrearClienteResultadoDto,
   CrearCotizacionB2BInput,
+  EmitirFacturaDianOpcionesInput,
   EvaluacionCreditoB2BDto,
   FacturaDto,
+  FacturaElectronicaDianDto,
   FacturarCotizacionResultadoDto,
   MedioPago,
   ProductoCatalogoB2B,
+  RegistrarEventoRadianInput,
+  RegistrarEventoRadianResultadoDto,
   SimularCreditoB2BInput,
+  ValidacionNitDto,
 } from '../types';
 
 export interface IVendedorB2bService {
@@ -19,6 +24,7 @@ export interface IVendedorB2bService {
   ): Promise<ProductoCatalogoB2B[]>;
   obtenerCategorias(): Promise<Array<{ id: number; nombre: string }>>;
   buscarClientes(texto?: string): Promise<ClienteDto[]>;
+  validarNitColombia(nit: string): Promise<ValidacionNitDto>;
   crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto>;
   simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto>;
   crearCotizacionB2B(payload: CrearCotizacionB2BInput): Promise<CotizacionB2BDto>;
@@ -28,4 +34,13 @@ export interface IVendedorB2bService {
     payload?: { medioPago?: MedioPago; referenciaTransaccion?: string | null },
   ): Promise<FacturarCotizacionResultadoDto>;
   listarFacturasB2B(limite?: number): Promise<FacturaDto[]>;
+  obtenerFacturaDian(facturaId: string): Promise<FacturaElectronicaDianDto>;
+  emitirFacturaDian(
+    facturaId: string,
+    opciones?: EmitirFacturaDianOpcionesInput,
+  ): Promise<FacturaElectronicaDianDto>;
+  registrarEventoRadian(
+    facturaId: string,
+    payload: RegistrarEventoRadianInput,
+  ): Promise<RegistrarEventoRadianResultadoDto>;
 }
