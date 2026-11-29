@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  REGIMENES_TRIBUTARIOS_RUT,
+  validarNitColombia,
+  type RegimenTributarioRut,
+} from './tributario-colombia.schema.ts';
 
 export const TIPOS_DOCUMENTO_CLIENTE = ['CC', 'NIT', 'RUT'] as const;
 export const TIPOS_CLIENTE = ['B2C', 'B2B'] as const;
@@ -74,6 +79,20 @@ export const crearClienteSchema = z
       vacioAUndefined,
       z.string().trim().max(500, { message: 'La observación financiera no puede exceder 500 caracteres.' }).optional(),
     ),
+    // Perfil fiscal RUT (Colombia B2B)
+    granContribuyente: z.boolean().optional(),
+    responsableIva: z.boolean().optional(),
+    autorretenedor: z.boolean().optional(),
+    regimenTributario: z.enum(REGIMENES_TRIBUTARIOS_RUT).optional(),
+    tarifaIcaPorMil: z.preprocess(
+      numeroOpcional,
+      z.number().min(0).max(33).optional(),
+    ),
+    actividadCiiu: z.preprocess(
+      vacioAUndefined,
+      z.string().trim().max(10).optional(),
+    ),
+    validarDvEstricto: z.boolean().optional(),
   })
   .superRefine((datos, ctx) => {
     // RF-FMC-B5: dirección y teléfono solo son obligatorios para clientes B2B.
@@ -91,6 +110,22 @@ export const crearClienteSchema = z
           path: ['telefono'],
           message: 'El teléfono es obligatorio para clientes B2B.',
         });
+      }
+      if (
+        (datos.tipoDocumento === 'NIT' || datos.tipoDocumento === 'RUT') &&
+        (datos.numeroDocumento.includes('-') || datos.validarDvEstricto)
+      ) {
+        const valNit = validarNitColombia(datos.numeroDocumento, {
+          permitirFixturesSandbox: true,
+          exigirGuionDv: true,
+        });
+        if (!valNit.valido) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['numeroDocumento'],
+            message: valNit.mensaje,
+          });
+        }
       }
       if (datos.solicitarCredito && (datos.gananciaNetaMensual === undefined || datos.gananciaNetaMensual <= 0)) {
         ctx.addIssue({
@@ -219,6 +254,16 @@ export interface ClienteDto {
   creditoAprobadoEn?: string | null;
   motivoDecisionCredito?: string | null;
   observacionFinanciera?: string | null;
+  // Perfil fiscal RUT y estado de bloqueo en cartera B2B
+  digitoVerificacion?: string | null;
+  granContribuyente?: boolean;
+  responsableIva?: boolean;
+  autorretenedor?: boolean;
+  regimenTributario?: RegimenTributarioRut;
+  tarifaIcaPorMil?: number;
+  actividadCiiu?: string | null;
+  bloqueadoPorMora?: boolean;
+  diasMoraActivaMax?: number;
 }
 
 export interface ResumenClientesDto {
@@ -253,6 +298,12 @@ export const actualizarClienteSchema = z.object({
   telefono: z.preprocess(vacioAUndefined, z.string().trim().min(7).max(30).optional()),
   direccion: z.preprocess(vacioAUndefined, z.string().trim().min(5).max(255).optional()),
   creditoHabilitado: z.boolean().optional(),
+  granContribuyente: z.boolean().optional(),
+  responsableIva: z.boolean().optional(),
+  autorretenedor: z.boolean().optional(),
+  regimenTributario: z.enum(REGIMENES_TRIBUTARIOS_RUT).optional(),
+  tarifaIcaPorMil: z.preprocess(numeroOpcional, z.number().min(0).max(33).optional()),
+  actividadCiiu: z.preprocess(vacioAUndefined, z.string().trim().max(10).optional()),
 });
 
 export type CrearClienteInput = z.infer<typeof crearClienteSchema>;
