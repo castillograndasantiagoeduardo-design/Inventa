@@ -157,6 +157,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
           precio_venta: productos.precio_venta,
           precio_corporativo: productos.precio_corporativo,
           precio_corporativo_actualizado_en: productos.precio_corporativo_actualizado_en,
+          tarifa_iva: productos.tarifa_iva,
           is_active: productos.is_active,
           stock_actual: sql<number>`COALESCE(${inventario_sucursal.stock_actual}, 0)`,
           stock_minimo: sql<number>`COALESCE(${inventario_sucursal.stock_minimo}, 0)`,
@@ -189,6 +190,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
           precio_venta: productos.precio_venta,
           precio_corporativo: productos.precio_corporativo,
           precio_corporativo_actualizado_en: productos.precio_corporativo_actualizado_en,
+          tarifa_iva: productos.tarifa_iva,
           is_active: productos.is_active,
           stock_actual: sql`NULL`,
           stock_minimo: sql`NULL`,
@@ -229,6 +231,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
         precio_venta: productos.precio_venta,
         precio_corporativo: productos.precio_corporativo,
         precio_corporativo_actualizado_en: productos.precio_corporativo_actualizado_en,
+        tarifa_iva: productos.tarifa_iva,
         is_active: productos.is_active,
       })
       .from(productos)
@@ -253,6 +256,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
         precio_venta: productos.precio_venta,
         precio_corporativo: productos.precio_corporativo,
         precio_corporativo_actualizado_en: productos.precio_corporativo_actualizado_en,
+        tarifa_iva: productos.tarifa_iva,
         is_active: productos.is_active,
       })
       .from(productos)
@@ -279,6 +283,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
           datos.precioCorporativo !== null && datos.precioCorporativo !== undefined
             ? datos.precioCorporativo.toFixed(2)
             : null,
+        tarifa_iva: (datos.tarifaIva ?? 19).toFixed(2),
         is_active: 1,
       });
     } catch (error) {
@@ -309,6 +314,7 @@ export class DrizzleProductoRepository implements IProductoRepository {
       set.precio_corporativo =
         cambios.precioCorporativo !== null ? cambios.precioCorporativo.toFixed(2) : null;
     }
+    if (cambios.tarifaIva !== undefined) set.tarifa_iva = cambios.tarifaIva.toFixed(2);
     if (cambios.isActive !== undefined) set.is_active = cambios.isActive ? 1 : 0;
 
     if (Object.keys(set).length > 0) {

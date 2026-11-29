@@ -10,6 +10,7 @@ export interface DatosCrearProducto {
   precioCompra: number;
   precioVenta: number;
   precioCorporativo?: number | null;
+  tarifaIva?: number;
   stockInicial?: number;
   stockMinimo?: number;
   sucursalId?: number;
@@ -24,6 +25,7 @@ export interface DatosActualizarProducto {
   precioCompra?: number;
   precioVenta?: number;
   precioCorporativo?: number | null;
+  tarifaIva?: number;
   isActive?: boolean;
 }
 

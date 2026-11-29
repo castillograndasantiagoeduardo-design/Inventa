@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import { Database } from '../../client.ts';
 import { clientes, factura_pagos, facturas } from '../../schema/facturacion.schema.ts';
+import { creditos_b2b } from '../../schema/cartera.schema.ts';
 import {
     Cliente,
     ClientesPaginadosResultado,
@@ -42,7 +43,8 @@ export class DrizzleClienteRepository implements IClienteRepository {
             .where(and(...condiciones))
             .orderBy(clientes.nombre_razon_social)
             .limit(filtros.limite);
-        return rows.map((r) => clienteFromRow(r));
+        const moraMap = await this.obtenerMoraMaximaPorClientes(rows.map((r) => r.id_cliente));
+        return rows.map((r) => clienteFromRow(r, 0, 0, moraMap.get(r.id_cliente) ?? 0));
     }
 
     public async buscarPaginado(filtros: FiltrosClientesPaginado): Promise<ClientesPaginadosResultado> {
@@ -192,11 +194,13 @@ export class DrizzleClienteRepository implements IClienteRepository {
             }
         }
 
+        const moraMap = await this.obtenerMoraMaximaPorClientes(ids);
         const items = rows.map((r) =>
             clienteFromRow(
                 r,
                 saldoPorCliente.get(r.id_cliente) ?? 0,
                 comprasPorCliente.get(r.id_cliente) ?? 0,
+                moraMap.get(r.id_cliente) ?? 0,
             ),
         );
 
@@ -231,7 +235,9 @@ export class DrizzleClienteRepository implements IClienteRepository {
                 ),
             )
             .limit(1);
-        return row ? clienteFromRow(row) : null;
+        if (!row) return null;
+        const moraMap = await this.obtenerMoraMaximaPorClientes([row.id_cliente]);
+        return clienteFromRow(row, 0, 0, moraMap.get(row.id_cliente) ?? 0);
     }
 
     public async crear(datos: DatosCliente): Promise<Cliente> {
@@ -241,11 +247,18 @@ export class DrizzleClienteRepository implements IClienteRepository {
                 id_cliente: id,
                 tipo_documento: datos.tipoDocumento,
                 numero_documento: datos.numeroDocumento,
+                digito_verificacion: datos.digitoVerificacion ?? null,
                 nombre_razon_social: datos.nombreRazonSocial,
                 tipo_cliente: datos.tipoCliente,
                 email: datos.email,
                 telefono: datos.telefono,
                 direccion: datos.direccion,
+                gran_contribuyente: datos.granContribuyente ? 1 : 0,
+                responsable_iva: datos.responsableIva ? 1 : 0,
+                autorretenedor: datos.autorretenedor ? 1 : 0,
+                regimen_tributario: datos.regimenTributario ?? 'ordinario',
+                tarifa_ica_por_mil: (datos.tarifaIcaPorMil ?? 9.66).toFixed(2),
+                actividad_ciiu: datos.actividadCiiu ?? null,
                 credito_habilitado: 0,
                 ganancia_neta_mensual:
                     datos.gananciaNetaMensual !== undefined && datos.gananciaNetaMensual !== null
@@ -306,7 +319,8 @@ export class DrizzleClienteRepository implements IClienteRepository {
             // Sin facturas registradas
         }
 
-        return clienteFromRow(row, saldoPendiente, totalCompras);
+        const moraMap = await this.obtenerMoraMaximaPorClientes([id]);
+        return clienteFromRow(row, saldoPendiente, totalCompras, moraMap.get(id) ?? 0);
     }
 
     public async actualizar(id: string, datos: DatosActualizarCliente): Promise<Cliente> {
@@ -325,6 +339,24 @@ export class DrizzleClienteRepository implements IClienteRepository {
         }
         if (datos.creditoHabilitado !== undefined) {
             valores.credito_habilitado = datos.creditoHabilitado ? 1 : 0;
+        }
+        if (datos.granContribuyente !== undefined) {
+            valores.gran_contribuyente = datos.granContribuyente ? 1 : 0;
+        }
+        if (datos.responsableIva !== undefined) {
+            valores.responsable_iva = datos.responsableIva ? 1 : 0;
+        }
+        if (datos.autorretenedor !== undefined) {
+            valores.autorretenedor = datos.autorretenedor ? 1 : 0;
+        }
+        if (datos.regimenTributario !== undefined) {
+            valores.regimen_tributario = datos.regimenTributario;
+        }
+        if (datos.tarifaIcaPorMil !== undefined) {
+            valores.tarifa_ica_por_mil = datos.tarifaIcaPorMil.toFixed(2);
+        }
+        if (datos.actividadCiiu !== undefined) {
+            valores.actividad_ciiu = datos.actividadCiiu;
         }
 
         if (Object.keys(valores).length > 0) {
@@ -406,5 +438,44 @@ export class DrizzleClienteRepository implements IClienteRepository {
                 cupo_credito_utilizado: sql`${clientes.cupo_credito_utilizado} + ${monto.toFixed(2)}`,
             })
             .where(eq(clientes.id_cliente, id));
+    }
+
+    private async obtenerMoraMaximaPorClientes(clienteIds: string[]): Promise<Map<string, number>> {
+        const resultado = new Map<string, number>();
+        if (clienteIds.length === 0) return resultado;
+
+        try {
+            const rows = await this.db
+                .select({
+                    clienteId: creditos_b2b.cliente_id,
+                    saldo: creditos_b2b.saldo,
+                    fechaVencimiento: creditos_b2b.fecha_vencimiento,
+                    offsetDias: creditos_b2b.dias_simulados_offset,
+                })
+                .from(creditos_b2b)
+                .where(
+                    and(
+                        inArray(creditos_b2b.cliente_id, clienteIds),
+                        eq(creditos_b2b.estado, 'vigente'),
+                    ),
+                );
+
+            const ahoraMs = Date.now();
+            for (const row of rows) {
+                if (Number(row.saldo) <= 0.001) continue;
+                const refMs = ahoraMs + Number(row.offsetDias ?? 0) * 86_400_000;
+                const vencMs = row.fechaVencimiento.getTime();
+                if (vencMs < refMs) {
+                    const dias = Math.max(1, Math.floor((refMs - vencMs) / 86_400_000));
+                    const actual = resultado.get(row.clienteId) ?? 0;
+                    if (dias > actual) {
+                        resultado.set(row.clienteId, dias);
+                    }
+                }
+            }
+        } catch {
+            // Tabla o consulta no disponible en tests aislados
+        }
+        return resultado;
     }
 }
