@@ -19,6 +19,7 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
       break;
     case 'PERMISO_DENEGADO':
     case 'SUCURSAL_FUERA_DE_ALCANCE':
+    case 'SIMULACION_SANDBOX_NO_PERMITIDA':
       status = 403; // Forbidden
       break;
     case 'CATEGORIA_NO_ENCONTRADA':
@@ -101,6 +102,14 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
     case 'ESTADO_PEDIDO_INVALIDO':
     case 'MONTO_SUPERA_SALDO':
     case 'MOTIVO_RECHAZO_REQUERIDO':
+    case 'NIT_DV_INVALIDO':
+    case 'CLIENTE_BLOQUEADO_POR_MORA':
+    case 'HABEAS_DATA_REQUERIDO':
+    case 'SOPORTES_CREDITO_INCOMPLETOS':
+    case 'PAGARE_ELECTRONICO_INVALIDO':
+    case 'FACTURA_RECHAZADA_DIAN':
+    case 'RADIAN_TRANSICION_INVALIDA':
+    case 'AVISO_LEY2157_NO_PROCEDE':
       status = 422;
       break;
     case 'ITEM_FACTURA_NO_ENCONTRADO':
@@ -141,6 +150,10 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
 
   if ('segundosRestantes' in error && (error as { segundosRestantes?: unknown }).segundosRestantes !== undefined) {
     responseBody.segundosRestantes = (error as { segundosRestantes: unknown }).segundosRestantes;
+  }
+
+  if ('codigoDian' in error && (error as { codigoDian?: unknown }).codigoDian !== undefined) {
+    responseBody.codigoDian = (error as { codigoDian: unknown }).codigoDian;
   }
 
   return c.json(responseBody, status);

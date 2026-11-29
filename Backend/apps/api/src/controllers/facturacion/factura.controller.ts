@@ -27,6 +27,12 @@ export function toFacturaDto(factura: Factura): FacturaDto {
         subtotal: factura.subtotal,
         iva: factura.iva,
         total: factura.total,
+        reteFuente: factura.reteFuente,
+        reteIva: factura.reteIva,
+        reteIca: factura.reteIca,
+        totalRetenciones: factura.totalRetenciones,
+        netoAPagar: factura.netoAPagar,
+        dian: factura.dian ?? null,
         estado: factura.estado,
         fecha: factura.fecha instanceof Date ? factura.fecha.toISOString() : String(factura.fecha),
         items: factura.items.map((i): FacturaItemDto => ({
@@ -37,6 +43,8 @@ export function toFacturaDto(factura: Factura): FacturaDto {
             precioUnitario: i.precioUnitario,
             descuento: i.descuento,
             subtotal: i.subtotal,
+            tarifaIva: i.tarifaIva,
+            valorIva: i.valorIva,
         })),
         pagos: factura.pagos.map((p): FacturaPagoDto => ({
             id: p.id,
@@ -67,17 +75,28 @@ export function crearFacturaController(container: AppContainer, esB2B = false) {
             return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
         }
         const actor = obtenerActor(c);
+        const esOperacionB2B = esB2B || (parsed.data.esB2B ?? false);
         const result = await container.facturacion.crearFactura.execute({
             clienteId: parsed.data.clienteId,
             items: parsed.data.items,
             pagos: parsed.data.pagos,
-            esB2B: esB2B || (parsed.data.esB2B ?? false),
+            esB2B: esOperacionB2B,
             actor,
         });
         if (result.isFailure) {
             return presentResult(c, result);
         }
-        return c.json(toFacturaDto(result.value), 201);
+        const dto = toFacturaDto(result.value);
+        if (esOperacionB2B) {
+            const dianRes = await container.facturacion.emitirFacturaElectronicaDian.execute({
+                facturaId: result.value.id,
+                actor,
+            });
+            if (dianRes.isSuccess) {
+                dto.dian = dianRes.value;
+            }
+        }
+        return c.json(dto, 201);
     });
 }
 
