@@ -12,7 +12,9 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Lock,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   Wallet,
@@ -27,16 +29,21 @@ import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from '../shared/carteraBadges';
 import { EmpresaB2BHistorial } from './EmpresaB2BHistorial';
 import { SoltarCreditoModal } from './SoltarCreditoModal';
 import { AvisarPagoModal } from './AvisarPagoModal';
+import { UnderwritingSolicitudModal } from '../riesgo/UnderwritingSolicitudModal';
+import { RepresentacionGraficaDianModal } from '../dian/RepresentacionGraficaDianModal';
+import { EdadesCarteraBar, SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
 
 export interface EmpresaB2BDetalleProps {
   clienteId: string;
 }
 
 export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
-  const { detalle, cargando, error, sinPermiso, solicitarCredito, avisarPago } =
+  const { detalle, cargando, error, sinPermiso, recargar, solicitarCredito, avisarPago } =
     useEmpresaB2BDetalle(clienteId);
   const [creditoAviso, setCreditoAviso] = useState<CreditoB2BDto | null>(null);
   const [modalSolicitud, setModalSolicitud] = useState(false);
+  const [modalUnderwriting, setModalUnderwriting] = useState(false);
+  const [facturaIdDian, setFacturaIdDian] = useState<string | null>(null);
   const [notificacion, setNotificacion] = useState<string | null>(null);
 
   const handleSolicitarCredito = async (_id: string, payload: SolicitarCreditoB2BInput) => {
@@ -124,26 +131,45 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
             <h1 className="text-2xl font-titulos font-semibold text-text">
               {detalle.nombreRazonSocial}
             </h1>
-            <Insignia variante={badgeEstado.variante} conPunto>{badgeEstado.label}</Insignia>
+            {detalle.bloqueadoPorMora ? (
+              <Insignia variante="danger" icono={<Lock className="w-3.5 h-3.5" />}>
+                Cupo Bloqueado por Mora ($0)
+              </Insignia>
+            ) : (
+              <Insignia variante={badgeEstado.variante} conPunto>{badgeEstado.label}</Insignia>
+            )}
             {badgeRiesgo && <Insignia variante={badgeRiesgo.variante}>{badgeRiesgo.label}</Insignia>}
+            {detalle.granContribuyente && <Insignia variante="brand">Gran Contribuyente</Insignia>}
           </div>
           <p className="text-xs font-sans text-text-muted">
             <span className="font-mono">{detalle.tipoDocumento} {detalle.numeroDocumento}</span>
+            {detalle.regimenTributario ? ` · RUT ${detalle.regimenTributario}` : ''}
+            {detalle.tarifaIcaPorMil !== undefined ? ` · ICA ${detalle.tarifaIcaPorMil}‰` : ''}
             {detalle.telefono ? ` · ${detalle.telefono}` : ''}
             {detalle.email ? ` · ${detalle.email}` : ''}
           </p>
         </div>
 
-        {puedeSoltarCredito && (
+        <div className="flex flex-wrap items-center gap-2 self-start">
           <button
             type="button"
-            onClick={() => setModalSolicitud(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors cursor-pointer self-start"
+            onClick={() => setModalUnderwriting(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Soltar crédito</span>
+            <ShieldCheck className="w-4 h-4" />
+            <span>Estudio Underwriting & Pagaré</span>
           </button>
-        )}
+          {puedeSoltarCredito && (
+            <button
+              type="button"
+              onClick={() => setModalSolicitud(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl superficie-control text-text hover:text-brand-400 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Solicitud manual</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {notificacion && (
@@ -216,11 +242,25 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
         </Tarjeta>
       </div>
 
+      <EdadesCarteraBar
+        edades={detalle.edadesCartera}
+        interesesMoraTotales={detalle.creditos.reduce(
+          (acc, c) => acc + (c.interesesMoraCausados ?? 0),
+          0,
+        )}
+      />
+
+      <SimuladorTiempoB2BPanel
+        creditos={detalle.creditos}
+        onSimulacionAplicada={() => void recargar()}
+      />
+
       <EmpresaB2BHistorial
         creditos={detalle.creditos}
         abonosRecientes={detalle.abonosRecientes}
         avisosPago={detalle.avisosPago}
         onAvisarPago={(cred) => setCreditoAviso(cred)}
+        onVerDianFactura={(fid) => setFacturaIdDian(fid)}
       />
 
       <SoltarCreditoModal
@@ -235,6 +275,22 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
         credito={creditoAviso}
         onClose={() => setCreditoAviso(null)}
         onSubmit={handleAvisarPago}
+      />
+
+      <UnderwritingSolicitudModal
+        open={modalUnderwriting}
+        empresa={detalle}
+        onClose={() => setModalUnderwriting(false)}
+        onCompletado={() => {
+          void recargar();
+          setNotificacion('Estudio de Underwriting y pagaré electrónico actualizados.');
+        }}
+      />
+
+      <RepresentacionGraficaDianModal
+        open={Boolean(facturaIdDian)}
+        facturaId={facturaIdDian}
+        onClose={() => setFacturaIdDian(null)}
       />
     </div>
   );

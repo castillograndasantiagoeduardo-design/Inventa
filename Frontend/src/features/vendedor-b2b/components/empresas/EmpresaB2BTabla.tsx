@@ -7,7 +7,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Search, Sparkles, Eye, RotateCcw } from 'lucide-react';
+import { Search, Sparkles, Eye, RotateCcw, ShieldCheck, Lock } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
@@ -20,6 +20,7 @@ export interface EmpresaB2BTablaProps {
   onChangeFiltros: (updater: (prev: FiltrosEmpresasB2B) => FiltrosEmpresasB2B) => void;
   onLimpiarFiltros: () => void;
   onSoltarCredito?: (empresa: EmpresaB2BResumenDto) => void;
+  onAbrirUnderwriting?: (empresa: EmpresaB2BResumenDto) => void;
   cargando?: boolean;
 }
 
@@ -29,6 +30,7 @@ export function EmpresaB2BTabla({
   onChangeFiltros,
   onLimpiarFiltros,
   onSoltarCredito,
+  onAbrirUnderwriting,
   cargando = false,
 }: EmpresaB2BTablaProps) {
   const hayFiltros = Boolean(
@@ -167,24 +169,43 @@ export function EmpresaB2BTabla({
 
                   return (
                     <tr key={emp.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3.5 px-4 align-top">
+                       <td className="py-3.5 px-4 align-top">
                         <p className="font-medium text-text">{emp.nombreRazonSocial}</p>
                         <p className="text-[11px] font-mono text-text-muted mt-0.5">
                           {emp.tipoDocumento} {emp.numeroDocumento}
                         </p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {emp.granContribuyente && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-500/12 text-brand-500 font-medium">
+                              Gran Contrib.
+                            </span>
+                          )}
+                          {emp.regimenTributario && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg/60 border border-border text-text-muted">
+                              RUT {emp.regimenTributario}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 align-top">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Insignia variante={badgeEstado.variante} conPunto>
-                            {badgeEstado.label}
-                          </Insignia>
+                          {emp.bloqueadoPorMora ? (
+                            <Insignia variante="danger" icono={<Lock className="w-3 h-3" />}>
+                              Bloqueado ($0)
+                            </Insignia>
+                          ) : (
+                            <Insignia variante={badgeEstado.variante} conPunto>
+                              {badgeEstado.label}
+                            </Insignia>
+                          )}
                           {badgeRiesgo && (
                             <Insignia variante={badgeRiesgo.variante}>{badgeRiesgo.label}</Insignia>
                           )}
                         </div>
                         <p className="text-[11px] text-text-muted mt-1 tabular-nums">
-                          Plazo: {emp.plazoCreditoDias ?? 30} días
+                          Plazo: {emp.plazoCreditoDias ?? 30}d
+                          {emp.ultimoScoreExterno ? ` · Bureau: ${emp.ultimoScoreExterno}` : ''}
                         </p>
                       </td>
 
@@ -230,7 +251,17 @@ export function EmpresaB2BTabla({
 
                       <td className="py-3.5 px-4 align-top text-right">
                         <div className="inline-flex items-center justify-end gap-2">
-                          {puedeSoltarCredito && onSoltarCredito && (
+                          {onAbrirUnderwriting && (
+                            <button
+                              type="button"
+                              onClick={() => onAbrirUnderwriting(emp)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              <span>Underwriting</span>
+                            </button>
+                          )}
+                          {puedeSoltarCredito && onSoltarCredito && !onAbrirUnderwriting && (
                             <button
                               type="button"
                               onClick={() => onSoltarCredito(emp)}
