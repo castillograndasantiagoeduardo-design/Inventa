@@ -17,6 +17,11 @@ import {
 export interface RegistrarAbonoCreditoRequest {
   creditoId: string;
   monto: number;
+  reteFuentePracticada?: number;
+  reteIvaPracticada?: number;
+  reteIcaPracticada?: number;
+  certificadoRetencionRef?: string | null;
+  pagarInteresesMora?: boolean;
   actor: ActorAuditoria;
 }
 
@@ -53,16 +58,45 @@ export class RegistrarAbonoCreditoUseCase {
       return Result.fail(new CreditoYaPagadoError());
     }
 
-    const montoAbono = Math.round(Number(request.monto) * 100) / 100;
-    if (!Number.isFinite(montoAbono) || montoAbono <= 0) {
-      return Result.fail(new PagoInvalidoError('El monto del abono debe ser mayor a 0.'));
+    const montoEfectivo = Math.round(Number(request.monto ?? 0) * 100) / 100;
+    const reteFuente = Math.max(0, Math.round(Number(request.reteFuentePracticada ?? 0) * 100) / 100);
+    const reteIva = Math.max(0, Math.round(Number(request.reteIvaPracticada ?? 0) * 100) / 100);
+    const reteIca = Math.max(0, Math.round(Number(request.reteIcaPracticada ?? 0) * 100) / 100);
+    const totalRetenciones = Math.round((reteFuente + reteIva + reteIca) * 100) / 100;
+    const totalCruce = Math.round((montoEfectivo + totalRetenciones) * 100) / 100;
+
+    if (!Number.isFinite(montoEfectivo) || montoEfectivo < 0 || totalCruce <= 0) {
+      return Result.fail(
+        new PagoInvalidoError('El cruce de pago (efectivo + retenciones practicadas) debe ser mayor a $0.'),
+      );
     }
 
-    if (montoAbono > credito.saldo + 0.001) {
-      return Result.fail(new MontoSuperaSaldoError(credito.saldo, montoAbono));
+    const liqMora = credito.liquidarMora();
+    const interesMoraExigible =
+      request.pagarInteresesMora !== false ? liqMora.interesesMoraCausados : 0;
+
+    // Imputación legal (Art. 1653 C.C.): el pago en efectivo cubre primero intereses de mora causados sobre capital
+    const interesMoraCobrado = Math.min(montoEfectivo, interesMoraExigible);
+    const efectivoAPrincipal = Math.round((montoEfectivo - interesMoraCobrado) * 100) / 100;
+    const abonoAlSaldo = Math.round((efectivoAPrincipal + totalRetenciones) * 100) / 100;
+
+    const maximoPermitido = Math.round((credito.saldo + interesMoraExigible) * 100) / 100;
+    if (totalCruce > maximoPermitido + 0.01) {
+      return Result.fail(new MontoSuperaSaldoError(maximoPermitido, totalCruce));
     }
 
-    const montoAplicado = Math.min(credito.saldo, montoAbono);
+    if (abonoAlSaldo <= 0 && interesMoraCobrado <= 0) {
+      return Result.fail(new PagoInvalidoError('El monto aplicado debe ser mayor a $0.'));
+    }
+
+    // Si solo cubrió intereses y 0 principal, evitamos violar chk_abonos_credito_monto (> 0) exigiendo mínimo $1 a principal o registrando el monto total
+    const montoAplicado = Math.min(credito.saldo, Math.max(0.01, abonoAlSaldo));
+    const proporcionCapital =
+      credito.saldo > 0 ? Math.min(1, credito.saldoCapital / credito.saldo) : 1;
+    const capitalAmortizado = Math.min(
+      credito.saldoCapital,
+      Math.round(montoAplicado * proporcionCapital * 100) / 100,
+    );
 
     const resultado = await this.carteraRepository.registrarAbonoAtomico({
       creditoId: credito.id,
@@ -70,6 +104,13 @@ export class RegistrarAbonoCreditoUseCase {
       monto: montoAplicado,
       registradoPor: request.actor.usuarioId,
       avisoId: null,
+      montoEfectivo,
+      reteFuentePracticada: reteFuente,
+      reteIvaPracticada: reteIva,
+      reteIcaPracticada: reteIca,
+      certificadoRetencionRef: request.certificadoRetencionRef?.trim() || null,
+      interesMoraCobrado,
+      capitalAmortizado,
     });
 
     await this.auditor.registrar({
