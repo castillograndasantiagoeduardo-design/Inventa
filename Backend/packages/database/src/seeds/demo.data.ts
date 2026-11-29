@@ -122,31 +122,33 @@ export interface ProductoDemo {
   proveedor: number; // índice en PROVEEDORES_DEMO
   compra: number;
   venta: number;
+  corporativo?: number;
+  tarifaIva?: 0 | 5 | 19;
   /** Peso relativo de rotación: más alto = se vende más (para que el ranking tenga forma). */
   rotacion: number;
 }
 
 export const PRODUCTOS_DEMO: ProductoDemo[] = [
-  { sku: 'BEB-001', nombre: 'Agua mineral 600 ml', categoria: 'Bebidas', proveedor: 0, compra: 900, venta: 1800, rotacion: 10 },
-  { sku: 'BEB-002', nombre: 'Gaseosa cola 1.5 L', categoria: 'Bebidas', proveedor: 0, compra: 3200, venta: 5200, rotacion: 9 },
-  { sku: 'BEB-003', nombre: 'Jugo de naranja 1 L', categoria: 'Bebidas', proveedor: 1, compra: 3500, venta: 5900, rotacion: 6 },
-  { sku: 'BEB-004', nombre: 'Café molido 500 g', categoria: 'Bebidas', proveedor: 1, compra: 11000, venta: 16900, rotacion: 5 },
-  { sku: 'SNK-001', nombre: 'Papas fritas 150 g', categoria: 'Snacks', proveedor: 0, compra: 2600, venta: 4500, rotacion: 8 },
-  { sku: 'SNK-002', nombre: 'Galletas de avena x12', categoria: 'Snacks', proveedor: 1, compra: 3100, venta: 5200, rotacion: 5 },
-  { sku: 'SNK-003', nombre: 'Chocolatina 40 g', categoria: 'Snacks', proveedor: 0, compra: 1200, venta: 2300, rotacion: 7 },
-  { sku: 'SNK-004', nombre: 'Maní salado 200 g', categoria: 'Snacks', proveedor: 0, compra: 2900, venta: 4800, rotacion: 2 },
-  { sku: 'LAC-001', nombre: 'Leche entera 1 L', categoria: 'Lácteos', proveedor: 1, compra: 2900, venta: 4300, rotacion: 9 },
-  { sku: 'LAC-002', nombre: 'Yogur de fresa 1 L', categoria: 'Lácteos', proveedor: 1, compra: 4800, venta: 7400, rotacion: 4 },
-  { sku: 'LAC-003', nombre: 'Queso campesino 500 g', categoria: 'Lácteos', proveedor: 1, compra: 8500, venta: 12900, rotacion: 4 },
-  { sku: 'LAC-004', nombre: 'Mantequilla 250 g', categoria: 'Lácteos', proveedor: 1, compra: 5200, venta: 7900, rotacion: 2 },
-  { sku: 'ABA-001', nombre: 'Arroz blanco 1 kg', categoria: 'Abarrotes', proveedor: 1, compra: 3300, venta: 4900, rotacion: 8 },
-  { sku: 'ABA-002', nombre: 'Aceite vegetal 1 L', categoria: 'Abarrotes', proveedor: 1, compra: 7900, venta: 11500, rotacion: 5 },
-  { sku: 'ABA-003', nombre: 'Azúcar refinada 1 kg', categoria: 'Abarrotes', proveedor: 1, compra: 3600, venta: 5300, rotacion: 6 },
-  { sku: 'ABA-004', nombre: 'Pasta spaghetti 500 g', categoria: 'Abarrotes', proveedor: 1, compra: 2100, venta: 3400, rotacion: 4 },
-  { sku: 'ASE-001', nombre: 'Jabón de loza 500 g', categoria: 'Aseo', proveedor: 2, compra: 3400, venta: 5600, rotacion: 3 },
-  { sku: 'ASE-002', nombre: 'Papel higiénico x4', categoria: 'Aseo', proveedor: 2, compra: 5300, venta: 8200, rotacion: 6 },
-  { sku: 'ASE-003', nombre: 'Detergente en polvo 1 kg', categoria: 'Aseo', proveedor: 2, compra: 8900, venta: 13500, rotacion: 3 },
-  { sku: 'ASE-004', nombre: 'Cloro 1 L', categoria: 'Aseo', proveedor: 2, compra: 2400, venta: 3900, rotacion: 1 },
+  { sku: 'BEB-001', nombre: 'Agua mineral 600 ml', categoria: 'Bebidas', proveedor: 0, compra: 900, venta: 1800, corporativo: 1550, tarifaIva: 19, rotacion: 10 },
+  { sku: 'BEB-002', nombre: 'Gaseosa cola 1.5 L', categoria: 'Bebidas', proveedor: 0, compra: 3200, venta: 5200, corporativo: 4600, tarifaIva: 19, rotacion: 9 },
+  { sku: 'BEB-003', nombre: 'Jugo de naranja 1 L', categoria: 'Bebidas', proveedor: 1, compra: 3500, venta: 5900, corporativo: 5200, tarifaIva: 19, rotacion: 6 },
+  { sku: 'BEB-004', nombre: 'Café molido 500 g', categoria: 'Bebidas', proveedor: 1, compra: 11000, venta: 16900, corporativo: 14900, tarifaIva: 5, rotacion: 5 },
+  { sku: 'SNK-001', nombre: 'Papas fritas 150 g', categoria: 'Snacks', proveedor: 0, compra: 2600, venta: 4500, corporativo: 3950, tarifaIva: 19, rotacion: 8 },
+  { sku: 'SNK-002', nombre: 'Galletas de avena x12', categoria: 'Snacks', proveedor: 1, compra: 3100, venta: 5200, corporativo: 4650, tarifaIva: 5, rotacion: 5 },
+  { sku: 'SNK-003', nombre: 'Chocolatina 40 g', categoria: 'Snacks', proveedor: 0, compra: 1200, venta: 2300, corporativo: 1950, tarifaIva: 19, rotacion: 7 },
+  { sku: 'SNK-004', nombre: 'Maní salado 200 g', categoria: 'Snacks', proveedor: 0, compra: 2900, venta: 4800, corporativo: 4200, tarifaIva: 19, rotacion: 2 },
+  { sku: 'LAC-001', nombre: 'Leche entera 1 L', categoria: 'Lácteos', proveedor: 1, compra: 2900, venta: 4300, corporativo: 3850, tarifaIva: 0, rotacion: 9 },
+  { sku: 'LAC-002', nombre: 'Yogur de fresa 1 L', categoria: 'Lácteos', proveedor: 1, compra: 4800, venta: 7400, corporativo: 6500, tarifaIva: 19, rotacion: 4 },
+  { sku: 'LAC-003', nombre: 'Queso campesino 500 g', categoria: 'Lácteos', proveedor: 1, compra: 8500, venta: 12900, corporativo: 11200, tarifaIva: 0, rotacion: 4 },
+  { sku: 'LAC-004', nombre: 'Mantequilla 250 g', categoria: 'Lácteos', proveedor: 1, compra: 5200, venta: 7900, corporativo: 6950, tarifaIva: 19, rotacion: 2 },
+  { sku: 'ABA-001', nombre: 'Arroz blanco 1 kg', categoria: 'Abarrotes', proveedor: 1, compra: 3300, venta: 4900, corporativo: 4300, tarifaIva: 0, rotacion: 8 },
+  { sku: 'ABA-002', nombre: 'Aceite vegetal 1 L', categoria: 'Abarrotes', proveedor: 1, compra: 7900, venta: 11500, corporativo: 10200, tarifaIva: 19, rotacion: 5 },
+  { sku: 'ABA-003', nombre: 'Azúcar refinada 1 kg', categoria: 'Abarrotes', proveedor: 1, compra: 3600, venta: 5300, corporativo: 4700, tarifaIva: 5, rotacion: 6 },
+  { sku: 'ABA-004', nombre: 'Pasta spaghetti 500 g', categoria: 'Abarrotes', proveedor: 1, compra: 2100, venta: 3400, corporativo: 2950, tarifaIva: 5, rotacion: 4 },
+  { sku: 'ASE-001', nombre: 'Jabón de loza 500 g', categoria: 'Aseo', proveedor: 2, compra: 3400, venta: 5600, corporativo: 4900, tarifaIva: 19, rotacion: 3 },
+  { sku: 'ASE-002', nombre: 'Papel higiénico x4', categoria: 'Aseo', proveedor: 2, compra: 5300, venta: 8200, corporativo: 7200, tarifaIva: 19, rotacion: 6 },
+  { sku: 'ASE-003', nombre: 'Detergente en polvo 1 kg', categoria: 'Aseo', proveedor: 2, compra: 8900, venta: 13500, corporativo: 11900, tarifaIva: 19, rotacion: 3 },
+  { sku: 'ASE-004', nombre: 'Cloro 1 L', categoria: 'Aseo', proveedor: 2, compra: 2400, venta: 3900, corporativo: 3400, tarifaIva: 19, rotacion: 1 },
 ];
 
 /** SKUs que quedan por debajo del stock mínimo al final del seed (alertas de stock). */
@@ -160,14 +162,33 @@ export const CLIENTES_DEMO = [
   { tipoDocumento: 'CC', numero: '52345678', nombre: 'María Fernanda López', tipo: 'B2C' as const },
   { tipoDocumento: 'CC', numero: '80456789', nombre: 'Juan Pablo Herrera', tipo: 'B2C' as const },
   {
-    tipoDocumento: 'NIT', numero: '900123456-7', nombre: 'Restaurante El Fogón S.A.S.', tipo: 'B2B' as const,
+    tipoDocumento: 'NIT', numero: '900123456-8', dv: '8', nombre: 'Restaurante El Fogón S.A.S.', tipo: 'B2B' as const,
     telefono: '601 222 3344', direccion: 'Av 19 # 104-30, Bogotá', email: 'compras@elfogon.local',
-    creditoHabilitado: true,
+    creditoHabilitado: true, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
   },
   {
-    tipoDocumento: 'NIT', numero: '901654321-8', nombre: 'Supermercado La Esquina B2B S.A.S.', tipo: 'B2B' as const,
+    tipoDocumento: 'NIT', numero: '901654321-7', dv: '7', nombre: 'Supermercado La Esquina B2B S.A.S.', tipo: 'B2B' as const,
     telefono: '601 555 8899', direccion: 'Cra 7 # 45-12, Bogotá', email: 'gerencia@laesquinab2b.local',
-    creditoHabilitado: false,
+    creditoHabilitado: false, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
+  },
+  // 3 NITs Semilla Oficiales para Demostración en Vivo (Central de Riesgo / Underwriting B2B)
+  {
+    tipoDocumento: 'NIT', numero: '900111111-1', dv: '1', nombre: 'Grupo Industrial Triple A Colombia S.A.S.', tipo: 'B2B' as const,
+    telefono: '601 745 8900', direccion: 'Av. El Dorado # 68C-61 Of. 504, Bogotá', email: 'tesoreria@triplea.demo.co',
+    creditoHabilitado: true, cupoAprobado: 35000000, plazoDias: 60, nivelRiesgo: 'bajo' as const, estadoCredito: 'aprobado' as const,
+    granContribuyente: true, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 11.04,
+  },
+  {
+    tipoDocumento: 'NIT', numero: '900222222-2', dv: '2', nombre: 'Comercializadora Andina del Centro Ltda.', tipo: 'B2B' as const,
+    telefono: '601 612 4400', direccion: 'Cra 30 # 72-18 Bodega 2, Bogotá', email: 'compras@andinacentro.demo.co',
+    creditoHabilitado: false, cupoAprobado: 0, plazoDias: 30, nivelRiesgo: 'medio' as const, estadoCredito: 'sin_solicitud' as const,
+    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
+  },
+  {
+    tipoDocumento: 'NIT', numero: '900333333-3', dv: '3', nombre: 'Inversiones del Sur en Reestructuración S.A.S.', tipo: 'B2B' as const,
+    telefono: '601 489 1120', direccion: 'Calle 13 # 38-45, Bogotá', email: 'contabilidad@inversionessur.demo.co',
+    creditoHabilitado: false, cupoAprobado: 0, plazoDias: 15, nivelRiesgo: 'alto' as const, estadoCredito: 'sin_solicitud' as const,
+    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'simple' as const, tarifaIcaPorMil: 6.9,
   },
 ];
 
