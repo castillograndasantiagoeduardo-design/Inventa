@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/mysql-core';
 import type {
   AbonoCreditoDto,
   AvisoPagoCreditoDto,
+  EstadoAvisoLey2157,
   EstadoAvisoPago,
   EstadoCreditoPersistido,
   FiltrosAvisosPago,
@@ -150,6 +151,13 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       id: r.abono.id_abono,
       creditoId: r.abono.credito_id,
       monto: Number(r.abono.monto),
+      montoEfectivo: Number(r.abono.monto_efectivo ?? r.abono.monto),
+      reteFuentePracticada: Number(r.abono.retefuente_practicada ?? 0),
+      reteIvaPracticada: Number(r.abono.reteiva_practicada ?? 0),
+      reteIcaPracticada: Number(r.abono.reteica_practicada ?? 0),
+      certificadoRetencionRef: r.abono.certificado_retencion_ref ?? null,
+      interesMoraCobrado: Number(r.abono.interes_mora_cobrado ?? 0),
+      capitalAmortizado: Number(r.abono.capital_amortizado ?? r.abono.monto),
       fecha: r.abono.fecha.toISOString(),
       registradoPor: r.abono.registrado_por,
       registradoPorNombre: r.empleadoNombre ?? r.usuarioEmail ?? null,
@@ -374,6 +382,8 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
     clienteId: string;
     sucursalId: number;
     monto: number;
+    capitalInicial?: number;
+    impuestosFactura?: number;
     fechaEmision: Date;
     plazoDias: number;
   }): Promise<CreditoB2B> {
@@ -382,6 +392,14 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       params.fechaEmision.getTime() + params.plazoDias * 86_400_000,
     );
     const montoFijo = Math.round(params.monto * 100) / 100;
+    const capitalFijo =
+      params.capitalInicial !== undefined
+        ? Math.min(montoFijo, Math.max(0, Math.round(params.capitalInicial * 100) / 100))
+        : montoFijo;
+    const impuestosFijo =
+      params.impuestosFactura !== undefined
+        ? Math.max(0, Math.round(params.impuestosFactura * 100) / 100)
+        : Math.max(0, Math.round((montoFijo - capitalFijo) * 100) / 100);
 
     await this.db.insert(creditos_b2b).values({
       id_credito: id,
@@ -389,7 +407,16 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       cliente_id: params.clienteId,
       sucursal_id: params.sucursalId,
       monto: montoFijo.toFixed(2),
+      capital_inicial: capitalFijo.toFixed(2),
+      impuestos_factura: impuestosFijo.toFixed(2),
       saldo: montoFijo.toFixed(2),
+      saldo_capital: capitalFijo.toFixed(2),
+      retenciones_aplicadas: '0.00',
+      intereses_mora_pagados: '0.00',
+      tasa_ibc_ea_referencia: '19.50',
+      aviso_ley2157_fecha: null,
+      aviso_ley2157_estado: 'sin_aviso',
+      dias_simulados_offset: 0,
       fecha_emision: params.fechaEmision,
       fecha_vencimiento: fechaVencimiento,
       estado: 'vigente',
@@ -458,8 +485,28 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
         .where(eq(creditos_b2b.cliente_id, params.clienteId));
 
       const saldoActual = Number(creditoRow.saldo);
+      const saldoCapitalActual = Number(creditoRow.saldo_capital ?? saldoActual);
       const montoAplicado = Math.min(saldoActual, Math.round(params.monto * 100) / 100);
       const nuevoSaldo = Math.max(0, Math.round((saldoActual - montoAplicado) * 100) / 100);
+      const capitalAmortizado =
+        params.capitalAmortizado !== undefined
+          ? Math.min(saldoCapitalActual, Math.max(0, Math.round(params.capitalAmortizado * 100) / 100))
+          : Math.min(saldoCapitalActual, montoAplicado);
+      const nuevoSaldoCapital =
+        nuevoSaldo <= 0.001
+          ? 0
+          : Math.max(0, Math.round((saldoCapitalActual - capitalAmortizado) * 100) / 100);
+
+      const montoEfectivo =
+        params.montoEfectivo !== undefined
+          ? Math.max(0, Math.round(params.montoEfectivo * 100) / 100)
+          : montoAplicado;
+      const reteFuente = Math.max(0, Math.round((params.reteFuentePracticada ?? 0) * 100) / 100);
+      const reteIva = Math.max(0, Math.round((params.reteIvaPracticada ?? 0) * 100) / 100);
+      const reteIca = Math.max(0, Math.round((params.reteIcaPracticada ?? 0) * 100) / 100);
+      const totalRetencionesAbono = Math.round((reteFuente + reteIva + reteIca) * 100) / 100;
+      const interesMoraCobrado = Math.max(0, Math.round((params.interesMoraCobrado ?? 0) * 100) / 100);
+
       const nuevoEstado: EstadoCreditoPersistido = nuevoSaldo <= 0.001 ? 'pagado' : 'vigente';
       const ahora = new Date();
       const abonoId = crypto.randomUUID();
@@ -468,16 +515,34 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
         id_abono: abonoId,
         credito_id: params.creditoId,
         monto: montoAplicado.toFixed(2),
+        monto_efectivo: montoEfectivo.toFixed(2),
+        retefuente_practicada: reteFuente.toFixed(2),
+        reteiva_practicada: reteIva.toFixed(2),
+        reteica_practicada: reteIca.toFixed(2),
+        certificado_retencion_ref: params.certificadoRetencionRef ?? null,
+        interes_mora_cobrado: interesMoraCobrado.toFixed(2),
+        capital_amortizado: capitalAmortizado.toFixed(2),
         fecha: ahora,
         registrado_por: params.registradoPor,
         aviso_id: params.avisoId ?? null,
       });
 
+      const retencionesAcumuladas = Math.round(
+        (Number(creditoRow.retenciones_aplicadas ?? 0) + totalRetencionesAbono) * 100,
+      ) / 100;
+      const interesesMoraAcumulados = Math.round(
+        (Number(creditoRow.intereses_mora_pagados ?? 0) + interesMoraCobrado) * 100,
+      ) / 100;
+
       await tx
         .update(creditos_b2b)
         .set({
           saldo: nuevoSaldo.toFixed(2),
+          saldo_capital: nuevoSaldoCapital.toFixed(2),
+          retenciones_aplicadas: retencionesAcumuladas.toFixed(2),
+          intereses_mora_pagados: interesesMoraAcumulados.toFixed(2),
           estado: nuevoEstado,
+          ...(nuevoEstado === 'pagado' ? { dias_simulados_offset: 0 } : {}),
           updated_at: ahora,
         })
         .where(eq(creditos_b2b.id_credito, params.creditoId));
@@ -548,6 +613,13 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
           id: abonoId,
           creditoId: params.creditoId,
           monto: montoAplicado,
+          montoEfectivo,
+          reteFuentePracticada: reteFuente,
+          reteIvaPracticada: reteIva,
+          reteIcaPracticada: reteIca,
+          certificadoRetencionRef: params.certificadoRetencionRef ?? null,
+          interesMoraCobrado,
+          capitalAmortizado,
           fecha: ahora.toISOString(),
           registradoPor: params.registradoPor,
           registradoPorNombre: registradorRow?.empleadoNombre ?? registradorRow?.usuarioEmail ?? null,
@@ -593,11 +665,65 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
     return actualizado;
   }
 
+  public async obtenerDiasMoraMaximaActivaCliente(clienteId: string): Promise<number> {
+    const creditos = await this.listarCreditosPorCliente(clienteId);
+    const hoy = new Date();
+    let maxDias = 0;
+    for (const c of creditos) {
+      const dias = c.diasMora(hoy);
+      if (dias > maxDias) maxDias = dias;
+    }
+    return maxDias;
+  }
+
+  public async registrarAvisoLey2157(creditoId: string, fechaAviso: Date): Promise<CreditoB2B> {
+    await this.db
+      .update(creditos_b2b)
+      .set({
+        aviso_ley2157_fecha: fechaAviso,
+        aviso_ley2157_estado: 'enviado',
+        updated_at: new Date(),
+      })
+      .where(eq(creditos_b2b.id_credito, creditoId));
+
+    const actualizado = await this.obtenerCreditoPorId(creditoId);
+    if (!actualizado) {
+      throw new Error(`No se encontró el crédito B2B tras aviso Ley 2157: ${creditoId}`);
+    }
+    return actualizado;
+  }
+
+  public async actualizarOffsetSimulacionTiempo(
+    creditoId: string,
+    nuevoOffsetDias: number,
+  ): Promise<CreditoB2B> {
+    await this.db
+      .update(creditos_b2b)
+      .set({
+        dias_simulados_offset: Math.max(0, Math.trunc(nuevoOffsetDias)),
+        updated_at: new Date(),
+      })
+      .where(eq(creditos_b2b.id_credito, creditoId));
+
+    const actualizado = await this.obtenerCreditoPorId(creditoId);
+    if (!actualizado) {
+      throw new Error(`No se encontró el crédito B2B tras simular paso del tiempo: ${creditoId}`);
+    }
+    return actualizado;
+  }
+
   private mapCredito(
     row: typeof creditos_b2b.$inferSelect,
     facturaConsecutivo: number,
     clienteNombre: string,
   ): CreditoB2B {
+    const monto = Number(row.monto);
+    const saldo = Number(row.saldo);
+    const capitalInicial = Number(row.capital_inicial ?? monto);
+    const impuestosFactura = Number(row.impuestos_factura ?? 0);
+    const saldoCapitalRaw = Number(row.saldo_capital ?? Math.min(saldo, capitalInicial));
+    const saldoCapital = saldo <= 0.001 ? 0 : Math.min(saldo, saldoCapitalRaw > 0 || capitalInicial === 0 ? saldoCapitalRaw : Math.min(saldo, capitalInicial));
+
     return new CreditoB2B(
       row.id_credito,
       row.factura_id,
@@ -605,12 +731,21 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       row.cliente_id,
       clienteNombre,
       row.sucursal_id,
-      Number(row.monto),
-      Number(row.saldo),
+      monto,
+      saldo,
       row.fecha_emision,
       row.fecha_vencimiento,
       row.estado as EstadoCreditoPersistido,
       row.created_at,
+      capitalInicial,
+      impuestosFactura,
+      saldoCapital,
+      Number(row.retenciones_aplicadas ?? 0),
+      Number(row.intereses_mora_pagados ?? 0),
+      Number(row.tasa_ibc_ea_referencia ?? 19.5),
+      row.aviso_ley2157_fecha ?? null,
+      (row.aviso_ley2157_estado as EstadoAvisoLey2157 | null) ?? 'sin_aviso',
+      Number(row.dias_simulados_offset ?? 0),
     );
   }
 
