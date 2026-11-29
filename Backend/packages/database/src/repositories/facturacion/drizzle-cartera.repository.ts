@@ -681,7 +681,7 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       .update(creditos_b2b)
       .set({
         aviso_ley2157_fecha: fechaAviso,
-        aviso_ley2157_estado: 'enviado',
+        aviso_ley2157_estado: 'aviso_enviado',
         updated_at: new Date(),
       })
       .where(eq(creditos_b2b.id_credito, creditoId));

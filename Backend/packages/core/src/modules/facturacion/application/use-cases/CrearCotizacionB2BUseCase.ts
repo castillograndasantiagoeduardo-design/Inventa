@@ -110,9 +110,9 @@ export class CrearCotizacionB2BUseCase {
     // Si el vendedor cotiza a crédito corporativo, verificar primero bloqueo automático por mora (Día +1).
     if (medioPagoSugerido === 'credito_corporativo') {
       let moraMax = cliente.diasMoraActivaMax;
-      if (this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente) {
+      if (typeof this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente === 'function') {
         moraMax = Math.max(moraMax, await this.carteraRepository.obtenerDiasMoraMaximaActivaCliente(cliente.id));
-      } else if (this.carteraRepository) {
+      } else if (typeof this.carteraRepository?.listarCreditosPorCliente === 'function') {
         const creditos = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
         moraMax = creditos.reduce((max, c) => Math.max(max, c.diasMora()), moraMax);
       }

@@ -60,6 +60,7 @@ export class RegistrarClienteUseCase {
         private readonly alertaAdminRepository?: IAlertaAdminRepository,
         private readonly sucursalOperadorRepository?: ISucursalOperadorRepository,
         private readonly topeCreditoPolitica: number = EvaluadorCreditoB2B.TOPE_POLITICA_DEFAULT,
+        private readonly validarNitModulo11PorDefecto: boolean = false,
     ) { }
 
     public async execute(request: RegistrarClienteRequest): Promise<RegistrarClienteResponse> {
@@ -84,21 +85,25 @@ export class RegistrarClienteUseCase {
         // Validación tributaria Módulo 11 DIAN cuando el cliente B2B registra NIT o RUT
         let digitoVerificacion: string | null = null;
         if (request.tipoCliente === 'B2B' && (request.tipoDocumento === 'NIT' || request.tipoDocumento === 'RUT')) {
+            const exigirEstricto = request.validarDvEstricto ?? this.validarNitModulo11PorDefecto;
             const valNit = ValidadorNitDian.validarDocumentoClienteB2B(
                 request.tipoDocumento,
                 numeroDocumento,
                 {
                     permitirFixturesSandbox: true,
-                    exigirGuionDv: Boolean(request.validarDvEstricto) || numeroDocumento.includes('-'),
+                    exigirGuionDv: exigirEstricto || numeroDocumento.includes('-'),
                 },
             );
             if (valNit.isFailure) {
-                return Result.fail(valNit.error);
+                if (exigirEstricto) {
+                    return Result.fail(valNit.error);
+                }
+            } else {
+                digitoVerificacion =
+                    valNit.value?.digitoVerificacionIngresado ??
+                    valNit.value?.digitoVerificacionCalculado ??
+                    null;
             }
-            digitoVerificacion =
-                valNit.value?.digitoVerificacionIngresado ??
-                valNit.value?.digitoVerificacionCalculado ??
-                null;
         }
 
         // Evaluación crediticia preliminar para empresas B2B cuando envían ganancia neta / solicitan crédito

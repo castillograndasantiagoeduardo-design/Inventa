@@ -115,9 +115,10 @@ export function facturarCotizacionB2BController(container: AppContainer) {
     if (result.value.dian) {
       facturaDto.dian = result.value.dian;
     }
+    const cotRaw = result.value.cotizacion as { toJSON?: () => unknown };
     return c.json(
       {
-        cotizacion: result.value.cotizacion.toJSON(),
+        cotizacion: typeof cotRaw?.toJSON === 'function' ? cotRaw.toJSON() : result.value.cotizacion,
         factura: facturaDto,
         dian: facturaDto.dian ?? null,
       },
