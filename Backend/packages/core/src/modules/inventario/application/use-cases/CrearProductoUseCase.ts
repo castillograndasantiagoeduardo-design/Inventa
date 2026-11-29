@@ -25,6 +25,7 @@ export interface CrearProductoRequest {
   precioCompra: number;
   precioVenta: number;
   precioCorporativo?: number | null;
+  tarifaIva?: number;
   stockInicial?: number;
   stockMinimo?: number;
   sucursalId?: number;
@@ -81,6 +82,7 @@ export class CrearProductoUseCase {
         precioCompra: request.precioCompra,
         precioVenta: request.precioVenta,
         precioCorporativo: request.precioCorporativo ?? null,
+        tarifaIva: request.tarifaIva ?? 19,
         stockInicial: request.stockInicial,
         stockMinimo: request.stockMinimo,
         sucursalId: request.sucursalId,

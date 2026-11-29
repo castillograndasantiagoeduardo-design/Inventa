@@ -34,6 +34,8 @@ export function cotizacionB2BItemFromRow(
     meta?.productoNombre ?? null,
     meta?.productoSku ?? null,
     meta?.stockBodegaActual !== undefined ? (meta.stockBodegaActual !== null ? Number(meta.stockBodegaActual) : null) : null,
+    Number(row.tarifa_iva ?? 0),
+    Number(row.valor_iva ?? 0),
   );
 }
 
@@ -42,6 +44,14 @@ export function cotizacionB2BFromRow(
   items: CotizacionB2BItem[],
   meta?: CotizacionB2BMetadatos,
 ): CotizacionB2B {
+  const total = Number(row.total);
+  const totalRetenciones = Number(row.total_retenciones ?? 0);
+  const netoGuardado = Number(row.neto_a_pagar ?? 0);
+  const netoAPagar =
+    netoGuardado > 0 || total === 0
+      ? netoGuardado
+      : Math.max(0, Math.round((total - totalRetenciones) * 100) / 100);
+
   return new CotizacionB2B(
     row.id_cotizacion,
     row.consecutivo,
@@ -50,7 +60,7 @@ export function cotizacionB2BFromRow(
     row.sucursal_id,
     Number(row.subtotal),
     Number(row.iva),
-    Number(row.total),
+    total,
     row.medio_pago_sugerido as MedioPago,
     row.referencia_pago ?? null,
     row.estado as EstadoCotizacionB2B,
@@ -69,5 +79,10 @@ export function cotizacionB2BFromRow(
     meta?.vendedorEmail ?? null,
     meta?.sucursalNombre ?? null,
     meta?.aprobadoPorEmail ?? null,
+    Number(row.retefuente ?? 0),
+    Number(row.reteiva ?? 0),
+    Number(row.reteica ?? 0),
+    totalRetenciones,
+    netoAPagar,
   );
 }

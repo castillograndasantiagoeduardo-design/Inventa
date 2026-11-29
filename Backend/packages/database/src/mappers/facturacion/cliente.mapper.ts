@@ -1,8 +1,17 @@
-import type { EstadoCreditoCliente, NivelRiesgoCredito } from '@inventa/contracts';
+import type {
+    EstadoCreditoCliente,
+    NivelRiesgoCredito,
+    RegimenTributarioRut,
+} from '@inventa/contracts';
 import { Cliente, TipoCliente, TipoDocumentoCliente } from '@inventa/core';
 import { ClienteRecord } from '../../schema/facturacion.schema.ts';
 
-export function clienteFromRow(row: ClienteRecord, saldoPendiente = 0, totalCompras = 0): Cliente {
+export function clienteFromRow(
+    row: ClienteRecord,
+    saldoPendiente = 0,
+    totalCompras = 0,
+    diasMoraActivaMax = 0,
+): Cliente {
     return new Cliente(
         row.id_cliente,
         row.tipo_documento as TipoDocumentoCliente,
@@ -29,5 +38,15 @@ export function clienteFromRow(row: ClienteRecord, saldoPendiente = 0, totalComp
         row.observacion_financiera ?? null,
         saldoPendiente,
         totalCompras,
+        row.digito_verificacion ?? null,
+        row.gran_contribuyente === 1,
+        row.responsable_iva === 1,
+        row.autorretenedor === 1,
+        (row.regimen_tributario as RegimenTributarioRut | null) ?? 'ordinario',
+        row.tarifa_ica_por_mil !== null && row.tarifa_ica_por_mil !== undefined
+            ? Number(row.tarifa_ica_por_mil)
+            : 9.66,
+        row.actividad_ciiu ?? null,
+        diasMoraActivaMax,
     );
 }
