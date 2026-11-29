@@ -14,6 +14,7 @@ import { IClienteRepository } from '../../domain/repositories/IClienteRepository
 import { ICotizacionB2BRepository } from '../../domain/repositories/ICotizacionB2BRepository.ts';
 import { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
+import type { IProductoRepository } from '../../../inventario/domain/repositories/IProductoRepository.ts';
 import { MotorTributarioColombia } from '../../domain/services/MotorTributarioColombia.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
@@ -59,6 +60,7 @@ export class CrearCotizacionB2BUseCase {
     private readonly auditor: IAuditor,
     private readonly alertaAdminRepository?: IAlertaAdminRepository,
     private readonly carteraRepository?: ICarteraRepository,
+    private readonly productoRepository?: IProductoRepository,
   ) {}
 
   public async execute(request: CrearCotizacionB2BRequest): Promise<CrearCotizacionB2BResponse> {
@@ -83,7 +85,23 @@ export class CrearCotizacionB2BUseCase {
       return Result.fail(new ClienteRequeridoParaVentaB2BError());
     }
 
-    const desglose = MotorTributarioColombia.calcularDesglose(request.items, cliente.perfilFiscal);
+    const tarifasCatalogo = new Map<string, number>();
+    if (this.productoRepository) {
+      const idsUnicos = Array.from(new Set(request.items.map((i) => i.productoId)));
+      for (const pid of idsUnicos) {
+        const prod = await this.productoRepository.findById(pid);
+        if (prod) {
+          tarifasCatalogo.set(pid, prod.tarifaIva);
+        }
+      }
+    }
+
+    const itemsConTarifa = request.items.map((i) => ({
+      ...i,
+      tarifaIva: i.tarifaIva !== undefined ? i.tarifaIva : (tarifasCatalogo.get(i.productoId) ?? 0),
+    }));
+
+    const desglose = MotorTributarioColombia.calcularDesglose(itemsConTarifa, cliente.perfilFiscal);
     const subtotal = desglose.subtotalBase;
     const iva = desglose.totalIva;
     const total = desglose.totalFacturaBruto;
@@ -117,7 +135,7 @@ export class CrearCotizacionB2BUseCase {
     const diasVigencia = Math.min(30, Math.max(1, request.diasVigencia ?? 7));
     const validaHasta = new Date(ahora.getTime() + diasVigencia * 24 * 60 * 60 * 1000);
 
-    const itemsEntidades = request.items.map((item) =>
+    const itemsEntidades = itemsConTarifa.map((item) =>
       CotizacionB2BItem.crear(
         crypto.randomUUID(),
         cotizacionId,
