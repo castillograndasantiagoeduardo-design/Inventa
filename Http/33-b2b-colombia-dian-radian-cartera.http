@@ -1,0 +1,190 @@
+# ==============================================================================
+# MÓDULO: B2B COLOMBIA — RUT MÓDULO 11, UNDERWRITING, DIAN CUFE SHA-384, RADIAN Y CARTERA
+# Archivo: Http/33-b2b-colombia-dian-radian-cartera.http
+#
+# Cobertura funcional completa:
+#   1. Validación real de NIT con algoritmo Módulo 11 DIAN (`POST /ventas/clientes/validar-nit`).
+#   2. Registro de cliente B2B con Perfil Fiscal RUT (Gran Contribuyente, IVA, ReteFuente, ReteICA).
+#   3. Underwriting B2B (Habeas Data + Central de Riesgo Sandbox + Scoring 40/25/25/10 + Pagaré OTP).
+#   4. Emisión de Factura Electrónica DIAN con CUFE real en SHA-384 (96 hex) y validación FAU04.
+#   5. Máquina de estados RADIAN (`030 -> 032 -> 033 / 034`) y constitución de Título Valor.
+#   6. Simulador de paso del tiempo (`+35 días`), interés sobre capital sin anatocismo (1.5x IBC),
+#      bloqueo automático de cupo a $0 desde día +1, Aviso Previo Ley 2157 (20d) y cruce con retenciones.
+# ==============================================================================
+
+@baseUrl = http://localhost:8017
+@passwordDemo = Inventa.Demo.2026!
+@clienteId = REEMPLAZAR_ID_CLIENTE_B2B
+@solicitudId = REEMPLAZAR_ID_SOLICITUD_UNDERWRITING
+@cotizacionId = REEMPLAZAR_ID_COTIZACION_B2B
+@facturaId = REEMPLAZAR_ID_FACTURA_B2B
+@creditoId = REEMPLAZAR_ID_CREDITO_B2B
+@productoId = REEMPLAZAR_ID_PRODUCTO
+
+### 1. Login Vendedor B2B
+# @name loginVendedor
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "vendedor.b2b@inventa.local",
+  "password": "{{passwordDemo}}"
+}
+
+###
+@tokenVendedor = {{loginVendedor.response.body.accessToken}}
+
+### 2. Login Admin de Sucursal
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin.norte@inventa.local",
+  "password": "{{passwordDemo}}"
+}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.accessToken}}
+
+### 3. Validar NIT colombiano con Módulo 11 DIAN (800197268-4 válido vs 800197268-9 inválido)
+POST {{baseUrl}}/ventas/clientes/validar-nit
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "nit": "800197268-4"
+}
+
+### 4. Ejecutar Underwriting sobre NIT Semilla Triple A (900111111-1 -> Score 890 -> 100% cupo, 60 días)
+POST {{baseUrl}}/ventas/clientes/{{clienteId}}/underwriting
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "gananciaNetaMensual": 45000000,
+  "antiguedadEmpresaMeses": 48,
+  "plazoSolicitadoDias": 60,
+  "cupoSolicitado": 30000000,
+  "habeasDataAceptado": true,
+  "habeasDataVersion": "v1.0-Ley1266-1581",
+  "documentoRutReferencia": "RUT-DIAN-2026-VIGENTE.pdf",
+  "documentoCamaraComercioReferencia": "CCB-CERTIFICADO-2026.pdf",
+  "estadosFinancierosReferencia": "EEFF-NIIF-2025.pdf"
+}
+
+### 5. Firmar Pagaré Electrónico en Blanco con código OTP Sandbox (123456) y sello SHA-256
+POST {{baseUrl}}/ventas/solicitudes-credito/{{solicitudId}}/firmar-pagare
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "firmanteNombre": "Carlos Andrés Mendoza Rojas",
+  "firmanteDocumento": "79845120",
+  "codigoOtpFirma": "123456",
+  "aceptaTerminosPagare": true
+}
+
+### 6. Crear Cotización B2B a Crédito con liquidación automática de IVA y Retenciones RUT
+POST {{baseUrl}}/ventas/cotizaciones-b2b
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "clienteId": "{{clienteId}}",
+  "medioPagoSugerido": "credito_corporativo",
+  "diasVigencia": 7,
+  "observaciones": "Pedido corporativo B2B sujeto a aval",
+  "items": [
+    {
+      "productoId": "{{productoId}}",
+      "cantidad": 20,
+      "precioUnitario": 100000,
+      "descuento": 0,
+      "tarifaIva": 19
+    }
+  ]
+}
+
+### 7. Admin de Sucursal otorga Aval a la Cotización B2B
+PUT {{baseUrl}}/ventas/cotizaciones-b2b/{{cotizacionId}}/avalar
+Authorization: Bearer {{tokenAdmin}}
+
+### 8. Vendedor B2B factura la Cotización avalada -> Emite automáticamente FE DIAN (CUFE SHA-384)
+POST {{baseUrl}}/ventas/cotizaciones-b2b/{{cotizacionId}}/facturar
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{}
+
+### 9. Consultar Representación Gráfica DIAN (CUFE 96 hex, QR y eventos RADIAN)
+GET {{baseUrl}}/ventas/facturas/{{facturaId}}/dian
+Authorization: Bearer {{tokenVendedor}}
+
+### 10. Probar Rechazo Matemático Simulado DIAN (Regla FAU04 -> 422 Unprocessable Entity)
+POST {{baseUrl}}/ventas/facturas/{{facturaId}}/dian/emitir
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "forzarSimulacionErrorCuadre": true
+}
+
+### 11. Registrar Evento RADIAN 030 (Acuse de recibo de la FE)
+POST {{baseUrl}}/ventas/facturas/{{facturaId}}/radian/eventos
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "codigoEvento": "030",
+  "observacion": "Acuse de recibo XML UBL 2.1"
+}
+
+### 12. Registrar Evento RADIAN 032 (Recibo del bien o prestación del servicio)
+POST {{baseUrl}}/ventas/facturas/{{facturaId}}/radian/eventos
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "codigoEvento": "032",
+  "observacion": "Mercancía recibida a conformidad en bodega del cliente"
+}
+
+### 13. Simular +5 días hábiles en RADIAN -> Dispara Aceptación Tácita 034 y marca Título Valor
+POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/simular-tiempo
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "modo": "avanzar_radian_5d"
+}
+
+### 14. Simular paso del tiempo (+35 días) -> Mora sobre capital (1.5x IBC), Cupo $0 y alerta Ley 2157
+POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/simular-tiempo
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "modo": "avanzar_mora_35d"
+}
+
+### 15. Emitir Comunicación Previa al Reporte Negativo — Ley 2157 de 2021 (20 días calendario)
+POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/aviso-ley2157
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{}
+
+### 16. Admin registra Abono / Cruce descontando Retenciones practicadas por el cliente
+POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/abonos
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "monto": 1500000,
+  "reteFuentePracticada": 50000,
+  "reteIvaPracticada": 57000,
+  "reteIcaPracticada": 22080,
+  "certificadoRetencionRef": "CERT-RUT-2026-0041",
+  "pagarInteresesMora": true
+}

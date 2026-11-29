@@ -125,9 +125,10 @@ deno task seed:clean
 
 ---
 
-## 5. Cartera Corporativa B2B ("Mis empresas")
+## 5. Cartera Corporativa B2B, Facturación Electrónica DIAN/RADIAN y Riesgo Colombia
 
-- **Migraciones aditivas (`Docs/database/cambios/`):** `010-creditos-b2b.sql`, `011-abonos-credito-b2b.sql`, `012-avisos-pago-credito-b2b.sql` (registradas en `aprovisionador.ts`).
-- **Permisos nuevos:** `facturacion:avisar-pago-credito` (`vendedor-b2b`, `super-admin`) y `facturacion:registrar-abono-credito` (`admin-sucursal`, `super-admin`).
-- **Endpoints (`/ventas`):** `GET /empresas-b2b`, `GET /empresas-b2b/:id`, `GET /cartera-b2b`, `GET /mora-b2b`, `POST /clientes/:id/solicitar-credito`, `POST /creditos-b2b/:id/avisar-pago`, `GET /avisos-pago`, `PUT /avisos-pago/:id/resolver`, `POST /creditos-b2b/:id/abonos`.
-- **Pantallas Frontend:** `/vendedor-b2b/empresas`, `/vendedor-b2b/empresas/[id]`, y bandeja/abono directo en `/admin-sucursal/clientes`.
+- **Migraciones aditivas (`Docs/database/cambios/`):** `010-creditos-b2b.sql` a `012-avisos-pago-credito-b2b.sql`, más `013-perfil-tributario-y-tarifas-iva.sql`, `014-underwriting-habeas-data-y-pagares.sql`, `015-facturacion-electronica-dian-radian.sql` y `016-cartera-mora-usura-ley2157.sql` (todas registradas en `aprovisionador.ts`).
+- **Permisos:** `facturacion:avisar-pago-credito` (`vendedor-b2b`, `super-admin`) y `facturacion:registrar-abono-credito` (`admin-sucursal`, `super-admin`).
+- **Adaptadores Sandbox (`packages/platform`):** `MockCentralRiesgoAdapter` (NITs semilla `900111111-1`, `900222222-2`, `900333333-3`), `MockPagareElectronicoAdapter` (OTP `123456` + firma SHA-256) y `MockDianService` (CUFE/CUDE real en SHA-384 + QR + reglas DIAN `00`/`FAU04`/`FAJ43`).
+- **Endpoints (`/ventas`):** `POST /clientes/validar-nit`, `POST /clientes/:id/underwriting`, `POST /solicitudes-credito/:id/firmar-pagare`, `GET /facturas/:id/dian`, `POST /facturas/:id/dian/emitir`, `POST /facturas/:id/radian/eventos`, `GET /empresas-b2b`, `GET /empresas-b2b/:id`, `GET /cartera-b2b`, `GET /mora-b2b`, `POST /clientes/:id/solicitar-credito`, `POST /creditos-b2b/:id/avisar-pago`, `POST /creditos-b2b/:id/aviso-ley2157`, `POST /creditos-b2b/:id/simular-tiempo`, `GET /avisos-pago`, `PUT /avisos-pago/:id/resolver`, `POST /creditos-b2b/:id/abonos`.
+- **Pantallas Frontend:** `/vendedor-b2b`, `/vendedor-b2b/cotizaciones`, `/vendedor-b2b/historial`, `/vendedor-b2b/empresas`, `/vendedor-b2b/empresas/[id]`, y bandeja/abono con cruce de retenciones en `/admin-sucursal/clientes`.
