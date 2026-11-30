@@ -66,8 +66,10 @@ export interface TurnoAbiertoDto {
   cajeroNombre: string | null;
   cajeroEmail: string;
   sucursalId: number;
+  sucursalNombre?: string | null;
   fondoInicial: number;
   fechaApertura: string;
+  duracionMinutos?: number;
   cantidadVentas: number;
   totalVentas: number;
   efectivoEsperado?: number;
@@ -105,6 +107,7 @@ export interface TurnoHistorialItemDto {
   diferencia: number | null;
   fechaApertura: string;
   fechaCierre: string;
+  duracionMinutos?: number;
   tipoCierre: 'normal' | 'administrativo';
   cerradoPor: string | null;
   cerradoPorNombre?: string | null;

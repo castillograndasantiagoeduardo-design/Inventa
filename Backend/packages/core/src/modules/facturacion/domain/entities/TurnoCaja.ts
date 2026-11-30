@@ -22,4 +22,26 @@ export class TurnoCaja {
     public get estaCerrado(): boolean {
         return this.fechaCierre !== null;
     }
+
+    /**
+     * Calcula la duración de un turno en minutos enteros no negativos
+     * desde `fechaApertura` hasta `fechaCierre` (o hasta `ahora` si el turno sigue abierto).
+     */
+    public static calcularDuracionMinutos(
+        fechaApertura: Date | string,
+        fechaCierre?: Date | string | null,
+        ahora: Date = new Date(),
+    ): number {
+        const inicio = fechaApertura instanceof Date ? fechaApertura : new Date(fechaApertura);
+        const fin =
+            fechaCierre !== undefined && fechaCierre !== null && fechaCierre !== ''
+                ? (fechaCierre instanceof Date ? fechaCierre : new Date(fechaCierre))
+                : ahora;
+
+        if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) {
+            return 0;
+        }
+
+        return Math.max(0, Math.round((fin.getTime() - inicio.getTime()) / (60 * 1000)));
+    }
 }

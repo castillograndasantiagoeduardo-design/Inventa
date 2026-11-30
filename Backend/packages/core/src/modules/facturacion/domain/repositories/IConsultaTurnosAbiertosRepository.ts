@@ -5,8 +5,10 @@ export interface TurnoAbiertoResumen {
   cajeroNombre: string | null;
   cajeroEmail: string;
   sucursalId: number;
+  sucursalNombre?: string | null;
   fondoInicial: number;
   fechaApertura: Date;
+  duracionMinutos?: number;
   /** Facturas emitidas (no anuladas) dentro del turno. */
   cantidadVentas: number;
   totalVentas: number;

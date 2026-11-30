@@ -26,7 +26,20 @@ function armar(global: boolean, sucursales: number[]) {
   const consulta: IConsultaTurnosAbiertosRepository = {
     listarAbiertos: (ids) => {
       llamadas.push(ids);
-      return Promise.resolve([]);
+      return Promise.resolve([
+        {
+          id: 't-abierto-1',
+          usuarioId: 'u-1',
+          cajeroNombre: 'Ana Cajera',
+          cajeroEmail: 'cajera@inventa.local',
+          sucursalId: 2,
+          sucursalNombre: 'Sucursal Norte',
+          fondoInicial: 50000,
+          fechaApertura: new Date(Date.now() - 90 * 60 * 1000),
+          cantidadVentas: 4,
+          totalVentas: 80000,
+        },
+      ]);
     },
   };
   const useCase = new ListarTurnosAbiertosUseCase(
@@ -42,6 +55,7 @@ Deno.test('ListarTurnosAbiertos: admin de sucursal solo consulta sus sedes', asy
   const propias = await useCase.execute({ usuarioId: 'u-1' });
   assertEquals(propias.isSuccess, true);
   assertEquals(llamadas[0], [2]);
+  assertEquals(propias.value[0].duracionMinutos, 90);
 
   const ajena = await useCase.execute({ usuarioId: 'u-1', sucursalId: 1 });
   assertEquals(ajena.isFailure, true);
