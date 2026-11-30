@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { DomainError, Result } from '@inventa/shared-kernel';
 import { PERMISSIONS, TOOL_NAMES, consultaStockMcpSchema, type ConsultaStockMcpDTO } from '@inventa/contracts';
-import { CategoriaNoEncontradaError, ProductoNoEncontradoError } from '@inventa/core';
+import {
+  CategoriaNoEncontradaError,
+  ProductoNoEncontradoError,
+  SucursalFueraDeAlcanceError,
+  SucursalNoEncontradaError,
+  SucursalRequeridaError,
+} from '@inventa/core';
 import type { AppContainer } from '@inventa/composition';
 import type { DefinicionToolMcp } from '../../catalog/tool-definition.ts';
 import type { McpSessionContext } from '../../session/index.ts';
@@ -91,29 +97,46 @@ export const consultaStockTool: DefinicionToolMcp<ConsultaStockMcpDTO, DetalleSt
       }
     }
 
-    // 2. Determinar la(s) sucursal(es) a consultar respetando RNF-ADM-04
-    // - Para usuarios locales (!esGlobal), el gateway ya asegura args.sucursalId = sessionContext.sucursalId
-    // - Para SuperAdmin (esGlobal), si provee sucursalId se consulta esa; si no provee, se consultan todas las sedes activas
+    // 2. Determinar la(s) sucursal(es) a consultar respetando RNF-ADM-04 (sin fallbacks silenciosos a sede 1)
     let sucursalesObjetivo: number[] = [];
 
     if (!sessionContext.esGlobal) {
-      const sucursalLocal = sessionContext.sucursalId ?? args.sucursalId ?? 1;
-      sucursalesObjetivo = [sucursalLocal];
+      if (args.sucursalId !== undefined) {
+        const permitidas =
+          sessionContext.sucursalesPermitidas ??
+          (sessionContext.sucursalId !== null ? [sessionContext.sucursalId] : []);
+        if (!permitidas.includes(args.sucursalId)) {
+          return Result.fail(new SucursalFueraDeAlcanceError());
+        }
+        sucursalesObjetivo = [args.sucursalId];
+      } else {
+        const permitidas =
+          sessionContext.sucursalesPermitidas ??
+          (sessionContext.sucursalId !== null ? [sessionContext.sucursalId] : []);
+        if (permitidas.length === 0) {
+          return Result.fail(new SucursalFueraDeAlcanceError());
+        }
+        if (permitidas.length > 1) {
+          return Result.fail(new SucursalRequeridaError());
+        }
+        sucursalesObjetivo = [permitidas[0]];
+      }
     } else {
       // SuperAdmin
       if (args.sucursalId !== undefined) {
         sucursalesObjetivo = [args.sucursalId];
-      } else if (container.administracion.listarSucursales) {
+      } else if (container.administracion?.listarSucursales) {
         const sucursalesResult = await container.administracion.listarSucursales.execute();
-        if (sucursalesResult.isSuccess && sucursalesResult.value.length > 0) {
-          sucursalesObjetivo = sucursalesResult.value
-            .filter((s) => s.isActive)
-            .map((s) => s.id);
-        } else {
-          sucursalesObjetivo = [1];
+        if (sucursalesResult.isFailure) {
+          return Result.fail(sucursalesResult.error);
         }
+        const activas = sucursalesResult.value.filter((s) => s.isActive).map((s) => s.id);
+        if (activas.length === 0) {
+          return Result.fail(new SucursalNoEncontradaError());
+        }
+        sucursalesObjetivo = activas;
       } else {
-        sucursalesObjetivo = [1];
+        return Result.fail(new SucursalNoEncontradaError());
       }
     }
 

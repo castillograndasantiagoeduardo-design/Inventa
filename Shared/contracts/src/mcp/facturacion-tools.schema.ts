@@ -24,11 +24,16 @@ export const ventasPeriodoMcpSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de fin debe tener formato YYYY-MM-DD.')
     .optional(),
+  sucursal: z
+    .union([z.string().trim().min(1), z.number().int().positive()])
+    .optional()
+    .describe('Nombre o ID de la sucursal para acotar la consulta (ej. "sucursal norte" o 1)'),
   sucursalId: z
     .number({ invalid_type_error: 'El ID de sucursal debe ser numérico.' })
     .int('El ID de sucursal debe ser entero.')
     .positive('El ID de sucursal debe ser positivo.')
-    .optional(),
+    .optional()
+    .describe('ID de sucursal para acotar la consulta (opcional para SuperAdmin, forzado para sede local)'),
 });
 
 export type VentasPeriodoMcpDTO = z.infer<typeof ventasPeriodoMcpSchema>;

@@ -17,13 +17,18 @@ export const consultaActivoMcpSchema = z
       .trim()
       .min(1, 'El número de serie no puede estar vacío.')
       .optional(),
+    sucursal: z
+      .union([z.string().trim().min(1), z.number().int().positive()])
+      .optional()
+      .describe('Nombre o ID de sucursal donde se ubica el activo'),
     sucursalId: z
       .number({ invalid_type_error: 'El ID de sucursal debe ser un número entero.' })
       .int('El ID de sucursal debe ser un número entero.')
       .positive('El ID de sucursal debe ser positivo.')
-      .optional(),
+      .optional()
+      .describe('ID de sucursal donde se ubica el activo'),
   })
-  .refine((data) => Boolean(data.codigoInterno || data.serie || data.sucursalId), {
+  .refine((data) => Boolean(data.codigoInterno || data.serie || data.sucursalId || data.sucursal), {
     message: 'Debe especificar el código interno, la serie o la sucursal del activo a consultar.',
   });
 

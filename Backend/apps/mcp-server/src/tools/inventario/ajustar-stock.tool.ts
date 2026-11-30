@@ -75,10 +75,12 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
       return Result.fail(new ProductoNoEncontradoError());
     }
 
+    const sucursalObjetivo = args.sucursalId ?? sessionContext.sucursalId ?? 1;
+
     // 2. Consultar el stock actual en la sucursal para determinar el stock físico resultante
     const stockActualResult = await container.inventario.consultarStockSucursal.execute({
       productoId,
-      sucursalId: args.sucursalId,
+      sucursalId: sucursalObjetivo,
       actor: sessionContext.actor,
     });
 
@@ -101,7 +103,7 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
     // 3. Ejecutar el caso de uso central AjustarInventarioUseCase
     const ajusteResult = await container.inventario.ajustarInventario.execute({
       productoId,
-      sucursalId: args.sucursalId,
+      sucursalId: sucursalObjetivo,
       stockFisico,
       motivo: args.motivo,
       actor: sessionContext.actor,

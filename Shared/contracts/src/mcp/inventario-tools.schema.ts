@@ -29,32 +29,24 @@ export const consultaStockMcpSchema = z
       .int('El ID de categoría debe ser un número entero.')
       .positive('El ID de categoría debe ser positivo.')
       .optional(),
+    sucursal: z
+      .union([z.string().trim().min(1), z.number().int().positive()])
+      .optional()
+      .describe('Nombre o ID de la sucursal a consultar (ej. "sucursal norte" o 1)'),
     sucursalId: z.coerce
       .number({ invalid_type_error: 'El ID de sucursal debe ser numérico.' })
       .int('El ID de sucursal debe ser un número entero.')
       .positive('El ID de sucursal debe ser positivo.')
-      .optional(),
+      .optional()
+      .describe('ID de la sucursal a consultar (opcional para SuperAdmin, inyectado automáticamente para sede local)'),
     limite: z.coerce
       .number({ invalid_type_error: 'El límite debe ser numérico.' })
       .int('El límite debe ser un número entero.')
       .positive('El límite debe ser positivo.')
       .max(100, 'El límite máximo es de 100 productos por consulta.')
-      .optional(),
-  })
-  .refine(
-    (data) =>
-      Boolean(
-        data.sku ||
-          data.nombre ||
-          data.categoria ||
-          data.categoriaId !== undefined ||
-          data.sucursalId !== undefined,
-      ),
-    {
-      message:
-        'Debe proporcionar al menos el SKU, nombre, categoría o sucursal para consultar existencias.',
-    },
-  );
+      .optional()
+      .describe('Límite de productos a retornar (por defecto 25, máx 100)'),
+  });
 
 export type ConsultaStockMcpDTO = z.infer<typeof consultaStockMcpSchema>;
 
@@ -63,17 +55,23 @@ export type ConsultaStockMcpDTO = z.infer<typeof consultaStockMcpSchema>;
  * Lista productos que se encuentran en o por debajo del umbral de stock mínimo.
  */
 export const stockBajoMcpSchema = z.object({
+  sucursal: z
+    .union([z.string().trim().min(1), z.number().int().positive()])
+    .optional()
+    .describe('Nombre o ID de la sucursal para filtrar alertas (ej. "sucursal norte" o 1)'),
   sucursalId: z
     .number({ invalid_type_error: 'El ID de sucursal debe ser numérico.' })
     .int('El ID de sucursal debe ser un número entero.')
     .positive('El ID de sucursal debe ser positivo.')
-    .optional(),
+    .optional()
+    .describe('ID de la sucursal para filtrar alertas (opcional para SuperAdmin, forzada para sede local)'),
   limite: z
     .number({ invalid_type_error: 'El límite debe ser un número entero.' })
     .int('El límite debe ser un número entero.')
     .positive('El límite debe ser mayor a cero.')
     .max(100, 'El límite máximo de productos a consultar es 100.')
-    .default(20),
+    .default(20)
+    .describe('Número máximo de alertas a retornar (por defecto 20, máximo 100)'),
 });
 
 export type StockBajoMcpDTO = z.infer<typeof stockBajoMcpSchema>;
@@ -125,28 +123,38 @@ export const ajustarStockMcpSchema = z.object({
   productoId: z
     .string({ invalid_type_error: 'El ID de producto debe ser un UUID.' })
     .uuid('El ID de producto debe tener formato UUID.')
-    .optional(),
+    .optional()
+    .describe('UUID del producto a ajustar'),
   sku: z
     .string({ invalid_type_error: 'El SKU debe ser una cadena.' })
     .trim()
     .min(1, 'El SKU no puede estar vacío.')
-    .optional(),
+    .optional()
+    .describe('SKU del producto a ajustar si no se tiene el UUID'),
+  sucursal: z
+    .union([z.string().trim().min(1), z.number().int().positive()])
+    .optional()
+    .describe('Nombre o ID de la sucursal donde se concilia el stock'),
   sucursalId: z.coerce
     .number({ required_error: 'El ID de sucursal es obligatorio.' })
     .int('El ID de sucursal debe ser entero.')
-    .positive('El ID de sucursal debe ser positivo.'),
+    .positive('El ID de sucursal debe ser positivo.')
+    .optional()
+    .describe('ID de la sucursal donde se concilia el stock'),
   cantidad: z.coerce
     .number({ required_error: 'La cantidad a ajustar es obligatoria.' })
     .int('La cantidad debe ser un número entero.')
-    .positive('La cantidad debe ser un entero positivo.'),
+    .positive('La cantidad debe ser un entero positivo.')
+    .describe('Cantidad entera de unidades a incrementar o reducir'),
   tipo: z.enum(['ajuste_entrada', 'ajuste_salida'], {
     errorMap: () => ({ message: "El tipo de ajuste debe ser 'ajuste_entrada' o 'ajuste_salida'." }),
-  }),
+  }).describe("Tipo de ajuste: 'ajuste_entrada' o 'ajuste_salida'"),
   motivo: z
     .string({ required_error: 'El motivo del ajuste es obligatorio por auditoría.' })
     .trim()
     .min(5, 'El motivo debe tener al menos 5 caracteres justificativos.')
-    .max(255, 'El motivo no puede exceder 255 caracteres.'),
+    .max(255, 'El motivo no puede exceder 255 caracteres.')
+    .describe('Motivo y justificación obligatoria del ajuste (mínimo 5 caracteres)'),
 }).refine((data) => Boolean(data.productoId || data.sku), {
   message: 'Debe especificar el productoId o el sku del artículo a ajustar.',
 });
