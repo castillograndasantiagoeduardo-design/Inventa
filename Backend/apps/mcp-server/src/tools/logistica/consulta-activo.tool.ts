@@ -37,11 +37,6 @@ export const consultaActivoTool: DefinicionToolMcp<ConsultaActivoMcpDTO, Detalle
     'Consulta la ficha técnica, custodio actual, estado operativo y ubicación de un activo fijo interno del negocio (RF-LOG-C4).',
   permisoRequerido: PERMISSIONS.LOGISTICA_LEER,
   schema: consultaActivoMcpSchema,
-  shape: {
-    codigoInterno: z.string().optional().describe('Código interno del activo (ej. ACT-001)'),
-    serie: z.string().optional().describe('Número de serie del activo'),
-    sucursalId: z.number().optional().describe('ID de sucursal donde se ubica el activo'),
-  },
 
   handler: async (
     args: ConsultaActivoMcpDTO,

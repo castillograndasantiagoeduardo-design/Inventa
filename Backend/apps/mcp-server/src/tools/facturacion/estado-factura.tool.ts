@@ -38,10 +38,6 @@ export const estadoFacturaTool: DefinicionToolMcp<EstadoFacturaMcpDTO, DetalleFa
     'Consulta los detalles de una factura (número, cliente, total, estado emitida/anulada y desglose de productos) por ID o consecutivo.',
   permisoRequerido: PERMISSIONS.FACTURACION_CONSULTAR,
   schema: estadoFacturaMcpSchema,
-  shape: {
-    numeroFactura: z.string().optional().describe('Número consecutivo o UUID de la factura a consultar'),
-    facturaId: z.number().optional().describe('ID numérico/consecutivo de la factura'),
-  },
 
   handler: async (
     args: EstadoFacturaMcpDTO,

@@ -32,14 +32,7 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
     'Registra un ajuste justificado de inventario físico (entrada o salida de existencias) para conciliar inventario real (Exclusivo SuperAdmin / inventario:ajustar-stock).',
   permisoRequerido: PERMISSIONS.INVENTARIO_AJUSTAR_STOCK,
   schema: ajustarStockMcpSchema,
-  shape: {
-    productoId: z.string().optional().describe('UUID del producto a ajustar'),
-    sku: z.string().optional().describe('SKU del producto a ajustar si no se tiene el UUID'),
-    sucursalId: z.number().int().positive().describe('ID de la sucursal donde se concilia el stock'),
-    cantidad: z.number().int().positive().describe('Cantidad entera de unidades a incrementar o reducir'),
-    tipo: z.enum(['ajuste_entrada', 'ajuste_salida']).describe("Tipo de ajuste: 'ajuste_entrada' o 'ajuste_salida'"),
-    motivo: z.string().min(5).max(255).describe('Motivo y justificación obligatoria del ajuste (mínimo 5 caracteres)'),
-  },
+  requiereConfirmacion: true,
 
   handler: async (
     args: AjustarStockMcpDTO,

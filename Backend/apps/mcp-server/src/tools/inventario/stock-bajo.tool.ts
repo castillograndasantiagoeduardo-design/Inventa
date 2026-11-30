@@ -32,16 +32,6 @@ export const stockBajoTool: DefinicionToolMcp<StockBajoMcpDTO, ResumenAlertaStoc
     'Lista los artículos de inventario con existencias críticas (stock en o por debajo del mínimo permitido) para planear reabastecimiento.',
   permisoRequerido: PERMISSIONS.MCP_CONSULTAR,
   schema: stockBajoMcpSchema,
-  shape: {
-    sucursalId: z
-      .number()
-      .optional()
-      .describe('ID de la sucursal para filtrar alertas (opcional para SuperAdmin, forzada para sede local)'),
-    limite: z
-      .number()
-      .optional()
-      .describe('Número máximo de alertas a retornar (por defecto 20, máximo 100)'),
-  },
 
   /**
    * Ejecuta el caso de uso ConsultarAlertasStockUseCase respetando RNF-ADM-04 (aislamiento por sede).

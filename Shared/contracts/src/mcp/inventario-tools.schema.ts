@@ -13,22 +13,26 @@ export const consultaStockMcpSchema = z
       .string({ invalid_type_error: 'El SKU debe ser una cadena de texto.' })
       .trim()
       .min(1, 'El SKU no puede estar vacío.')
-      .optional(),
+      .optional()
+      .describe('SKU exacto o parcial del producto a consultar'),
     nombre: z
       .string({ invalid_type_error: 'El nombre debe ser una cadena de texto.' })
       .trim()
       .min(1, 'El nombre no puede estar vacío.')
-      .optional(),
+      .optional()
+      .describe('Nombre descriptivo o palabra clave del producto'),
     categoria: z
       .string({ invalid_type_error: 'La categoría debe ser una cadena de texto.' })
       .trim()
       .min(1, 'La categoría no puede estar vacía.')
-      .optional(),
+      .optional()
+      .describe('Nombre de la categoría de productos (ej: "computadores", "herramientas")'),
     categoriaId: z.coerce
       .number({ invalid_type_error: 'El ID de categoría debe ser numérico.' })
       .int('El ID de categoría debe ser un número entero.')
       .positive('El ID de categoría debe ser positivo.')
-      .optional(),
+      .optional()
+      .describe('ID numérico de la categoría'),
     sucursal: z
       .union([z.string().trim().min(1), z.number().int().positive()])
       .optional()
@@ -85,32 +89,39 @@ export const crearProductoMcpSchema = z.object({
     .string({ required_error: 'El SKU es obligatorio.' })
     .trim()
     .min(3, 'El SKU debe tener al menos 3 caracteres.')
-    .max(50, 'El SKU no puede exceder 50 caracteres.'),
+    .max(50, 'El SKU no puede exceder 50 caracteres.')
+    .describe('SKU único alfanumérico para el producto'),
   nombre: z
     .string({ required_error: 'El nombre del producto es obligatorio.' })
     .trim()
     .min(2, 'El nombre debe tener al menos 2 caracteres.')
-    .max(150, 'El nombre no puede exceder 150 caracteres.'),
+    .max(150, 'El nombre no puede exceder 150 caracteres.')
+    .describe('Nombre comercial completo del producto'),
   precioVenta: z.coerce
     .number({ required_error: 'El precio de venta es obligatorio.' })
-    .positive('El precio de venta debe ser mayor a cero.'),
+    .positive('El precio de venta debe ser mayor a cero.')
+    .describe('Precio de venta al público (mayor a cero)'),
   precioCompra: z.coerce
     .number({ required_error: 'El precio de compra es obligatorio.' })
     .nonnegative('El precio de compra no puede ser negativo.')
-    .default(0),
+    .default(0)
+    .describe('Precio de compra o costo base de adquisición'),
   categoriaId: z.coerce
     .number({ required_error: 'El ID de categoría es obligatorio.' })
     .int('El ID de categoría debe ser un número entero.')
-    .positive('El ID de categoría debe ser positivo.'),
+    .positive('El ID de categoría debe ser positivo.')
+    .describe('ID de la categoría a la que pertenece'),
   proveedorId: z.coerce
     .number({ required_error: 'El ID de proveedor es obligatorio.' })
     .int('El ID de proveedor debe ser un número entero.')
-    .positive('El ID de proveedor debe ser positivo.'),
+    .positive('El ID de proveedor debe ser positivo.')
+    .describe('ID del proveedor principal'),
   descripcion: z
     .string()
     .trim()
     .max(500, 'La descripción no puede exceder 500 caracteres.')
-    .optional(),
+    .optional()
+    .describe('Descripción o ficha técnica opcional'),
 });
 
 export type CrearProductoMcpDTO = z.infer<typeof crearProductoMcpSchema>;

@@ -44,17 +44,6 @@ export const consultaStockTool: DefinicionToolMcp<ConsultaStockMcpDTO, DetalleSt
     'Para administradores locales la sucursal se aplica automáticamente. SuperAdmin puede especificar sucursalId o consultar de forma global.',
   permisoRequerido: PERMISSIONS.MCP_CONSULTAR,
   schema: consultaStockMcpSchema,
-  shape: {
-    sku: z.string().optional().describe('SKU exacto o parcial del producto a consultar'),
-    nombre: z.string().optional().describe('Nombre descriptivo o palabra clave del producto'),
-    categoria: z.string().optional().describe('Nombre de la categoría de productos (ej: "computadores", "herramientas")'),
-    categoriaId: z.number().optional().describe('ID numérico de la categoría'),
-    sucursalId: z
-      .number()
-      .optional()
-      .describe('ID de la sucursal a consultar (opcional para SuperAdmin, inyectado automáticamente para sede local)'),
-    limite: z.number().optional().describe('Límite de productos a retornar (por defecto 25, máx 100)'),
-  },
 
   /**
    * Manejador de la Tool:

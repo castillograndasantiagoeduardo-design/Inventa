@@ -3,3 +3,4 @@
  */
 export * from './tool-definition.ts';
 export * from './catalog-registry.ts';
+export * from './zod-json-schema.ts';
