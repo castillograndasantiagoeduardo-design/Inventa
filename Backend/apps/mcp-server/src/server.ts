@@ -12,6 +12,7 @@ import {
   registrarCatalogoEnMcpServer,
   obtenerCatalogoCompleto,
   obtenerToolsAutorizadasParaUsuario,
+  generarJsonSchemaDesdeZod,
 } from './catalog/index.ts';
 import { McpAuthorizationGateway } from './gateway/index.ts';
 import { inicializarCatalogoTools } from './tools/index.ts';
@@ -210,28 +211,8 @@ export function createMcpHttpServer(
         const toolsResponse = toolsAutorizadas.map((t) => ({
           name: t.name,
           description: t.description,
-          inputSchema: t.shape
-            ? {
-                type: 'object',
-                properties: Object.fromEntries(
-                  Object.entries(t.shape).map(([k, v]) => {
-                    const typeName = (v as { _def?: { typeName?: string } })?._def?.typeName;
-                    const isNumber =
-                      typeName === 'ZodNumber' ||
-                      k.toLowerCase().endsWith('id') ||
-                      k.toLowerCase().includes('precio') ||
-                      k.toLowerCase().includes('cantidad');
-                    return [
-                      k,
-                      {
-                        type: isNumber ? 'number' : 'string',
-                        description: (v as { description?: string })?.description || '',
-                      },
-                    ];
-                  }),
-                ),
-              }
-            : undefined,
+          requiereConfirmacion: Boolean(t.requiereConfirmacion),
+          inputSchema: generarJsonSchemaDesdeZod(t.schema, t.shape),
         }));
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -289,6 +270,7 @@ export function createMcpHttpServer(
           container,
           handler: (argsValidados, ctx) => toolDef.handler(argsValidados, container, ctx),
           formateador: toolDef.formateador,
+          estructurador: toolDef.estructurador,
         });
 
         res.writeHead(200, { 'Content-Type': 'application/json' });

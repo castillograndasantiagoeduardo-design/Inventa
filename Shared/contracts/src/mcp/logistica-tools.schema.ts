@@ -11,12 +11,14 @@ export const consultaActivoMcpSchema = z
       .string({ invalid_type_error: 'El código interno debe ser una cadena.' })
       .trim()
       .min(1, 'El código interno no puede estar vacío.')
-      .optional(),
+      .optional()
+      .describe('Código interno del activo (ej. ACT-001)'),
     serie: z
       .string({ invalid_type_error: 'El número de serie debe ser una cadena.' })
       .trim()
       .min(1, 'El número de serie no puede estar vacío.')
-      .optional(),
+      .optional()
+      .describe('Número de serie del activo'),
     sucursal: z
       .union([z.string().trim().min(1), z.number().int().positive()])
       .optional()

@@ -265,12 +265,82 @@ export class GeminiAsistenteService implements IAsistenteService {
   }
 
   /**
-   * Limpia elementos de esquema que Gemini no acepta (como $schema o keywords complejas).
+   * Limpia recursivamente elementos de esquema JSON que Gemini no acepta
+   * ($schema, $ref, anyOf, oneOf, allOf, default, additionalProperties, etc.),
+   * conservando únicamente las claves permitidas:
+   * type, properties, required, enum, description, items, nullable, format.
    */
-  private sanitizarSchemaParaGemini(schema: Record<string, unknown>): Record<string, unknown> {
-    const copia = { ...schema };
-    delete copia['$schema'];
-    delete copia['additionalProperties'];
-    return copia;
+  public sanitizarSchemaParaGemini(schema: Record<string, unknown>): Record<string, unknown> {
+    const CLAVES_PERMITIDAS = new Set([
+      'type',
+      'properties',
+      'required',
+      'enum',
+      'description',
+      'items',
+      'nullable',
+      'format',
+    ]);
+
+    const limpiarNodo = (nodo: unknown): Record<string, unknown> => {
+      if (typeof nodo !== 'object' || nodo === null || Array.isArray(nodo)) {
+        return {};
+      }
+
+      const src = nodo as Record<string, unknown>;
+      const limpio: Record<string, unknown> = {};
+
+      // Si viene con anyOf / oneOf sin type, inferir el tipo primario soportado por Gemini
+      if (!src['type'] && (Array.isArray(src['anyOf']) || Array.isArray(src['oneOf']))) {
+        const variantes = ((src['anyOf'] ?? src['oneOf']) as Array<Record<string, unknown>>).filter(
+          (v) => typeof v === 'object' && v !== null,
+        );
+        const tipos = variantes.map((v) => v['type']).filter((t): t is string => typeof t === 'string');
+        if (tipos.includes('string')) {
+          limpio['type'] = 'string';
+        } else if (tipos.includes('number')) {
+          limpio['type'] = 'number';
+        } else if (tipos.includes('integer')) {
+          limpio['type'] = 'integer';
+        } else if (tipos.includes('boolean')) {
+          limpio['type'] = 'boolean';
+        } else if (tipos[0]) {
+          limpio['type'] = tipos[0];
+        }
+      }
+
+      for (const [key, value] of Object.entries(src)) {
+        if (!CLAVES_PERMITIDAS.has(key) || value === undefined) {
+          continue;
+        }
+
+        if (key === 'properties' && typeof value === 'object' && value !== null && !Array.isArray(value)) {
+          const propsLimpias: Record<string, unknown> = {};
+          for (const [propName, propVal] of Object.entries(value as Record<string, unknown>)) {
+            propsLimpias[propName] = limpiarNodo(propVal);
+          }
+          limpio['properties'] = propsLimpias;
+        } else if (key === 'items' && typeof value === 'object' && value !== null) {
+          limpio['items'] = Array.isArray(value) ? limpiarNodo(value[0]) : limpiarNodo(value);
+        } else if (key === 'required' && Array.isArray(value)) {
+          const req = value.filter((item): item is string => typeof item === 'string');
+          if (req.length > 0) {
+            limpio['required'] = req;
+          }
+        } else if (key === 'enum' && Array.isArray(value)) {
+          limpio['enum'] = value.map((v) => String(v));
+        } else {
+          limpio[key] = value;
+        }
+      }
+
+      if (!limpio['type']) {
+        limpio['type'] = limpio['properties'] ? 'object' : 'string';
+      }
+
+      return limpio;
+    };
+
+    return limpiarNodo(schema);
   }
 }
