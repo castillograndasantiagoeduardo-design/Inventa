@@ -7,6 +7,15 @@ export class DatosClienteB2BIncompletosError extends DomainError {
   }
 }
 
+export class RolNoAutorizadoCrearClienteB2BError extends DomainError {
+  public readonly code = 'ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B';
+  constructor(
+    mensaje = 'El rol de cajero de mostrador solo está autorizado para registrar clientes de contado (B2C). La vinculación de empresas corporativas (B2B) corresponde al canal B2B o a Administración.',
+  ) {
+    super(mensaje);
+  }
+}
+
 export class ClienteNoEncontradoError extends DomainError {
   public readonly code = 'CLIENTE_NO_ENCONTRADO';
   constructor() {
