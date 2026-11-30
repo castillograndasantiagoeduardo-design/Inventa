@@ -44,6 +44,7 @@ export class DrizzleTurnoCajaRepository implements ITurnoCajaRepository, IConsul
                 cajeroNombre: empleados.nombre,
                 cajeroEmail: usuarios.email,
                 sucursalId: turnos_caja.sucursal_id,
+                sucursalNombre: sucursales.nombre,
                 fondoInicial: turnos_caja.fondo_inicial,
                 fechaApertura: turnos_caja.fecha_apertura,
                 cantidadVentas: sql<number>`COALESCE((
@@ -70,9 +71,11 @@ export class DrizzleTurnoCajaRepository implements ITurnoCajaRepository, IConsul
             .from(turnos_caja)
             .innerJoin(usuarios, eq(turnos_caja.usuario_id, usuarios.id_usuario))
             .leftJoin(empleados, eq(usuarios.empleado_id, empleados.id_empleado))
+            .leftJoin(sucursales, eq(turnos_caja.sucursal_id, sucursales.id_sucursal))
             .where(and(...condiciones))
             .orderBy(asc(turnos_caja.fecha_apertura));
 
+        const ahora = new Date();
         return filas.map((f) => {
             const fondoInicial = Number(f.fondoInicial);
             const efectivoVendido = Number(f.efectivoVendido);
@@ -82,8 +85,10 @@ export class DrizzleTurnoCajaRepository implements ITurnoCajaRepository, IConsul
                 cajeroNombre: f.cajeroNombre ?? null,
                 cajeroEmail: f.cajeroEmail,
                 sucursalId: f.sucursalId,
+                sucursalNombre: f.sucursalNombre ?? null,
                 fondoInicial,
                 fechaApertura: f.fechaApertura,
+                duracionMinutos: TurnoCaja.calcularDuracionMinutos(f.fechaApertura, null, ahora),
                 cantidadVentas: Number(f.cantidadVentas),
                 totalVentas: Number(f.totalVentas),
                 efectivoEsperado: fondoInicial + efectivoVendido,
@@ -317,6 +322,7 @@ export class DrizzleTurnoCajaRepository implements ITurnoCajaRepository, IConsul
                 diferencia,
                 fechaApertura: r.fechaApertura.toISOString(),
                 fechaCierre: r.fechaCierre ? r.fechaCierre.toISOString() : '',
+                duracionMinutos: TurnoCaja.calcularDuracionMinutos(r.fechaApertura, r.fechaCierre),
                 tipoCierre: (r.tipoCierre as 'normal' | 'administrativo') ?? 'normal',
                 cerradoPor: r.cerradoPor ?? null,
                 cerradoPorNombre: r.cerradoPorNombre ?? null,

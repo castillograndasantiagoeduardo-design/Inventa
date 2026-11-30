@@ -102,6 +102,7 @@ Deno.test('ConsultarHistorialTurnos: lista turnos cerrados paginados', async () 
 
     assertEquals(result.isSuccess, true);
     assertEquals(result.value.items.length, 1);
+    assertEquals(result.value.items[0].duracionMinutos, 480); // 08:00 a 16:00 = 480 min
     assertEquals(result.value.total, 1);
     assertEquals(filtrosRecibidos.sucursalIds, [1]);
     assertEquals(filtrosRecibidos.tipoCierre, 'normal');

@@ -1,6 +1,7 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
 import { ResolverAlcanceSucursalUseCase } from '../../../autenticacion/application/use-cases/ResolverAlcanceSucursalUseCase.ts';
 import { SucursalFueraDeAlcanceError } from '../../../autenticacion/domain/errors/AlcanceErrors.ts';
+import { TurnoCaja } from '../../domain/entities/TurnoCaja.ts';
 import {
     IConsultaTurnosAbiertosRepository,
     TurnoAbiertoResumen,
@@ -39,6 +40,14 @@ export class ListarTurnosAbiertosUseCase {
             if (sucursalIds && sucursalIds.length === 0) return Result.ok([]);
         }
 
-        return Result.ok(await this.consultaTurnos.listarAbiertos(sucursalIds));
+        const ahora = new Date();
+        const abiertos = await this.consultaTurnos.listarAbiertos(sucursalIds);
+        return Result.ok(
+            abiertos.map((t) => ({
+                ...t,
+                duracionMinutos:
+                    t.duracionMinutos ?? TurnoCaja.calcularDuracionMinutos(t.fechaApertura, null, ahora),
+            })),
+        );
     }
 }
