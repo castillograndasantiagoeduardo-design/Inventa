@@ -57,7 +57,7 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
 
     // Directorio de clientes y evaluación crediticia B2B (RF-FMC-D1..D4)
     api.get('/clientes', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), buscarClientesController(container));
-    api.post('/clientes/simular-credito', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), simularCreditoB2BController(container));
+    api.post('/clientes/simular-credito', authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B), simularCreditoB2BController(container));
     api.get('/clientes/creditos-pendientes', authMiddleware(container, PERMISSIONS.FACTURACION_APROBAR_CREDITO_B2B), listarCreditosPendientesController(container));
     api.get('/clientes/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerClientePorIdController(container));
     // Registro y actualización de clientes (RF-FMC-B4, B5, B7, D10)
@@ -72,7 +72,7 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.get('/cartera-b2b', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarCarteraB2BController(container));
     api.get('/mora-b2b', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarEmpresasEnMoraController(container));
     api.get('/avisos-pago', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarAvisosPagoController(container));
-    api.post('/clientes/:id/solicitar-credito', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), solicitarCreditoB2BController(container));
+    api.post('/clientes/:id/solicitar-credito', authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B), solicitarCreditoB2BController(container));
     api.post('/creditos-b2b/:id/abonos', authMiddleware(container, PERMISSIONS.FACTURACION_REGISTRAR_ABONO_CREDITO), registrarAbonoCreditoController(container));
     api.post('/creditos-b2b/:id/avisar-pago', authMiddleware(container, PERMISSIONS.FACTURACION_AVISAR_PAGO_CREDITO), avisarPagoCreditoController(container));
     api.put('/avisos-pago/:id/resolver', authMiddleware(container, PERMISSIONS.FACTURACION_REGISTRAR_ABONO_CREDITO), resolverAvisoPagoController(container));
