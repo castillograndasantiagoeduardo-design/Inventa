@@ -27,6 +27,8 @@ export function toFacturaDto(factura: Factura): FacturaDto {
         subtotal: factura.subtotal,
         iva: factura.iva,
         total: factura.total,
+        totalDevuelto: factura.totalDevuelto,
+        totalNeto: factura.totalNeto,
         estado: factura.estado,
         fecha: factura.fecha instanceof Date ? factura.fecha.toISOString() : String(factura.fecha),
         items: factura.items.map((i): FacturaItemDto => ({

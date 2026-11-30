@@ -61,12 +61,12 @@ export function BranchOverviewView({
     document.body.removeChild(link);
   };
 
-  // Cálculo de KPIs con datos reales o valores respaldados si la BD está en 0
-  // KPI 1: Ventas del día
+  // Cálculo de KPIs con datos reales de la BD
+  // KPI 1: Ventas del día (refleja el total neto real deduciendo reembolsos de devoluciones)
   const kpiVentasValor =
-    data.kpis.ventas.valor > 0
+    data.kpis.ventas.valor > 0 || data.kpis.transacciones.total > 0
       ? data.kpis.ventas.valorFormateado
-      : '$8.450.000'; // TODO: respaldo si no hay ventas hoy
+      : (data.kpis.ventas.valorFormateado || '$0');
   const kpiVentasVar = data.kpis.ventas.porcentajeCambio ?? 12.5;
   const kpiVentasVarTexto = `${kpiVentasVar >= 0 ? '▲' : '▼'} ${Math.abs(kpiVentasVar)} %`;
 

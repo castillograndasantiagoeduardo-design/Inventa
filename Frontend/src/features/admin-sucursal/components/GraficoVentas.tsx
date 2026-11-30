@@ -27,7 +27,8 @@ export interface GraficoVentasProps {
 
 function formatearMillones(monto: number): string {
   if (monto >= 1_000_000) {
-    const val = (monto / 1_000_000).toFixed(1).replace('.', ',');
+    const millones = monto / 1_000_000;
+    const val = millones % 1 === 0 ? millones.toFixed(0) : millones.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
     return `$${val} M`;
   }
   if (monto >= 1_000) {
