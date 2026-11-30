@@ -77,8 +77,8 @@ export class CompararSucursalesUseCase {
     if (empARes.isFailure) return Result.fail(empARes.error);
     if (empBRes.isFailure) return Result.fail(empBRes.error);
 
-    const listaEmpA = Array.isArray(empARes.value) ? empARes.value : empARes.value.items;
-    const listaEmpB = Array.isArray(empBRes.value) ? empBRes.value : empBRes.value.items;
+    const listaEmpA = empARes.value;
+    const listaEmpB = empBRes.value;
 
     // 3. Alertas de stock bajo y agotados componiendo ConsultarAlertasStockUseCase
     const [alertasARes, alertasBRes] = await Promise.all([
@@ -106,7 +106,7 @@ export class CompararSucursalesUseCase {
       empleados: typeof listaEmpA,
       alertas: typeof alertasARes.value,
     ): MetricasComparacionSucursalDto => {
-      const personalActivo = empleados.filter((e) => e.estado === 'activo').length;
+      const personalActivo = empleados.filter((e) => e.isActive).length;
       const personalInactivo = empleados.length - personalActivo;
       const productosAgotados = alertas.items.filter((a) => a.stockActual <= 0).length;
 

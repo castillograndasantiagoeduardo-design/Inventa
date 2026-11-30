@@ -363,7 +363,7 @@ export class DrizzleMetricasAdminRepository
           sku: productos.sku,
           nombre: productos.nombre,
           cantidadVendida: sql<number>`COALESCE(SUM(${factura_items.cantidad}), 0)`,
-          totalMovimientos: sql<number>`COUNT(DISTINCT ${movimientos_inventario.id_movimiento})`,
+          totalMovimientos: sql<number>`COUNT(DISTINCT ${movimientos_inventario.id_movimiento_inventario})`,
           ultimoMovimiento: sql<string | null>`MAX(${movimientos_inventario.fecha})`,
         })
         .from(productos)
@@ -391,7 +391,7 @@ export class DrizzleMetricasAdminRepository
         .where(eq(productos.is_active, 1))
         .groupBy(productos.id_producto, productos.sku, productos.nombre)
         .having(
-          sql`COALESCE(SUM(${factura_items.cantidad}), 0) = 0 AND COUNT(DISTINCT ${movimientos_inventario.id_movimiento}) = 0`,
+          sql`COALESCE(SUM(${factura_items.cantidad}), 0) = 0 AND COUNT(DISTINCT ${movimientos_inventario.id_movimiento_inventario}) = 0`,
         )
         .orderBy(asc(productos.nombre))
         .limit(filtro.limite ?? 25);
