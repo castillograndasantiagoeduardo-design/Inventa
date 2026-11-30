@@ -6,7 +6,7 @@
  */
 
 import React, { useMemo } from 'react';
-import { CheckCircle2, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { validarNitColombia } from '@inventa/contracts';
 import { ModalVidrio } from '../shared/ModalVidrio';
 import { Insignia } from '@/components/Insignia';
@@ -32,39 +32,6 @@ interface NuevoClienteB2BModalProps {
   onClienteCreado: (nuevo: ClienteDto) => void;
 }
 
-const PRESETS_DEMO_NIT = [
-  {
-    etiqueta: '900111111-1 · Triple A (890)',
-    nit: '900111111-1',
-    razonSocial: 'Grupo Industrial Triple A Colombia S.A.S.',
-    granContribuyente: true,
-    responsableIva: true,
-    autorretenedor: false,
-    regimen: 'ordinario' as RegimenTributarioRut,
-    ica: 11.04,
-  },
-  {
-    etiqueta: '900222222-2 · Riesgo Medio (640)',
-    nit: '900222222-2',
-    razonSocial: 'Comercializadora Andina del Centro Ltda.',
-    granContribuyente: false,
-    responsableIva: true,
-    autorretenedor: false,
-    regimen: 'ordinario' as RegimenTributarioRut,
-    ica: 9.66,
-  },
-  {
-    etiqueta: '900333333-3 · Reportado (380)',
-    nit: '900333333-3',
-    razonSocial: 'Inversiones del Sur en Reestructuración S.A.S.',
-    granContribuyente: false,
-    responsableIva: true,
-    autorretenedor: false,
-    regimen: 'simple' as RegimenTributarioRut,
-    ica: 6.9,
-  },
-];
-
 export function NuevoClienteB2BModal({
   isOpen,
   onClose,
@@ -87,21 +54,6 @@ export function NuevoClienteB2BModal({
     });
   }, [form.tipoDocumento, form.numeroDocumento]);
 
-  const aplicarPresetDemo = (preset: (typeof PRESETS_DEMO_NIT)[number]) => {
-    setCampo('tipoDocumento', 'NIT');
-    setCampo('numeroDocumento', preset.nit);
-    setCampo('nombreRazonSocial', preset.razonSocial);
-    setCampo('telefono', '6017458900');
-    setCampo('email', 'tesoreria@corporativo-demo.co');
-    setCampo('direccion', 'Av. El Dorado # 68C - 61 Oficina 504, Bogotá D.C.');
-    setCampo('granContribuyente', preset.granContribuyente);
-    setCampo('responsableIva', preset.responsableIva);
-    setCampo('autorretenedor', preset.autorretenedor);
-    setCampo('regimenTributario', preset.regimen);
-    setCampo('tarifaIcaPorMil', preset.ica);
-    setCampo('actividadCiiu', '4659');
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onGuardar((nuevo) => onClienteCreado(nuevo));
@@ -120,26 +72,6 @@ export function NuevoClienteB2BModal({
           {errorGeneral}
         </div>
       )}
-
-      {/* Barra rápida de NITs semilla para demostración en vivo */}
-      <div className="mb-4 p-3 rounded-xl superficie-control border border-brand-500/25 space-y-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-brand-500">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>Autocompletar NITs semilla (Sandbox Central de Riesgo):</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {PRESETS_DEMO_NIT.map((p) => (
-            <button
-              key={p.nit}
-              type="button"
-              onClick={() => aplicarPresetDemo(p)}
-              className="px-2.5 py-1 rounded-lg bg-bg/60 hover:bg-brand-500/15 border border-border hover:border-brand-400/40 text-[11px] font-mono text-text transition-colors cursor-pointer"
-            >
-              {p.etiqueta}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

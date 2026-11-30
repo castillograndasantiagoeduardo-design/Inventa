@@ -168,14 +168,14 @@ export function SimuladorTiempoB2BPanel({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-titulos font-semibold text-sm text-text">
-                  Laboratorio Interactivo Sandbox — Simulador de Paso del Tiempo B2B
+                  Proyección de Vencimientos y Mora B2B
                 </h3>
                 <Insignia variante="brand" tamano="sm" icono={<Sparkles className="w-3 h-3" />}>
-                  Demo en Vivo
+                  Control de Cartera
                 </Insignia>
               </div>
               <p className="text-[11px] text-text-muted">
-                Adelanta el reloj sobre una obligación a crédito para demostrar en vivo mora, interés sin anatocismo, bloqueo de cupo a $0 y alerta Ley 2157.
+                Proyecta fechas de corte sobre una obligación a crédito para evaluar mora, interés sin anatocismo, bloqueo de cupo y alerta Ley 2157.
               </p>
             </div>
           </div>
