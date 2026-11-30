@@ -64,7 +64,7 @@ export function PosCarrito({
               <p className="text-[11px] text-text-muted font-mono">
                 {cliente.tipoDocumento}: {cliente.numeroDocumento} ·{' '}
                 <span className="text-brand-600 dark:text-brand-300 font-semibold">
-                  {cliente.tipoCliente}
+                  {cliente.tipoCliente === 'B2B' ? 'B2B · Contado' : 'Mostrador B2C'}
                 </span>
               </p>
             </>
