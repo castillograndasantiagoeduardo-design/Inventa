@@ -13,9 +13,14 @@ import {
   AlertTriangle,
   ArrowRight,
   Loader2,
+  Info,
 } from 'lucide-react';
 import type { ClienteDto, CrearClienteInput } from '../types/pos.types';
-import { MIN_CARACTERES_BUSQUEDA_CLIENTE } from '../lib/pos.constants';
+import {
+  MIN_CARACTERES_BUSQUEDA_CLIENTE,
+  TIPOS_DOCUMENTO_MOSTRADOR_POS,
+  AVISO_REGISTRO_MOSTRADOR_POS,
+} from '../lib/pos.constants';
 import { extraerMensajeError } from '../lib/pos.errors';
 import { PosModalShell } from './PosModalShell';
 import { PosCampo } from './PosCampo';
@@ -54,11 +59,10 @@ export function PosClienteModal({
 }: PosClienteModalProps) {
   const [modoCrear, setModoCrear] = useState<boolean>(false);
 
-  // Formulario nuevo cliente
+  // Formulario nuevo cliente de mostrador (siempre B2C en terminal POS)
   const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT' | 'RUT'>('CC');
   const [numeroDocumento, setNumeroDocumento] = useState<string>('');
   const [nombreRazonSocial, setNombreRazonSocial] = useState<string>('');
-  const [tipoCliente, setTipoCliente] = useState<'B2C' | 'B2B'>('B2C');
   const [email, setEmail] = useState<string>('');
   const [telefono, setTelefono] = useState<string>('');
   const [direccion, setDireccion] = useState<string>('');
@@ -80,19 +84,12 @@ export function PosClienteModal({
       return;
     }
 
-    if (tipoCliente === 'B2B' && (!telefono.trim() || !direccion.trim())) {
-      setErrorCrear(
-        'Para clientes corporativos B2B, teléfono y dirección son obligatorios por ley fiscal.',
-      );
-      return;
-    }
-
     try {
       await onCrearCliente({
         tipoDocumento,
         numeroDocumento: numeroDocumento.trim(),
         nombreRazonSocial: nombreRazonSocial.trim(),
-        tipoCliente,
+        tipoCliente: 'B2C',
         email: email.trim() || undefined,
         telefono: telefono.trim() || undefined,
         direccion: direccion.trim() || undefined,
@@ -261,7 +258,7 @@ export function PosClienteModal({
         </div>
       ) : (
         /* ========================================================
-           CREAR CLIENTE NUEVO
+           CREAR CLIENTE NUEVO DE MOSTRADOR (B2C)
            ======================================================== */
         <form id="pos-crear-cliente-form" onSubmit={handleSubmitNuevoCliente} className="space-y-3.5">
           {errorCrear && (
@@ -279,9 +276,11 @@ export function PosClienteModal({
                 onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT' | 'RUT')}
                 className="panel-input text-xs"
               >
-                <option value="CC">Cédula de Ciudadanía (CC)</option>
-                <option value="NIT">NIT (Empresas)</option>
-                <option value="RUT">RUT</option>
+                {TIPOS_DOCUMENTO_MOSTRADOR_POS.map((doc) => (
+                  <option key={doc.valor} value={doc.valor}>
+                    {doc.etiqueta}
+                  </option>
+                ))}
               </select>
             </PosCampo>
 
@@ -315,37 +314,18 @@ export function PosClienteModal({
           </PosCampo>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <PosCampo etiqueta="Tipo de Cliente" htmlFor="pos-cli-tipo">
-              <select
-                id="pos-cli-tipo"
-                value={tipoCliente}
-                onChange={(e) => setTipoCliente(e.target.value as 'B2C' | 'B2B')}
-                className="panel-input text-xs"
-              >
-                <option value="B2C">B2C (Persona Natural)</option>
-                <option value="B2B">B2B (Corporativo / Empresa)</option>
-              </select>
-            </PosCampo>
-
-            <PosCampo
-              etiqueta="Teléfono"
-              htmlFor="pos-cli-tel"
-              requerido={tipoCliente === 'B2B'}
-            >
+            <PosCampo etiqueta="Teléfono (Opcional)" htmlFor="pos-cli-tel">
               <input
                 id="pos-cli-tel"
                 type="tel"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
                 placeholder="3001234567"
-                required={tipoCliente === 'B2B'}
                 className="panel-input text-xs"
               />
             </PosCampo>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <PosCampo etiqueta="Correo Electrónico" htmlFor="pos-cli-email">
+            <PosCampo etiqueta="Correo Electrónico (Opcional)" htmlFor="pos-cli-email">
               <input
                 id="pos-cli-email"
                 type="email"
@@ -355,22 +335,22 @@ export function PosClienteModal({
                 className="panel-input text-xs"
               />
             </PosCampo>
+          </div>
 
-            <PosCampo
-              etiqueta="Dirección"
-              htmlFor="pos-cli-dir"
-              requerido={tipoCliente === 'B2B'}
-            >
-              <input
-                id="pos-cli-dir"
-                type="text"
-                value={direccion}
-                onChange={(e) => setDireccion(e.target.value)}
-                placeholder="Calle 100 # 15-20"
-                required={tipoCliente === 'B2B'}
-                className="panel-input text-xs"
-              />
-            </PosCampo>
+          <PosCampo etiqueta="Dirección (Opcional)" htmlFor="pos-cli-dir">
+            <input
+              id="pos-cli-dir"
+              type="text"
+              value={direccion}
+              onChange={(e) => setDireccion(e.target.value)}
+              placeholder="Calle 100 # 15-20"
+              className="panel-input text-xs"
+            />
+          </PosCampo>
+
+          <div className="p-2.5 rounded-xl superficie-control flex items-start gap-2 text-[11px] text-text-muted leading-relaxed">
+            <Info className="w-3.5 h-3.5 text-brand-500 shrink-0 mt-0.5" />
+            <span>{AVISO_REGISTRO_MOSTRADOR_POS}</span>
           </div>
         </form>
       )}
