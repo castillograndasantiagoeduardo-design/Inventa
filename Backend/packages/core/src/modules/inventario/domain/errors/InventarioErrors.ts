@@ -168,6 +168,24 @@ export class ProveedorConProductosActivosError extends DomainError {
   }
 }
 
+export interface CandidatoProductoAmbiguo {
+  id: string;
+  sku: string;
+  nombre: string;
+}
+
+export class ProductoAmbiguoError extends DomainError {
+  public readonly code = 'PRODUCTO_AMBIGUO';
+  public readonly candidatos: CandidatoProductoAmbiguo[];
+
+  constructor(termino: string, candidatos: CandidatoProductoAmbiguo[]) {
+    const lista = candidatos.map((c) => `${c.nombre} (SKU: ${c.sku})`).join(', ');
+    super(`El criterio "${termino}" coincide con varios productos: ${lista}. Por favor, especifica el nombre completo o el SKU.`);
+    this.candidatos = candidatos;
+  }
+}
+
+
 
 
 
