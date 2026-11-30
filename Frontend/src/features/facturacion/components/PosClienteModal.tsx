@@ -107,11 +107,11 @@ export function PosClienteModal({
       onClose={onClose}
       bloqueado={isCreando}
       maxWidthClass="max-w-lg"
-      titulo={modoCrear ? 'Nuevo Cliente' : 'Directorio de Clientes'}
+      titulo={modoCrear ? 'Nuevo Cliente de Mostrador' : 'Directorio de Clientes'}
       subtitulo={
         modoCrear
-          ? 'Registra datos del cliente para asignarlo a la factura'
-          : 'Busca por CC / NIT o nombre, o registra un cliente nuevo'
+          ? 'Registra datos del comprador (CC, NIT o RUT) para su factura de contado'
+          : 'Busca clientes existentes por CC / NIT / nombre o registra un comprador de mostrador'
       }
       iconeSlot={modoCrear ? <UserPlus className="w-5 h-5" /> : <Users className="w-5 h-5" />}
       headerRight={
@@ -236,14 +236,16 @@ export function PosClienteModal({
                     }`}
                   >
                     <div className="min-w-0">
-                      <h5 className="text-xs font-semibold text-text truncate">
-                        {cli.nombreRazonSocial}
-                      </h5>
-                      <p className="text-[11px] text-text-muted font-mono">
-                        {cli.tipoDocumento}: {cli.numeroDocumento} ·{' '}
-                        <span className="text-brand-600 dark:text-brand-300 font-semibold">
-                          {cli.tipoCliente}
+                      <div className="flex items-center gap-2">
+                        <h5 className="text-xs font-semibold text-text truncate">
+                          {cli.nombreRazonSocial}
+                        </h5>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full superficie-control text-brand-600 dark:text-brand-300 font-semibold shrink-0">
+                          {cli.tipoCliente === 'B2B' ? 'Empresa B2B (Contado en POS)' : 'Mostrador B2C'}
                         </span>
+                      </div>
+                      <p className="text-[11px] text-text-muted font-mono mt-0.5">
+                        {cli.tipoDocumento}: {cli.numeroDocumento}
                       </p>
                     </div>
                     <span className="text-xs text-brand-600 dark:text-brand-300 font-semibold inline-flex items-center gap-1 shrink-0">
