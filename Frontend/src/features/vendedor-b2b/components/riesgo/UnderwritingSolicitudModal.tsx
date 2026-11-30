@@ -196,9 +196,7 @@ export function UnderwritingSolicitudModal({
               <div className="flex items-center gap-2 text-[11px] text-text-muted">
                 <Sparkles className="w-4 h-4 text-brand-500 shrink-0" />
                 <span>
-                  NITs semilla Central de Riesgo: <strong className="font-mono text-text">900111111-1</strong> (AAA 890) ·{' '}
-                  <strong className="font-mono text-text">900222222-2</strong> (Medio 640) ·{' '}
-                  <strong className="font-mono text-text">900333333-3</strong> (Knock-out 380)
+                  Evaluación crediticia en línea con Central de Riesgo, capacidad de pago y cumplimiento Ley 1266/1581.
                 </span>
               </div>
             </div>
@@ -508,7 +506,7 @@ export function UnderwritingSolicitudModal({
 
                 <p className="text-[11px] text-text-muted">
                   Para desembolsar y activar inmediatamente el cupo aprobado de{' '}
-                  <strong className="text-text">{formatCOP(sol.cupoOtorgado)}</strong>, firma el pagaré desmaterializado con carta de instrucciones (OTP de prueba Sandbox: <code className="font-mono text-brand-500">123456</code>).
+                  <strong className="text-text">{formatCOP(sol.cupoOtorgado)}</strong>, firma el pagaré desmaterializado con carta de instrucciones ingresando el código OTP de 6 dígitos enviado al representante legal.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
