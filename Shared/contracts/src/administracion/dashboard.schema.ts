@@ -78,3 +78,83 @@ export const resumenDashboardResponseSchema = z.object({
   ticketPromedio: z.number(),
 });
 export type ResumenDashboardResponse = z.infer<typeof resumenDashboardResponseSchema>;
+
+// ─── Contratos adicionales de analítica administrativa y MCP (E7, E8, E9, E10) ─
+
+export interface ItemRankingVendedorDto {
+  usuarioId: string;
+  nombre: string;
+  email: string;
+  sucursalId: number;
+  sucursalNombre?: string | null;
+  totalFacturas: number;
+  totalVentas: number;
+  ticketPromedio: number;
+}
+
+export interface ItemVentaMetodoPagoDto {
+  medioPago: string;
+  monto: number;
+  cantidadTransacciones: number;
+  porcentaje: number;
+}
+
+export interface ItemDevolucionRangoDto {
+  id: string;
+  facturaId: string;
+  consecutivoFactura: number;
+  sucursalId: number;
+  sucursalNombre?: string | null;
+  productoId?: string;
+  productoNombre?: string | null;
+  cantidad: number;
+  montoReembolso: number;
+  motivo: string;
+  reingresaStock: boolean;
+  fecha: string;
+}
+
+export interface ItemFacturaAnuladaRangoDto {
+  id: string;
+  consecutivo: number;
+  sucursalId: number;
+  sucursalNombre?: string | null;
+  total: number;
+  fecha: string;
+}
+
+export interface ResumenDevolucionesAnulacionesDto {
+  totalDevoluciones: number;
+  montoTotalDevoluciones: number;
+  totalAnuladas: number;
+  montoTotalAnuladas: number;
+  devoluciones: ItemDevolucionRangoDto[];
+  anuladas: ItemFacturaAnuladaRangoDto[];
+}
+
+export interface MetricasComparacionSucursalDto {
+  sucursalId: number;
+  nombreSucursal: string;
+  totalVentas: number;
+  totalFacturas: number;
+  ticketPromedio: number;
+  gananciaNeta: number;
+  personalTotal: number;
+  personalActivo: number;
+  personalInactivo: number;
+  alertasStockBajo: number;
+  productosAgotados: number;
+}
+
+export interface ComparacionSucursalesDto {
+  sucursalA: MetricasComparacionSucursalDto;
+  sucursalB: MetricasComparacionSucursalDto;
+  diferencias: {
+    diferenciaVentas: number;
+    diferenciaFacturas: number;
+    diferenciaTicketPromedio: number;
+    diferenciaPersonalActivo: number;
+    diferenciaAlertasStock: number;
+  };
+}
+

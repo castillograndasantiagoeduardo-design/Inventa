@@ -1,23 +1,31 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { Database } from '../../client.ts';
-import { sucursales } from '../../schema/administracion.schema.ts';
-import { facturas, factura_items, devoluciones_ventas } from '../../schema/facturacion.schema.ts';
+import { empleados, sucursales } from '../../schema/administracion.schema.ts';
+import { facturas, factura_items, factura_pagos, devoluciones_ventas } from '../../schema/facturacion.schema.ts';
 import { categorias, inventario_sucursal, movimientos_inventario, productos } from '../../schema/inventario.schema.ts';
 import { usuarios } from '../../schema/autenticacion.schema.ts';
 import type {
   ExistenciaSucursalItem,
   FiltroComparativoInventario,
+  FiltroDevolucionesAnulaciones,
   FiltroMetricasGanancias,
   FiltroRankingProductos,
+  FiltroRankingVendedores,
   FiltroRendimientoSucursales,
   FiltroTendenciasVentas,
+  FiltroVentasMetodoPago,
   IMetricasAdminRepository,
   IResumenOrganizacionRepository,
   ItemComparativoInventario,
+  ItemDevolucionRango,
+  ItemFacturaAnuladaRango,
   ItemRankingProducto,
+  ItemRankingVendedor,
+  ItemVentaMetodoPago,
   MetricasGanancias,
   PuntoTendenciaVenta,
   RendimientoSucursal,
+  ResumenDevolucionesAnulaciones,
   ResumenOrganizacion,
 } from '@inventa/core';
 
@@ -580,6 +588,279 @@ export class DrizzleMetricasAdminRepository
       sucursalesActivas: Number(sedes?.activas ?? 0),
       usuariosTotales: Number(cuentas?.total ?? 0),
       usuariosActivos: Number(cuentas?.activas ?? 0),
+    };
+  }
+
+  public async obtenerRankingVendedores(filtro: FiltroRankingVendedores): Promise<ItemRankingVendedor[]> {
+    const condiciones: SQL[] = [
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
+    ];
+    if (filtro.sucursalId !== undefined) {
+      condiciones.push(eq(facturas.sucursal_id, filtro.sucursalId));
+    }
+    if (filtro.desde !== undefined) {
+      condiciones.push(gte(facturas.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condiciones.push(lte(facturas.fecha, filtro.hasta));
+    }
+
+    const rows = await this.db
+      .select({
+        usuarioId: facturas.usuario_id,
+        nombreEmpleado: empleados.nombre,
+        email: usuarios.email,
+        sucursalId: facturas.sucursal_id,
+        sucursalNombre: sucursales.nombre,
+        totalFacturas: sql<number>`COUNT(${facturas.id_factura})`,
+        totalBruto: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
+      })
+      .from(facturas)
+      .innerJoin(usuarios, eq(facturas.usuario_id, usuarios.id_usuario))
+      .leftJoin(empleados, eq(usuarios.empleado_id, empleados.id_empleado))
+      .leftJoin(sucursales, eq(facturas.sucursal_id, sucursales.id_sucursal))
+      .where(and(...condiciones))
+      .groupBy(
+        facturas.usuario_id,
+        empleados.nombre,
+        usuarios.email,
+        facturas.sucursal_id,
+        sucursales.nombre,
+      )
+      .orderBy(desc(sql`SUM(${facturas.total})`))
+      .limit(filtro.limite ?? 15);
+
+    // Deducción de devoluciones sobre facturas emitidas por vendedor y sucursal
+    const devRows = await this.db
+      .select({
+        usuarioId: facturas.usuario_id,
+        sucursalId: facturas.sucursal_id,
+        totalDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(and(...condiciones, isNull(devoluciones_ventas.deleted_at)))
+      .groupBy(facturas.usuario_id, facturas.sucursal_id);
+
+    const mapaDev = new Map<string, number>();
+    for (const d of devRows) {
+      mapaDev.set(`${d.usuarioId}-${d.sucursalId}`, Number(d.totalDevuelto));
+    }
+
+    return rows
+      .map((r) => {
+        const bruto = Number(Number(r.totalBruto).toFixed(2));
+        const devuelto = mapaDev.get(`${r.usuarioId}-${r.sucursalId}`) ?? 0;
+        const totalVentas = Math.max(0, Number((bruto - devuelto).toFixed(2)));
+        const totalFacturas = Number(r.totalFacturas);
+        return {
+          usuarioId: r.usuarioId,
+          nombre: r.nombreEmpleado ?? r.email.split('@')[0],
+          email: r.email,
+          sucursalId: r.sucursalId,
+          sucursalNombre: r.sucursalNombre ?? null,
+          totalFacturas,
+          totalVentas,
+          ticketPromedio: totalFacturas > 0 ? Number((totalVentas / totalFacturas).toFixed(2)) : 0,
+        };
+      })
+      .sort((a, b) => b.totalVentas - a.totalVentas || b.totalFacturas - a.totalFacturas);
+  }
+
+  public async obtenerVentasPorMetodoPago(filtro: FiltroVentasMetodoPago): Promise<ItemVentaMetodoPago[]> {
+    const condicionesFacturas: SQL[] = [
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
+    ];
+    if (filtro.sucursalId !== undefined) {
+      condicionesFacturas.push(eq(facturas.sucursal_id, filtro.sucursalId));
+    }
+    if (filtro.desde !== undefined) {
+      condicionesFacturas.push(gte(facturas.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condicionesFacturas.push(lte(facturas.fecha, filtro.hasta));
+    }
+
+    const devolucionesPorFacturaRows = await this.db
+      .select({
+        facturaId: devoluciones_ventas.factura_id,
+        montoDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(and(...condicionesFacturas, isNull(devoluciones_ventas.deleted_at)))
+      .groupBy(devoluciones_ventas.factura_id);
+
+    const mapaDevPorFactura = new Map<string, number>();
+    for (const row of devolucionesPorFacturaRows) {
+      mapaDevPorFactura.set(row.facturaId, Number(row.montoDevuelto));
+    }
+
+    const pagosRows = await this.db
+      .select({
+        facturaId: facturas.id_factura,
+        totalFactura: facturas.total,
+        medioPago: factura_pagos.medio_pago,
+        monto: factura_pagos.monto,
+      })
+      .from(factura_pagos)
+      .innerJoin(facturas, eq(factura_pagos.factura_id, facturas.id_factura))
+      .where(and(...condicionesFacturas));
+
+    const acumuladoMetodos = new Map<string, { monto: number; cantidadTransacciones: number }>();
+    let totalVendido = 0;
+
+    for (const p of pagosRows) {
+      const totalFac = Number(p.totalFactura);
+      const devFac = mapaDevPorFactura.get(p.facturaId) ?? 0;
+      const factorNeto = totalFac > 0 ? Math.max(0, totalFac - devFac) / totalFac : 1;
+      const montoNeto = Number((Number(p.monto) * factorNeto).toFixed(2));
+      totalVendido = Number((totalVendido + montoNeto).toFixed(2));
+
+      const actual = acumuladoMetodos.get(p.medioPago) ?? { monto: 0, cantidadTransacciones: 0 };
+      actual.monto = Number((actual.monto + montoNeto).toFixed(2));
+      actual.cantidadTransacciones += 1;
+      acumuladoMetodos.set(p.medioPago, actual);
+    }
+
+    return Array.from(acumuladoMetodos.entries())
+      .sort((a, b) => b[1].monto - a[1].monto)
+      .map(([medioPago, info]) => {
+        const monto = Number(info.monto.toFixed(2));
+        const porcentaje = totalVendido > 0 ? Number(((monto / totalVendido) * 100).toFixed(1)) : 0;
+        return {
+          medioPago,
+          monto,
+          cantidadTransacciones: info.cantidadTransacciones,
+          porcentaje,
+        };
+      });
+  }
+
+  public async obtenerDevolucionesAnulaciones(
+    filtro: FiltroDevolucionesAnulaciones,
+  ): Promise<ResumenDevolucionesAnulaciones> {
+    const limite = filtro.limite ?? 50;
+
+    // 1. Devoluciones de venta en el rango
+    const condDevoluciones: SQL[] = [
+      isNull(devoluciones_ventas.deleted_at),
+      isNull(facturas.deleted_at),
+    ];
+    if (filtro.sucursalId !== undefined) {
+      condDevoluciones.push(eq(facturas.sucursal_id, filtro.sucursalId));
+    }
+    if (filtro.desde !== undefined) {
+      condDevoluciones.push(gte(devoluciones_ventas.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condDevoluciones.push(lte(devoluciones_ventas.fecha, filtro.hasta));
+    }
+
+    const [devAgg] = await this.db
+      .select({
+        total: sql<number>`COUNT(${devoluciones_ventas.id_devolucion_venta})`,
+        montoTotal: sql<string>`COALESCE(SUM(${devoluciones_ventas.monto_reembolso}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .where(and(...condDevoluciones));
+
+    const devRows = await this.db
+      .select({
+        id: devoluciones_ventas.id_devolucion_venta,
+        facturaId: devoluciones_ventas.factura_id,
+        consecutivoFactura: facturas.consecutivo,
+        sucursalId: facturas.sucursal_id,
+        sucursalNombre: sucursales.nombre,
+        productoId: factura_items.producto_id,
+        productoNombre: productos.nombre,
+        cantidad: devoluciones_ventas.cantidad,
+        montoReembolso: devoluciones_ventas.monto_reembolso,
+        motivo: devoluciones_ventas.motivo,
+        reingresaStock: devoluciones_ventas.reingresa_stock,
+        fecha: devoluciones_ventas.fecha,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .leftJoin(sucursales, eq(facturas.sucursal_id, sucursales.id_sucursal))
+      .leftJoin(factura_items, eq(devoluciones_ventas.factura_item_id, factura_items.id_factura_item))
+      .leftJoin(productos, eq(factura_items.producto_id, productos.id_producto))
+      .where(and(...condDevoluciones))
+      .orderBy(desc(devoluciones_ventas.fecha))
+      .limit(limite);
+
+    // 2. Facturas anuladas en el rango
+    const condAnuladas: SQL[] = [
+      eq(facturas.estado, 'anulada'),
+      isNull(facturas.deleted_at),
+    ];
+    if (filtro.sucursalId !== undefined) {
+      condAnuladas.push(eq(facturas.sucursal_id, filtro.sucursalId));
+    }
+    if (filtro.desde !== undefined) {
+      condAnuladas.push(gte(facturas.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condAnuladas.push(lte(facturas.fecha, filtro.hasta));
+    }
+
+    const [anuladasAgg] = await this.db
+      .select({
+        total: sql<number>`COUNT(${facturas.id_factura})`,
+        montoTotal: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
+      })
+      .from(facturas)
+      .where(and(...condAnuladas));
+
+    const anuladasRows = await this.db
+      .select({
+        id: facturas.id_factura,
+        consecutivo: facturas.consecutivo,
+        sucursalId: facturas.sucursal_id,
+        sucursalNombre: sucursales.nombre,
+        total: facturas.total,
+        fecha: facturas.fecha,
+      })
+      .from(facturas)
+      .leftJoin(sucursales, eq(facturas.sucursal_id, sucursales.id_sucursal))
+      .where(and(...condAnuladas))
+      .orderBy(desc(facturas.fecha))
+      .limit(limite);
+
+    const devoluciones: ItemDevolucionRango[] = devRows.map((d) => ({
+      id: d.id,
+      facturaId: d.facturaId,
+      consecutivoFactura: Number(d.consecutivoFactura),
+      sucursalId: d.sucursalId,
+      sucursalNombre: d.sucursalNombre ?? null,
+      productoId: d.productoId ?? undefined,
+      productoNombre: d.productoNombre ?? null,
+      cantidad: Number(d.cantidad),
+      montoReembolso: Number(Number(d.montoReembolso).toFixed(2)),
+      motivo: d.motivo,
+      reingresaStock: Number(d.reingresaStock) === 1,
+      fecha: d.fecha instanceof Date ? d.fecha.toISOString() : String(d.fecha),
+    }));
+
+    const anuladas: ItemFacturaAnuladaRango[] = anuladasRows.map((a) => ({
+      id: a.id,
+      consecutivo: Number(a.consecutivo),
+      sucursalId: a.sucursalId,
+      sucursalNombre: a.sucursalNombre ?? null,
+      total: Number(Number(a.total).toFixed(2)),
+      fecha: a.fecha instanceof Date ? a.fecha.toISOString() : String(a.fecha),
+    }));
+
+    return {
+      totalDevoluciones: Number(devAgg?.total ?? 0),
+      montoTotalDevoluciones: Number(Number(devAgg?.montoTotal ?? 0).toFixed(2)),
+      totalAnuladas: Number(anuladasAgg?.total ?? 0),
+      montoTotalAnuladas: Number(Number(anuladasAgg?.montoTotal ?? 0).toFixed(2)),
+      devoluciones,
+      anuladas,
     };
   }
 }
