@@ -122,7 +122,7 @@ export function PosHistorialDrawer({
                 </span>
                 <span
                   className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                    fac.estado === 'pagada'
+                    fac.estado === 'emitida'
                       ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
                       : 'bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30'
                   }`}

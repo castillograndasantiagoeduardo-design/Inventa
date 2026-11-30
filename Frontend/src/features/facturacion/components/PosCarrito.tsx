@@ -51,7 +51,7 @@ export function PosCarrito({
   const listoParaCobrar = totales.tieneItems && tieneTurnoAbierto && Boolean(cliente);
 
   return (
-    <aside className="w-full lg:w-[360px] xl:w-[390px] flex flex-col h-full vidrio-fuerte rounded-2xl border border-border overflow-hidden select-none">
+    <aside className="w-full lg:w-[360px] xl:w-[390px] shrink-0 flex flex-col lg:h-full vidrio-fuerte rounded-2xl border border-border overflow-hidden select-none">
       {/* 1. Tarjeta de Cliente Asignado */}
       <div className="p-3.5 border-b border-border flex items-center justify-between gap-2">
         <div className="min-w-0">

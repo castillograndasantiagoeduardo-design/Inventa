@@ -129,7 +129,7 @@ export function usePosTurno(service: IPosService = posService) {
 
   return {
     turnoActivo,
-    tieneTurnoAbierto: Boolean(turnoActivo && turnoActivo.estado === 'abierto'),
+    tieneTurnoAbierto: Boolean(turnoActivo && turnoActivo.estaAbierto),
     isLoading,
     isSubmitting,
     error,

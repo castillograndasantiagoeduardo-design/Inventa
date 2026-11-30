@@ -338,8 +338,8 @@ export default function PosPage() {
       )}
 
       {/* 2. Área Central: Catálogo (Izquierda) + Carrito (Derecha) */}
-      <main className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-hidden relative z-10">
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <main className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto lg:overflow-hidden relative z-10 custom-scrollbar">
+        <div className="flex-1 min-h-[320px] lg:min-h-0 flex flex-col overflow-hidden">
           <PosCatalogo
             key={catalogoKey}
             sucursalId={sucursalId}

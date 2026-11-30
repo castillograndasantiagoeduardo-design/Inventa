@@ -140,6 +140,7 @@ export function usePosCobro(service: IPosService = posService) {
           items: items.map((it) => ({
             productoId: it.productoId,
             cantidad: it.cantidad,
+            precioUnitario: it.precioUnitario,
             descuento: it.descuento,
           })),
           pagos: [pagoInput],
