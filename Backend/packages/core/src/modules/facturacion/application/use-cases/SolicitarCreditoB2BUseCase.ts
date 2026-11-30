@@ -8,6 +8,7 @@ import {
   ClienteNoEncontradoError,
   ClienteRequeridoParaVentaB2BError,
   DecisionCreditoInvalidaError,
+  RolNoAutorizadoCrearClienteB2BError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import type { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import type { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
@@ -55,6 +56,19 @@ export class SolicitarCreditoB2BUseCase {
   public async execute(
     request: SolicitarCreditoB2BRequest,
   ): Promise<Result<SolicitarCreditoB2BResultado, DomainError>> {
+    if (
+      Array.isArray(request.actor.permisos) &&
+      !request.actor.permisos.includes('facturacion:vender-b2b') &&
+      !request.actor.permisos.includes('facturacion:cotizar-b2b') &&
+      !request.actor.permisos.includes('facturacion:aprobar-credito-b2b')
+    ) {
+      return Result.fail(
+        new RolNoAutorizadoCrearClienteB2BError(
+          'El rol de cajero de mostrador no está autorizado para solicitar estudios de crédito corporativo B2B.',
+        ),
+      );
+    }
+
     const cliente = await this.clienteRepository.findById(request.clienteId);
     if (!cliente) {
       return Result.fail(new ClienteNoEncontradoError());
