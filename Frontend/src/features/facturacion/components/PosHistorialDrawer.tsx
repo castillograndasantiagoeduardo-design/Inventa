@@ -1,148 +1,165 @@
 'use client';
 
 /**
- * PosHistorialDrawer.tsx — Panel lateral de historial de comprobantes del turno POS.
+ * PosHistorialDrawer.tsx — Cajón lateral con el historial de facturas emitidas por el cajero.
  */
 
-import React, { useState, useEffect } from 'react';
-import { posService } from '../api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ReceiptText, Printer, AlertTriangle, RefreshCw } from 'lucide-react';
+import { posService } from '../api/pos.service';
 import type { FacturaDto } from '../types/pos.types';
+import { formatoCOP } from '../lib/pos.format';
+import { extraerMensajeError } from '../lib/pos.errors';
+import { PosDrawerShell } from './PosDrawerShell';
+import { PosEstadoVacio } from './PosEstadoVacio';
 
 interface PosHistorialDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   sucursalId: number;
-  onSeleccionarParaReimprimir: (factura: FacturaDto) => void;
+  onVerTicket: (factura: FacturaDto) => void;
 }
 
 export function PosHistorialDrawer({
   isOpen,
   onClose,
   sucursalId,
-  onSeleccionarParaReimprimir,
+  onVerTicket,
 }: PosHistorialDrawerProps) {
   const [facturas, setFacturas] = useState<FacturaDto[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
+  const cargarFacturas = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const lista = await posService.listarFacturas({ sucursalId, limite: 30 });
+      setFacturas(lista);
+    } catch (err: unknown) {
+      setError(extraerMensajeError(err, 'Error al cargar el historial de ventas.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [sucursalId]);
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    let cancelado = false;
-    async function cargarFacturas() {
-      setIsLoading(true);
-      try {
-        const data = await posService.listarFacturas({
-          sucursalId,
-          limite: 30,
-        });
-        if (!cancelado) setFacturas(data);
-      } catch {
-        if (!cancelado) setFacturas([]);
-      } finally {
-        if (!cancelado) setIsLoading(false);
-      }
+    if (isOpen && sucursalId) {
+      void cargarFacturas();
     }
-
-    cargarFacturas();
-    return () => {
-      cancelado = true;
-    };
-  }, [isOpen, sucursalId]);
-
-  if (!isOpen) return null;
+  }, [isOpen, sucursalId, cargarFacturas]);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs select-none">
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-[#0a1124] border-l border-white/10 p-5 flex flex-col shadow-2xl animate-in slide-in-from-right duration-200">
-          {/* Cabecera */}
-          <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="text-xl">📜</span>
-              <div>
-                <h3 className="font-[family-name:var(--font-anton)] text-[#e3b341] text-lg tracking-wider uppercase">
-                  Comprobantes Emitidos
-                </h3>
-                <p className="text-xs text-white/50">Últimas transacciones registradas</p>
-              </div>
+    <PosDrawerShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titulo="Historial de Comprobantes"
+      subtitulo="Últimas 30 facturas emitidas en esta sede"
+      iconeSlot={<ReceiptText className="w-5 h-5" />}
+      headerRight={
+        <button
+          type="button"
+          onClick={() => void cargarFacturas()}
+          disabled={isLoading}
+          title="Actualizar listado"
+          aria-label="Actualizar historial de comprobantes"
+          className="w-8 h-8 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
+      }
+    >
+      <div className="space-y-2.5">
+        {error && (
+          <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span className="truncate">{error}</span>
             </div>
             <button
               type="button"
-              onClick={onClose}
-              className="text-white/40 hover:text-white text-lg p-1 cursor-pointer"
+              onClick={() => void cargarFacturas()}
+              className="text-[11px] font-semibold underline shrink-0 cursor-pointer"
             >
-              &times;
+              Reintentar
             </button>
           </div>
+        )}
 
-          {/* Lista de facturas */}
-          <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-            {isLoading ? (
-              <div className="py-12 text-center text-xs text-white/40 font-[family-name:var(--font-ui)]">
-                Cargando historial de caja...
-              </div>
-            ) : facturas.length === 0 ? (
-              <div className="py-12 text-center text-xs text-white/40">
-                No hay comprobantes registrados aún en este turno.
-              </div>
-            ) : (
-              facturas.map((fac) => (
-                <div
-                  key={fac.id}
-                  className="p-3 rounded-xl bg-[#0f1b3d] border border-white/5 hover:border-white/20 transition-all space-y-2"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="font-mono font-bold text-xs text-[#e3b341]">
-                        #FAC-{String(fac.consecutivo).padStart(5, '0')}
-                      </span>
-                      <p className="text-[10px] text-white/50">
-                        {fac.fecha ? new Date(fac.fecha).toLocaleTimeString('es-CO') : '—'}
-                      </p>
-                    </div>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase font-[family-name:var(--font-ui)] ${
-                        fac.estado === 'emitida'
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'bg-red-500/20 text-red-400'
-                      }`}
-                    >
-                      {fac.estado}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-baseline pt-1 border-t border-white/5">
-                    <span className="text-[11px] text-white/60">
-                      {fac.items?.length || 0} artículo(s)
-                    </span>
-                    <span className="font-[family-name:var(--font-anton)] text-white text-base tracking-wide">
-                      {formatoCOP(fac.total)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-end pt-1">
-                    <button
-                      type="button"
-                      onClick={() => onSeleccionarParaReimprimir(fac)}
-                      className="px-2.5 py-1 rounded-lg bg-[#14213D] hover:bg-[#1a2b50] border border-white/10 text-white/80 hover:text-[#e3b341] text-[10px] font-[family-name:var(--font-ui)] uppercase cursor-pointer transition-colors flex items-center gap-1"
-                    >
-                      <span>🖨️</span>
-                      <span>Ver / Reimprimir</span>
-                    </button>
-                  </div>
+        {isLoading ? (
+          <div className="space-y-2.5">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="vidrio rounded-xl p-3.5 animate-pulse space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-3.5 w-24 rounded bg-brand-500/15" />
+                  <div className="h-3.5 w-16 rounded bg-brand-500/10" />
                 </div>
-              ))
-            )}
+                <div className="flex items-center justify-between pt-2 border-t border-border">
+                  <div className="h-4 w-28 rounded bg-brand-500/15" />
+                  <div className="h-7 w-24 rounded-lg bg-brand-500/10" />
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        ) : facturas.length === 0 ? (
+          <PosEstadoVacio
+            icono={<ReceiptText className="w-5 h-5" />}
+            titulo="No hay facturas registradas aún"
+            descripcion="Los comprobantes que emitas en este turno aparecerán aquí para consulta o reimpresión."
+          />
+        ) : (
+          facturas.map((fac) => (
+            <div
+              key={fac.id}
+              className="vidrio rounded-xl p-3.5 transition-all hover:border-brand-500/35"
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold text-brand-600 dark:text-brand-300 font-mono">
+                  #FAC-{String(fac.consecutivo).padStart(5, '0')}
+                </span>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                    fac.estado === 'pagada'
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                      : 'bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30'
+                  }`}
+                >
+                  {fac.estado}
+                </span>
+              </div>
+
+              <div className="text-[11px] text-text-muted flex items-center justify-between mb-2.5">
+                <span>
+                  {fac.fecha
+                    ? new Date(fac.fecha).toLocaleTimeString('es-CO', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Hoy'}
+                </span>
+                <span>{fac.items.length} ítem(s)</span>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <span className="font-titulos font-bold text-base text-text tracking-tight tabular-nums">
+                  {formatoCOP(fac.total)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onVerTicket(fac)}
+                  className="px-2.5 py-1.5 rounded-lg superficie-control hover:border-brand-500/35 text-[11px] font-medium text-text inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-brand-500" />
+                  <span>Reimprimir</span>
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
-    </div>
+    </PosDrawerShell>
   );
 }
