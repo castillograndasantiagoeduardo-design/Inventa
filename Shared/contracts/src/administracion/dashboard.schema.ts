@@ -31,7 +31,7 @@ export const rendimientoSucursalesQuerySchema = z.object({
 export type RendimientoSucursalesQuery = z.infer<typeof rendimientoSucursalesQuerySchema>;
 
 export const rankingProductosQuerySchema = z.object({
-  orden: z.enum(['mas_vendidos', 'menos_vendidos']).default('mas_vendidos'),
+  orden: z.enum(['mas_vendidos', 'menos_vendidos', 'sin_movimiento']).default('mas_vendidos'),
   limite: z.coerce.number().int().min(1).max(100).default(10),
   sucursalId: z.coerce.number().int().positive().optional(),
   desde: z.coerce.date().optional(),

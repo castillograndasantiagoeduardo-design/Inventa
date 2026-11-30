@@ -12,7 +12,7 @@ import type {
 
 export interface ConsultarRankingProductosRequest {
   usuarioId: string;
-  orden: 'mas_vendidos' | 'menos_vendidos';
+  orden: 'mas_vendidos' | 'menos_vendidos' | 'sin_movimiento';
   limite?: number;
   sucursalId?: number;
   desde?: Date;
