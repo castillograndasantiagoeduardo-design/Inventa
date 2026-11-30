@@ -109,5 +109,22 @@ export class SucursalTieneUsuariosActivosError extends DomainError {
   }
 }
 
+export interface CandidatoSucursalAmbigua {
+  id: number;
+  nombre: string;
+}
+
+export class SucursalAmbiguaError extends DomainError {
+  public readonly code = 'SUCURSAL_AMBIGUA';
+  public readonly candidatos: CandidatoSucursalAmbigua[];
+
+  constructor(termino: string, candidatos: CandidatoSucursalAmbigua[]) {
+    const lista = candidatos.map((c) => `${c.nombre} (ID: ${c.id})`).join(', ');
+    super(`El criterio "${termino}" coincide con varias sucursales: ${lista}. Por favor, especifica cuál deseas consultar.`);
+    this.candidatos = candidatos;
+  }
+}
+
+
 
 
