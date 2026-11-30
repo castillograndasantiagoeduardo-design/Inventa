@@ -96,9 +96,16 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.get('/turnos/historial', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarHistorialTurnosController(container));
     api.get('/turnos/:id/corte', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerCorteTurnoController(container));
 
-    // Facturación mostrador y B2B directa (restringida a roles con `facturacion:facturar`; el vendedor B2B factura vía cotización avalada)
+    // Facturación mostrador y B2B directa:
+    // - /facturas (mostrador): requiere `facturacion:facturar`
+    // - /facturas/b2b (corporativa directa): requiere `facturacion:facturar` + `facturacion:vender-b2b` (Admin Sucursal / Super Admin; Vendedor B2B factura vía cotización avalada y Cajero solo factura mostrador)
     api.post('/facturas', authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR), crearFacturaController(container, false));
-    api.post('/facturas/b2b', authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR), crearFacturaController(container, true));
+    api.post(
+        '/facturas/b2b',
+        authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR),
+        authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B),
+        crearFacturaController(container, true),
+    );
     api.get('/facturas', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarFacturasController(container));
     api.get('/facturas/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerFacturaPorIdController(container));
     api.post('/facturas/:id/devoluciones', authMiddleware(container, PERMISSIONS.FACTURACION_DEVOLUCION), registrarDevolucionController(container));
