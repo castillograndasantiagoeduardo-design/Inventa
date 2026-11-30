@@ -1,215 +1,228 @@
 'use client';
 
 /**
- * PosCarrito.tsx — Panel de carrito y resumen de la orden de venta activa del POS.
+ * PosCarrito.tsx — Panel lateral de la orden de venta activa (Carrito + Cliente + Totales).
  */
 
 import React from 'react';
+import {
+  UserRound,
+  ShoppingCart,
+  Trash2,
+  CreditCard,
+  Plus,
+  Minus,
+} from 'lucide-react';
 import type { ItemCarritoPos, ClienteDto } from '../types/pos.types';
+import { formatoCOP } from '../lib/pos.format';
+import { PosEstadoVacio } from './PosEstadoVacio';
 
 interface PosCarritoProps {
   items: ItemCarritoPos[];
-  totales: {
-    subtotal: number;
-    iva: number;
-    total: number;
-    cantidadItems: number;
-    tieneItems: boolean;
-  };
-  /** null hasta que el cajero busque o cree el cliente de la venta. */
   cliente: ClienteDto | null;
-  tieneTurnoAbierto: boolean;
+  onAbrirModalCliente: () => void;
   onActualizarCantidad: (productoId: string, cantidad: number) => void;
   onEliminarItem: (productoId: string) => void;
   onLimpiarCarrito: () => void;
-  onAbrirModalCliente: () => void;
   onIniciarCobro: () => void;
+  totales: {
+    subtotalBruto: number;
+    totalDescuentos: number;
+    subtotal: number;
+    iva: number;
+    total: number;
+    cantidadArticulos: number;
+    tieneItems: boolean;
+  };
+  tieneTurnoAbierto: boolean;
 }
 
 export function PosCarrito({
   items,
-  totales,
   cliente,
-  tieneTurnoAbierto,
+  onAbrirModalCliente,
   onActualizarCantidad,
   onEliminarItem,
   onLimpiarCarrito,
-  onAbrirModalCliente,
   onIniciarCobro,
+  totales,
+  tieneTurnoAbierto,
 }: PosCarritoProps) {
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
+  const listoParaCobrar = totales.tieneItems && tieneTurnoAbierto && Boolean(cliente);
 
   return (
-    <aside className="w-96 flex flex-col h-full vidrio-fuerte rounded-none border-y-0 border-r-0 select-none z-20">
-      {/* 1. Selector de Cliente */}
-      <div className="p-3.5 border-b border-border">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] uppercase font-semibold text-text-muted tracking-wider">
-            Cliente Asignado
+    <aside className="w-full lg:w-[360px] xl:w-[390px] flex flex-col h-full vidrio-fuerte rounded-2xl border border-border overflow-hidden select-none">
+      {/* 1. Tarjeta de Cliente Asignado */}
+      <div className="p-3.5 border-b border-border flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-[10px] uppercase tracking-wider text-text-muted font-semibold block">
+            Cliente de la Factura
           </span>
-          <button
-            type="button"
-            onClick={onAbrirModalCliente}
-            className="text-[11px] font-medium text-brand-600 dark:text-brand-300 hover:underline cursor-pointer flex items-center gap-1"
-          >
-            <span>Cambiar / Crear</span>
-            <span>&rarr;</span>
-          </button>
+          {cliente ? (
+            <>
+              <h4 className="text-xs font-bold text-text truncate">{cliente.nombreRazonSocial}</h4>
+              <p className="text-[11px] text-text-muted font-mono">
+                {cliente.tipoDocumento}: {cliente.numeroDocumento} ·{' '}
+                <span className="text-brand-600 dark:text-brand-300 font-semibold">
+                  {cliente.tipoCliente}
+                </span>
+              </p>
+            </>
+          ) : (
+            <>
+              <h4 className="text-xs font-bold text-text-muted truncate">
+                Sin cliente seleccionado
+              </h4>
+              <p className="text-[11px] text-text-muted">Elige o registra un cliente</p>
+            </>
+          )}
         </div>
 
-        <div className="p-2.5 rounded-xl superficie-control flex items-center justify-between">
-          {cliente ? (
-            <div className="truncate mr-2">
-              <h5 className="text-xs font-semibold text-text truncate">
-                {cliente.nombreRazonSocial}
-              </h5>
-              <p className="text-[11px] text-text-muted font-mono">
-                {cliente.tipoDocumento}: {cliente.numeroDocumento}
-                {cliente.tipoCliente === 'B2B' && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-600 dark:text-brand-300 text-[9px] font-bold">
-                    B2B
-                  </span>
-                )}
-              </p>
-            </div>
-          ) : (
-            <button type="button" onClick={onAbrirModalCliente} className="truncate mr-2 text-left cursor-pointer">
-              <h5 className="text-xs font-semibold text-amber-600 dark:text-amber-300">Sin cliente seleccionado</h5>
-              <p className="text-[11px] text-text-muted">Busca o registra el cliente para poder cobrar</p>
-            </button>
-          )}
-          <span className="w-7 h-7 rounded-lg superficie-control flex items-center justify-center text-xs shrink-0">
-            👤
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={onAbrirModalCliente}
+          className="px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-500/35 text-xs text-brand-600 dark:text-brand-300 transition-colors cursor-pointer shrink-0 font-medium inline-flex items-center gap-1.5"
+        >
+          <UserRound className="w-3.5 h-3.5" />
+          <span>{cliente ? 'Cambiar' : 'Seleccionar'}</span>
+        </button>
       </div>
 
-      {/* 2. Lista de Ítems en Carrito */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
-        <div className="flex items-center justify-between text-xs text-text-muted pb-1 border-b border-border">
-          <span>Detalle de Artículos ({totales.cantidadItems})</span>
-          {totales.tieneItems && (
-            <button
-              type="button"
-              onClick={onLimpiarCarrito}
-              className="text-[10px] text-red-600 dark:text-red-400 hover:underline cursor-pointer"
-            >
-              Vaciar Ticket
-            </button>
-          )}
-        </div>
+      {/* 2. Cabecera del Carrito */}
+      <div className="px-3.5 py-2 border-b border-border flex items-center justify-between">
+        <span className="text-xs font-semibold text-text-muted">
+          Detalle de Orden ({totales.cantidadArticulos} uds)
+        </span>
+        {totales.tieneItems && (
+          <button
+            type="button"
+            onClick={onLimpiarCarrito}
+            className="text-[11px] text-red-500 dark:text-red-400 hover:text-red-600 transition-colors cursor-pointer font-medium inline-flex items-center gap-1"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Vaciar</span>
+          </button>
+        )}
+      </div>
 
+      {/* 3. Lista de Artículos en el Carrito */}
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-2 min-h-[200px] custom-scrollbar">
         {!totales.tieneItems ? (
-          <div className="h-48 flex flex-col items-center justify-center text-text-muted text-center">
-            <span className="text-3xl mb-1.5 opacity-60">🛒</span>
-            <p className="text-xs font-medium text-text">Ticket de venta vacío</p>
-            <p className="text-[11px] text-text-muted mt-0.5">
-              Escanea o haz clic en los productos para agregarlos.
-            </p>
-          </div>
+          <PosEstadoVacio
+            icono={<ShoppingCart className="w-5 h-5" />}
+            titulo="El carrito de venta está vacío"
+            descripcion="Escanea un código o selecciona un producto del catálogo para comenzar."
+            className="h-full"
+          />
         ) : (
           items.map((item) => (
             <div
               key={item.productoId}
-              className="p-2.5 rounded-xl vidrio hover:translate-y-0 flex flex-col gap-1.5"
+              className="p-2.5 rounded-xl vidrio flex flex-col gap-2 transition-colors"
             >
-              <div className="flex justify-between items-start gap-2">
-                <div className="truncate">
-                  <h6 className="text-xs font-medium text-text truncate leading-tight">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h5 className="text-xs font-semibold text-text leading-snug line-clamp-1">
                     {item.nombre}
-                  </h6>
-                  <span className="text-[10px] text-text-muted font-mono">{item.sku}</span>
+                  </h5>
+                  <span className="text-[10px] font-mono text-text-muted">
+                    {item.sku} · {formatoCOP(item.precioUnitario)} c/u
+                  </span>
                 </div>
+
                 <button
                   type="button"
                   onClick={() => onEliminarItem(item.productoId)}
-                  className="text-text-muted hover:text-red-500 text-xs px-1 cursor-pointer"
-                  title="Eliminar de la orden"
+                  className="w-7 h-7 rounded-lg superficie-control text-text-muted hover:text-red-500 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                  title="Quitar artículo"
+                  aria-label={`Quitar ${item.nombre}`}
                 >
-                  &times;
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                {/* Controles de cantidad */}
-                <div className="flex items-center gap-1 superficie-control rounded-lg p-0.5">
+              <div className="flex items-center justify-between pt-1 border-t border-border">
+                {/* Control de Cantidad (+/- de mínimo 32px) */}
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onActualizarCantidad(item.productoId, item.cantidad - 1)}
-                    className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/10 text-xs cursor-pointer"
+                    aria-label={`Disminuir cantidad de ${item.nombre}`}
+                    className="w-8 h-8 rounded-lg superficie-control hover:border-brand-500/40 text-text flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    -
+                    <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-7 text-center font-bold text-xs text-text tabular-nums">
+                  <span className="w-8 text-center text-xs font-bold text-text font-mono tabular-nums">
                     {item.cantidad}
                   </span>
                   <button
                     type="button"
                     onClick={() => onActualizarCantidad(item.productoId, item.cantidad + 1)}
-                    className="w-5 h-5 flex items-center justify-center rounded text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/10 text-xs cursor-pointer"
+                    disabled={item.cantidad >= item.stockDisponible}
+                    aria-label={`Aumentar cantidad de ${item.nombre}`}
+                    className="w-8 h-8 rounded-lg superficie-control hover:border-brand-500/40 disabled:opacity-30 text-text flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    +
+                    <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Subtotal del ítem */}
-                <div className="text-right">
-                  <span className="text-[10px] text-text-muted block leading-none tabular-nums">
-                    {formatoCOP(item.precioUnitario)} c/u
-                  </span>
-                  <span className="font-titulos font-bold text-brand-600 dark:text-brand-300 text-sm tabular-nums">
-                    {formatoCOP(item.subtotal)}
-                  </span>
-                </div>
+                {/* Subtotal de línea */}
+                <span className="font-titulos font-bold text-sm text-brand-600 dark:text-brand-300 tracking-tight tabular-nums">
+                  {formatoCOP(item.subtotal)}
+                </span>
               </div>
             </div>
           ))
         )}
       </div>
 
-      {/* 3. Panel Inferior: Totales y Botón de Cobro */}
+      {/* 4. Resumen Financiero y Botón de Cobro */}
       <div className="p-4 border-t border-border space-y-3">
         <div className="space-y-1 text-xs">
           <div className="flex justify-between text-text-muted">
-            <span>Subtotal</span>
-            <span className="font-medium text-text tabular-nums">{formatoCOP(totales.subtotal)}</span>
+            <span>Subtotal:</span>
+            <span className="font-mono tabular-nums">{formatoCOP(totales.subtotalBruto)}</span>
           </div>
+          {totales.totalDescuentos > 0 && (
+            <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+              <span>Descuentos:</span>
+              <span className="font-mono tabular-nums">
+                -{formatoCOP(totales.totalDescuentos)}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between text-text-muted">
-            <span>IVA</span>
-            <span className="font-medium text-text tabular-nums">{formatoCOP(totales.iva)}</span>
+            <span>IVA (0%):</span>
+            <span className="font-mono tabular-nums">{formatoCOP(totales.iva)}</span>
+          </div>
+          <div className="flex justify-between items-baseline pt-2 border-t border-border">
+            <span className="text-xs font-bold uppercase text-text tracking-wider">
+              Total a Pagar
+            </span>
+            <span className="font-titulos font-bold text-2xl text-brand-600 dark:text-brand-300 tracking-tight tabular-nums">
+              {formatoCOP(totales.total)}
+            </span>
           </div>
         </div>
 
-        {/* Caja de Total Monumental */}
-        <div className="p-3 rounded-2xl bg-brand-500/10 border border-brand-500/35 flex items-baseline justify-between">
-          <span className="text-xs uppercase font-semibold text-text-muted tracking-wider">
-            Total a Pagar
-          </span>
-          <span className="font-titulos font-bold text-3xl text-brand-600 dark:text-brand-300 tabular-nums leading-none">
-            {formatoCOP(totales.total)}
-          </span>
-        </div>
-
-        {/* Botón 3D de Cobro */}
         <button
           type="button"
           onClick={onIniciarCobro}
-          disabled={!totales.tieneItems || !tieneTurnoAbierto || !cliente}
-          className={`w-full py-3 rounded-xl text-sm font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
-            !tieneTurnoAbierto
-              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 cursor-not-allowed'
-              : !totales.tieneItems || !cliente
-              ? 'superficie-control text-text-muted opacity-60 cursor-not-allowed'
-              : 'btn-3d btn-3d-panel'
+          disabled={!listoParaCobrar}
+          className={`w-full min-h-12 py-3 px-4 rounded-xl text-sm font-bold tracking-wide flex items-center justify-center gap-2 transition-all ${
+            !listoParaCobrar
+              ? 'superficie-control text-text-muted cursor-not-allowed'
+              : 'btn-3d btn-3d-panel cursor-pointer'
           }`}
         >
-          <span>💳</span>
-          <span>{!tieneTurnoAbierto ? 'Abre Turno para Cobrar' : !cliente ? 'Selecciona un Cliente' : 'Cobrar Orden (F4)'}</span>
+          <CreditCard className="w-4 h-4 shrink-0" />
+          <span>
+            {!tieneTurnoAbierto
+              ? 'Abre turno para cobrar'
+              : !cliente
+                ? 'Selecciona un cliente'
+                : 'Cobrar orden (F4)'}
+          </span>
         </button>
       </div>
     </aside>
