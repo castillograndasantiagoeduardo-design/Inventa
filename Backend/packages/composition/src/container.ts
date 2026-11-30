@@ -211,6 +211,10 @@ import {
   ConsultarRankingProductosUseCase,
   ConsultarComparativoInventarioUseCase,
   ConsultarResumenDashboardUseCase,
+  ConsultarRankingVendedoresUseCase,
+  ConsultarVentasPorMetodoPagoUseCase,
+  ConsultarDevolucionesAnulacionesUseCase,
+  CompararSucursalesUseCase,
   CrearFacturaUseCase,
   ListarFacturasUseCase,
   ObtenerFacturaPorIdUseCase,
@@ -312,6 +316,10 @@ export interface AppContainer {
     consultarRankingProductos: ConsultarRankingProductosUseCase;
     consultarComparativoInventario: ConsultarComparativoInventarioUseCase;
     consultarResumenDashboard: ConsultarResumenDashboardUseCase;
+    consultarRankingVendedores: ConsultarRankingVendedoresUseCase;
+    consultarVentasPorMetodoPago: ConsultarVentasPorMetodoPagoUseCase;
+    consultarDevolucionesAnulaciones: ConsultarDevolucionesAnulacionesUseCase;
+    compararSucursales: CompararSucursalesUseCase;
     generarReporteVentas: GenerarReporteVentasUseCase;
     generarReporteProductos: GenerarReporteProductosUseCase;
     generarReporteInventario: GenerarReporteInventarioUseCase;
@@ -1175,6 +1183,27 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       consultarResumenDashboard: new ConsultarResumenDashboardUseCase(
         metricasAdminRepository,
         metricasAdminRepository,
+      ),
+      consultarRankingVendedores: new ConsultarRankingVendedoresUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      consultarVentasPorMetodoPago: new ConsultarVentasPorMetodoPagoUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      consultarDevolucionesAnulaciones: new ConsultarDevolucionesAnulacionesUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      compararSucursales: new CompararSucursalesUseCase(
+        resolverAlcanceSucursalUseCase,
+        new ConsultarRendimientoSucursalesUseCase(
+          resolverAlcanceSucursalUseCase,
+          metricasAdminRepository,
+        ),
+        listarEmpleadosUseCase,
+        consultarAlertasStockUseCase,
       ),
       generarReporteVentas: new GenerarReporteVentasUseCase(
         resolverAlcanceSucursalUseCase,

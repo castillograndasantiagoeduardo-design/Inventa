@@ -95,6 +95,10 @@ export * from './src/modules/administracion/application/use-cases/ConsultarRendi
 export * from './src/modules/administracion/application/use-cases/ConsultarRankingProductosUseCase.ts';
 export * from './src/modules/administracion/application/use-cases/ConsultarComparativoInventarioUseCase.ts';
 export * from './src/modules/administracion/application/use-cases/ConsultarResumenDashboardUseCase.ts';
+export * from './src/modules/administracion/application/use-cases/ConsultarRankingVendedoresUseCase.ts';
+export * from './src/modules/administracion/application/use-cases/ConsultarVentasPorMetodoPagoUseCase.ts';
+export * from './src/modules/administracion/application/use-cases/ConsultarDevolucionesAnulacionesUseCase.ts';
+export * from './src/modules/administracion/application/use-cases/CompararSucursalesUseCase.ts';
 export * from './src/modules/administracion/application/use-cases/GenerarReporteVentasUseCase.ts';
 export * from './src/modules/administracion/application/use-cases/GenerarReporteProductosUseCase.ts';
 export * from './src/modules/administracion/application/use-cases/GenerarReporteInventarioUseCase.ts';
