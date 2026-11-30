@@ -82,11 +82,15 @@ export interface ActivoResponse {
   categoriaActivoId: number | null;
   categoriaNombre: string | null;
   sucursalId: number;
+  sucursalNombre?: string | null;
   estado: EstadoActivoContrato;
   valorAdquisicion: number | null;
   fechaAdquisicion: string | null;
   condicion: string | null;
   isActive: boolean;
+  empleadoNombre?: string | null;
+  areaNombre?: string | null;
+  asignadoPorNombre?: string | null;
 }
 
 export interface ResponsableActivoResponse {

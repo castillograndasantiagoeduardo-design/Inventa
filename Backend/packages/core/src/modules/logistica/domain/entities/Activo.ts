@@ -20,6 +20,10 @@ export class Activo {
     public readonly fechaAdquisicion: string | null,
     public readonly condicion: string | null,
     public readonly isActive: boolean,
+    public readonly sucursalNombre: string | null = null,
+    public readonly empleadoNombre: string | null = null,
+    public readonly areaNombre: string | null = null,
+    public readonly asignadoPorNombre: string | null = null,
   ) {}
 
   public get estaDisponible(): boolean {
