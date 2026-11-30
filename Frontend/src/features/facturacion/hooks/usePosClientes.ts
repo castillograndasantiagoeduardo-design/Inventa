@@ -94,18 +94,23 @@ export function usePosClientes(service: IPosService = posService) {
   }, [terminoLimpio, terminoValido, buscarClientes]);
 
   /**
-   * Registra un nuevo cliente desde la ventana rápida del POS y lo asigna a la venta.
+   * Registra un nuevo cliente de mostrador (siempre B2C en la terminal POS)
+   * y lo asigna inmediatamente a la venta en curso.
    */
   const crearYSeleccionarCliente = useCallback(
     async (input: CrearClienteInput): Promise<ClienteDto> => {
       setIsCreando(true);
       setError(null);
       try {
-        const { cliente } = await service.crearCliente(input);
+        const payloadMostrador: CrearClienteInput = {
+          ...input,
+          tipoCliente: 'B2C',
+        };
+        const { cliente } = await service.crearCliente(payloadMostrador);
         setClienteSeleccionado(cliente);
         return cliente;
       } catch (err: unknown) {
-        const msg = extraerMensajeError(err, 'Error al registrar el cliente.');
+        const msg = extraerMensajeError(err, 'Error al registrar el cliente de mostrador.');
         setError(msg);
         throw new Error(msg);
       } finally {
