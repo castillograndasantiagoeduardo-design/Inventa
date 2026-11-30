@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DomainError, Result } from '@inventa/shared-kernel';
 import { PERMISSIONS, TOOL_NAMES, metricasGlobalesMcpSchema, type MetricasGlobalesMcpDTO } from '@inventa/contracts';
+import { FechaBogotaUtils } from '@inventa/core';
 import type { AppContainer } from '@inventa/composition';
 import type { DefinicionToolMcp } from '../../catalog/tool-definition.ts';
 import type { McpSessionContext } from '../../session/index.ts';
@@ -30,40 +31,6 @@ export interface ReporteMetricasGlobalesMcp {
 }
 
 /**
- * Calcula las fechas correspondientes para análisis corporativo global.
- */
-function calcularRangoGlobal(periodo: 'hoy' | 'mes' | 'año' | 'personalizado', inicioStr?: string, finStr?: string): {
-  desde?: Date;
-  hasta?: Date;
-} {
-  const ahora = new Date();
-
-  if (periodo === 'hoy') {
-    const desde = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 0, 0, 0, 0);
-    const hasta = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 23, 59, 59, 999);
-    return { desde, hasta };
-  }
-
-  if (periodo === 'mes') {
-    const desde = new Date(ahora.getFullYear(), ahora.getMonth(), 1, 0, 0, 0, 0);
-    return { desde, hasta: ahora };
-  }
-
-  if (periodo === 'año') {
-    const desde = new Date(ahora.getFullYear(), 0, 1, 0, 0, 0, 0);
-    return { desde, hasta: ahora };
-  }
-
-  if (periodo === 'personalizado' && inicioStr) {
-    const desde = new Date(`${inicioStr}T00:00:00`);
-    const hasta = finStr ? new Date(`${finStr}T23:59:59`) : new Date();
-    return { desde, hasta };
-  }
-
-  return {};
-}
-
-/**
  * Tool MCP: 'metricas-globales' (RF-MCP-C1 / RF-SA-I3).
  *
  * Restringida exclusivamente al perfil SuperAdmin (permiso `mcp:herramientas-financieras`).
@@ -75,20 +42,24 @@ export const metricasGlobalesTool: DefinicionToolMcp<MetricasGlobalesMcpDTO, Rep
     'Proporciona el balance financiero consolidado global de la empresa: ingresos brutos, costos de mercancía, ganancias netas, margen porcentual y desglose por sucursal (Exclusivo SuperAdmin).',
   permisoRequerido: PERMISSIONS.MCP_HERRAMIENTAS_FINANCIERAS,
   schema: metricasGlobalesMcpSchema,
-  shape: {
-    periodo: z
-      .enum(['hoy', 'mes', 'año', 'personalizado'])
-      .describe("Período de análisis ('hoy', 'mes', 'año' o 'personalizado')"),
-    fechaInicio: z.string().optional().describe('Fecha inicio YYYY-MM-DD para período personalizado'),
-    fechaFin: z.string().optional().describe('Fecha fin YYYY-MM-DD para período personalizado'),
-  },
 
   handler: async (
     args: MetricasGlobalesMcpDTO,
     container: AppContainer,
     sessionContext: McpSessionContext,
   ): Promise<Result<ReporteMetricasGlobalesMcp, DomainError>> => {
-    const { desde, hasta } = calcularRangoGlobal(args.periodo, args.fechaInicio, args.fechaFin);
+    const rangoResult = FechaBogotaUtils.resolverRangoFlexible({
+      periodo: args.periodo,
+      ultimosDias: args.ultimosDias,
+      fechaInicio: args.fechaInicio,
+      fechaFin: args.fechaFin,
+    });
+
+    if (rangoResult.isFailure) {
+      return Result.fail(rangoResult.error);
+    }
+
+    const { desde, hasta, desdeStr, hastaStr, etiqueta } = rangoResult.value;
 
     // 1. Obtener métricas de ganancias consolidadas transversales
     const gananciasResult = await container.administracion.consultarMetricasGanancias.execute({
@@ -112,10 +83,10 @@ export const metricasGlobalesTool: DefinicionToolMcp<MetricasGlobalesMcpDTO, Rep
     const metricas = gananciasResult.value;
 
     return Result.ok({
-      periodo: args.periodo,
+      periodo: args.periodo || etiqueta,
       rangoFechas: {
-        desde: desde ? desde.toISOString().split('T')[0] : undefined,
-        hasta: hasta ? hasta.toISOString().split('T')[0] : undefined,
+        desde: desdeStr,
+        hasta: hastaStr,
       },
       consolidadoCorporativo: {
         ingresosTotales: metricas.ingresosTotales,

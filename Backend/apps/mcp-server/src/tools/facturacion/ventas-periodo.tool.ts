@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DomainError, Result } from '@inventa/shared-kernel';
 import { PERMISSIONS, TOOL_NAMES, ventasPeriodoMcpSchema, type VentasPeriodoMcpDTO } from '@inventa/contracts';
+import { FechaBogotaUtils } from '@inventa/core';
 import type { AppContainer } from '@inventa/composition';
 import type { DefinicionToolMcp } from '../../catalog/tool-definition.ts';
 import type { McpSessionContext } from '../../session/index.ts';
@@ -24,40 +25,6 @@ export interface ResumenVentasPeriodoMcp {
 }
 
 /**
- * Calcula las fechas de inicio y fin según el período seleccionado.
- */
-function calcularRangoFechas(periodo: 'hoy' | 'semana' | 'mes' | 'personalizado', inicioStr?: string, finStr?: string): {
-  desde?: Date;
-  hasta?: Date;
-} {
-  const ahora = new Date();
-
-  if (periodo === 'hoy') {
-    const desde = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 0, 0, 0, 0);
-    const hasta = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 23, 59, 59, 999);
-    return { desde, hasta };
-  }
-
-  if (periodo === 'semana') {
-    const desde = new Date(ahora.getTime() - 7 * 24 * 60 * 60 * 1000);
-    return { desde, hasta: ahora };
-  }
-
-  if (periodo === 'mes') {
-    const desde = new Date(ahora.getFullYear(), ahora.getMonth(), 1, 0, 0, 0, 0);
-    return { desde, hasta: ahora };
-  }
-
-  if (periodo === 'personalizado' && inicioStr) {
-    const desde = new Date(`${inicioStr}T00:00:00`);
-    const hasta = finStr ? new Date(`${finStr}T23:59:59`) : new Date();
-    return { desde, hasta };
-  }
-
-  return {};
-}
-
-/**
  * Tool MCP: 'ventas-periodo' (RF-MCP-B1).
  *
  * Consulta ventas, ingresos brutos y transacciones emitidas en un rango temporal.
@@ -67,20 +34,9 @@ function calcularRangoFechas(periodo: 'hoy' | 'semana' | 'mes' | 'personalizado'
 export const ventasPeriodoTool: DefinicionToolMcp<VentasPeriodoMcpDTO, ResumenVentasPeriodoMcp> = {
   name: TOOL_NAMES.VENTAS_PERIODO,
   description:
-    'Consulta el balance comercial, volumen de ingresos y total de facturas emitidas en un período (hoy, semana, mes o personalizado).',
+    'Consulta el balance comercial, volumen de ingresos y total de facturas emitidas en un período (hoy, ayer, semana, mes, año, últimos N días o personalizado).',
   permisoRequerido: PERMISSIONS.MCP_CONSULTAR,
   schema: ventasPeriodoMcpSchema,
-  shape: {
-    periodo: z
-      .enum(['hoy', 'semana', 'mes', 'personalizado'])
-      .describe("Período a consultar ('hoy', 'semana', 'mes' o 'personalizado')"),
-    fechaInicio: z.string().optional().describe('Fecha inicio en formato YYYY-MM-DD (solo para personalizado)'),
-    fechaFin: z.string().optional().describe('Fecha fin en formato YYYY-MM-DD (solo para personalizado)'),
-    sucursalId: z
-      .number()
-      .optional()
-      .describe('ID de sucursal para acotar la consulta (opcional para SuperAdmin, forzado para sede local)'),
-  },
 
   handler: async (
     args: VentasPeriodoMcpDTO,
@@ -88,7 +44,18 @@ export const ventasPeriodoTool: DefinicionToolMcp<VentasPeriodoMcpDTO, ResumenVe
     sessionContext: McpSessionContext,
   ): Promise<Result<ResumenVentasPeriodoMcp, DomainError>> => {
     const sucursalId = args.sucursalId ?? (sessionContext.esGlobal ? undefined : sessionContext.sucursalId ?? undefined);
-    const { desde, hasta } = calcularRangoFechas(args.periodo, args.fechaInicio, args.fechaFin);
+    const rangoResult = FechaBogotaUtils.resolverRangoFlexible({
+      periodo: args.periodo,
+      ultimosDias: args.ultimosDias,
+      fechaInicio: args.fechaInicio,
+      fechaFin: args.fechaFin,
+    });
+
+    if (rangoResult.isFailure) {
+      return Result.fail(rangoResult.error);
+    }
+
+    const { desde, hasta, desdeStr, hastaStr, etiqueta } = rangoResult.value;
 
     const resultado = await container.administracion.consultarMetricasGanancias.execute({
       usuarioId: sessionContext.usuarioId,
@@ -105,11 +72,11 @@ export const ventasPeriodoTool: DefinicionToolMcp<VentasPeriodoMcpDTO, ResumenVe
     const puedeVerFinanzas = sessionContext.permisos.includes(PERMISSIONS.MCP_HERRAMIENTAS_FINANCIERAS);
 
     const resumen: ResumenVentasPeriodoMcp = {
-      periodo: args.periodo,
+      periodo: args.periodo || etiqueta,
       sucursalId: sucursalId ?? 'todas',
       rangoFechas: {
-        desde: desde ? desde.toISOString().split('T')[0] : undefined,
-        hasta: hasta ? hasta.toISOString().split('T')[0] : undefined,
+        desde: desdeStr,
+        hasta: hastaStr,
       },
       totalFacturas: metricas.totalFacturas,
       ingresosTotales: metricas.ingresosTotales,

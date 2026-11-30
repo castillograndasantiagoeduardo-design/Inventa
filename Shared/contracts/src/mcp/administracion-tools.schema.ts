@@ -7,10 +7,15 @@ import { z } from 'zod';
  */
 export const metricasGlobalesMcpSchema = z.object({
   periodo: z
-    .enum(['hoy', 'mes', 'año', 'personalizado'], {
-      errorMap: () => ({ message: "El período debe ser 'hoy', 'mes', 'año' o 'personalizado'." }),
-    })
+    .string()
+    .trim()
     .default('mes'),
+  ultimosDias: z.coerce
+    .number({ invalid_type_error: 'La cantidad de días debe ser numérica.' })
+    .int('La cantidad de días debe ser un número entero.')
+    .positive('La cantidad de días debe ser mayor a cero.')
+    .max(366, 'El rango máximo es de 366 días.')
+    .optional(),
   fechaInicio: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de inicio debe tener formato YYYY-MM-DD.')
