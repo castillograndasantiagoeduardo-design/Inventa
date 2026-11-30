@@ -251,7 +251,6 @@ export const ASIGNACIONES: Record<string, string[]> = {
     'facturacion:facturar',
     'facturacion:gestionar-clientes',
     'facturacion:abrir-turno',
-    'facturacion:vender-b2b',
     'facturacion:alertar-admin',
     'mcp:consultar',
   ],
