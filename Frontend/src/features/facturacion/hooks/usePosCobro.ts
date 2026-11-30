@@ -1,153 +1,184 @@
 'use client';
 
 /**
- * usePosCobro.ts — Hook para el flujo de cobro, medios de pago y emisión de facturas.
+ * usePosCobro.ts — Hook de liquidación de pagos y emisión transaccional de facturas en POS.
  *
- * Principio SOLID:
- * - Single Responsibility: Controla la liquidación monetaria, validación de pago exacto
- *   y la invocación transaccional al endpoint de facturación.
+ * Contrato del hook:
+ * - Recibe `service: IPosService = posService` por inyección de dependencias (DIP).
+ * - Calcula cambio (`calcularCambio`), faltante (`calcularFaltante`) y validez (`esPagoValido`).
+ * - Expone `limpiarError()` y validación previa al envío de `confirmarYEmitirFactura`.
  */
 
 import { useState, useCallback } from 'react';
-import { posService } from '../api';
+import { posService } from '../api/pos.service';
+import type { IPosService } from '../api/pos.interface';
 import type {
-  FacturaDto,
   ItemCarritoPos,
-  ClienteDto,
   MedioPago,
   PagoFacturaInput,
+  FacturaDto,
+  ClienteDto,
 } from '../types/pos.types';
+import { extraerMensajeError } from '../lib/pos.errors';
 
-export function usePosCobro() {
-  const [medioPagoPrincipal, setMedioPagoPrincipal] = useState<MedioPago>('efectivo');
+export function usePosCobro(service: IPosService = posService) {
+  const [medioPagoSeleccionado, setMedioPagoSeleccionado] = useState<MedioPago>('efectivo');
   const [montoEfectivoRecibido, setMontoEfectivoRecibido] = useState<number>(0);
   const [referenciaTarjeta, setReferenciaTarjeta] = useState<string>('');
   const [referenciaTransferencia, setReferenciaTransferencia] = useState<string>('');
   const [isEmitiendo, setIsEmitiendo] = useState<boolean>(false);
   const [errorEmision, setErrorEmision] = useState<string | null>(null);
-  const [facturaEmitida, setFacturaEmitida] = useState<FacturaDto | null>(null);
+  const [ultimaFacturaEmitida, setUltimaFacturaEmitida] = useState<FacturaDto | null>(null);
+  const [ultimoCambioEntregado, setUltimoCambioEntregado] = useState<number>(0);
+
+  const limpiarError = useCallback(() => {
+    setErrorEmision(null);
+  }, []);
 
   /**
-   * Cálculo de cambio / devuelta según el total y el medio seleccionado
+   * Calcula el cambio/devuelta que debe entregarse al cliente.
    */
   const calcularCambio = useCallback(
     (totalVenta: number): number => {
-      if (medioPagoPrincipal !== 'efectivo') return 0;
-      if (montoEfectivoRecibido <= totalVenta) return 0;
-      return Math.round((montoEfectivoRecibido - totalVenta) * 100) / 100;
+      if (medioPagoSeleccionado !== 'efectivo') return 0;
+      return Math.max(0, montoEfectivoRecibido - totalVenta);
     },
-    [medioPagoPrincipal, montoEfectivoRecibido],
+    [medioPagoSeleccionado, montoEfectivoRecibido],
   );
 
   /**
-   * Indica si la liquidación es válida para emitir factura
+   * Calcula el monto faltante para cubrir el total de la venta en efectivo.
+   */
+  const calcularFaltante = useCallback(
+    (totalVenta: number): number => {
+      if (medioPagoSeleccionado !== 'efectivo') return 0;
+      return Math.max(0, totalVenta - montoEfectivoRecibido);
+    },
+    [medioPagoSeleccionado, montoEfectivoRecibido],
+  );
+
+  /**
+   * Verifica si el pago configurado cubre el total de la factura.
    */
   const esPagoValido = useCallback(
     (totalVenta: number): boolean => {
       if (totalVenta <= 0) return false;
-      if (medioPagoPrincipal === 'efectivo') {
+      if (medioPagoSeleccionado === 'efectivo') {
         return montoEfectivoRecibido >= totalVenta;
       }
       return true;
     },
-    [medioPagoPrincipal, montoEfectivoRecibido],
+    [medioPagoSeleccionado, montoEfectivoRecibido],
   );
 
   /**
-   * Selección rápida de denominación de billetes
+   * Suma un billete o denominación rápida al monto de efectivo recibido.
    */
-  const establecerMontoEfectivo = useCallback((monto: number) => {
-    setMontoEfectivoRecibido(monto);
-  }, []);
-
-  const agregarDenominacion = useCallback((denominacion: number) => {
-    setMontoEfectivoRecibido((actual) => actual + denominacion);
+  const agregarDenominacionEfectivo = useCallback((denominacion: number) => {
+    setMontoEfectivoRecibido((prev) => prev + denominacion);
   }, []);
 
   /**
-   * Procesa la emisión de la factura hacia el backend
+   * Reinicia el formulario de pago para una nueva venta.
    */
-  const procesarCobro = async (
-    items: ItemCarritoPos[],
-    totalVenta: number,
-    cliente: ClienteDto,
-  ): Promise<FacturaDto> => {
-    if (items.length === 0) {
-      throw new Error('El carrito no contiene productos.');
-    }
-    if (!esPagoValido(totalVenta)) {
-      throw new Error('El monto recibido es insuficiente para cubrir el total de la venta.');
-    }
-
-    setIsEmitiendo(true);
-    setErrorEmision(null);
-
-    try {
-      // El cliente es siempre uno real (buscado o creado por el cajero); nunca se crea uno implícito
-      const clienteId = cliente.id;
-
-      // Estructura de pagos: la API exige que la suma de pagos sea exactamente igual al total
-      const pagos: PagoFacturaInput[] = [];
-
-      if (medioPagoPrincipal === 'efectivo') {
-        pagos.push({
-          medioPago: 'efectivo',
-          monto: totalVenta,
-        });
-      } else if (medioPagoPrincipal === 'tarjeta') {
-        pagos.push({
-          medioPago: 'tarjeta',
-          monto: totalVenta,
-          referenciaTransaccion: referenciaTarjeta.trim() || undefined,
-        });
-      } else if (medioPagoPrincipal === 'transferencia') {
-        pagos.push({
-          medioPago: 'transferencia',
-          monto: totalVenta,
-          referenciaTransaccion: referenciaTransferencia.trim() || undefined,
-        });
-      }
-
-      const inputItems = items.map((i) => ({
-        productoId: i.productoId,
-        cantidad: i.cantidad,
-        precioUnitario: i.precioUnitario,
-        descuento: i.descuento || 0,
-      }));
-
-      const factura = await posService.emitirFactura({
-        clienteId,
-        items: inputItems,
-        pagos,
-        esB2B: cliente.tipoCliente === 'B2B',
-      });
-
-      setFacturaEmitida(factura);
-      return factura;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al emitir la factura.';
-      setErrorEmision(msg);
-      throw err;
-    } finally {
-      setIsEmitiendo(false);
-    }
-  };
-
-  /**
-   * Resetea el formulario de cobro para una nueva venta
-   */
-  const reiniciarCobro = useCallback(() => {
-    setMedioPagoPrincipal('efectivo');
-    setMontoEfectivoRecibido(0);
+  const reiniciarFormularioCobro = useCallback((totalPorDefecto = 0) => {
+    setMedioPagoSeleccionado('efectivo');
+    setMontoEfectivoRecibido(totalPorDefecto);
     setReferenciaTarjeta('');
     setReferenciaTransferencia('');
     setErrorEmision(null);
-    setFacturaEmitida(null);
   }, []);
 
+  /**
+   * Emite la factura en el backend con validación transaccional de stock y pagos.
+   */
+  const confirmarYEmitirFactura = useCallback(
+    async (params: {
+      cliente: ClienteDto;
+      items: ItemCarritoPos[];
+      totalVenta: number;
+    }): Promise<{ factura: FacturaDto; montoEfectivo: number; montoOtros: number; cambio: number }> => {
+      const { cliente, items, totalVenta } = params;
+
+      if (!cliente?.id) {
+        const msg = 'Selecciona un cliente antes de emitir la factura.';
+        setErrorEmision(msg);
+        throw new Error(msg);
+      }
+
+      if (items.length === 0) {
+        const msg = 'El carrito de venta está vacío.';
+        setErrorEmision(msg);
+        throw new Error(msg);
+      }
+
+      if (!esPagoValido(totalVenta)) {
+        const msg = 'El monto recibido en efectivo es insuficiente para cubrir el total de la venta.';
+        setErrorEmision(msg);
+        throw new Error(msg);
+      }
+
+      setIsEmitiendo(true);
+      setErrorEmision(null);
+
+      try {
+        // El backend exige que la suma de pagos sea exactamente igual al total de la factura
+        const pagoInput: PagoFacturaInput = {
+          medioPago: medioPagoSeleccionado,
+          monto: totalVenta,
+          referenciaTransaccion:
+            medioPagoSeleccionado === 'tarjeta'
+              ? referenciaTarjeta.trim() || null
+              : medioPagoSeleccionado === 'transferencia'
+                ? referenciaTransferencia.trim() || null
+                : null,
+        };
+
+        const facturaEmitida = await service.emitirFactura({
+          clienteId: cliente.id,
+          esB2B: false,
+          items: items.map((it) => ({
+            productoId: it.productoId,
+            cantidad: it.cantidad,
+            descuento: it.descuento,
+          })),
+          pagos: [pagoInput],
+        });
+
+        const cambio = calcularCambio(totalVenta);
+        setUltimaFacturaEmitida(facturaEmitida);
+        setUltimoCambioEntregado(cambio);
+
+        const montoEfectivo = medioPagoSeleccionado === 'efectivo' ? totalVenta : 0;
+        const montoOtros = medioPagoSeleccionado !== 'efectivo' ? totalVenta : 0;
+
+        return {
+          factura: facturaEmitida,
+          montoEfectivo,
+          montoOtros,
+          cambio,
+        };
+      } catch (err: unknown) {
+        const msg = extraerMensajeError(err, 'Error al procesar y emitir la factura.');
+        setErrorEmision(msg);
+        throw new Error(msg);
+      } finally {
+        setIsEmitiendo(false);
+      }
+    },
+    [
+      service,
+      medioPagoSeleccionado,
+      referenciaTarjeta,
+      referenciaTransferencia,
+      esPagoValido,
+      calcularCambio,
+    ],
+  );
+
   return {
-    medioPagoPrincipal,
-    setMedioPagoPrincipal,
+    medioPagoSeleccionado,
+    setMedioPagoSeleccionado,
     montoEfectivoRecibido,
     setMontoEfectivoRecibido,
     referenciaTarjeta,
@@ -156,12 +187,15 @@ export function usePosCobro() {
     setReferenciaTransferencia,
     isEmitiendo,
     errorEmision,
-    facturaEmitida,
+    limpiarError,
+    ultimaFacturaEmitida,
+    setUltimaFacturaEmitida,
+    ultimoCambioEntregado,
     calcularCambio,
+    calcularFaltante,
     esPagoValido,
-    establecerMontoEfectivo,
-    agregarDenominacion,
-    procesarCobro,
-    reiniciarCobro,
+    agregarDenominacionEfectivo,
+    reiniciarFormularioCobro,
+    confirmarYEmitirFactura,
   };
 }
