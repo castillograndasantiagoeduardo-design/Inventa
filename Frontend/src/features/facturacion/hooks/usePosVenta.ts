@@ -1,140 +1,192 @@
 'use client';
 
 /**
- * usePosVenta.ts — Hook para gestionar el carrito de venta activa del terminal POS.
+ * usePosVenta.ts — Hook de gestión del Carrito de Venta y Totales en la terminal POS.
  *
- * Principio SOLID:
- * - Single Responsibility: Mantiene el estado en memoria de los ítems agregados,
- *   sus cantidades, descuentos y los cálculos financieros con precisión decimal.
+ * Contrato del hook:
+ * - Administra los ítems del carrito de venta con validación de stock disponible en sede.
+ * - Todas las acciones están memorizadas con `useCallback` y son funciones puras sin efectos secundarios
+ *   dentro de updaters de estado.
+ * - Deriva `resumen` (`subtotal`, `descuentos`, `iva`, `total`, `totalItems`, `tieneItems`) en un único `useMemo`.
  */
 
-import { useState, useCallback, useMemo } from 'react';
-import type { ProductoPos, ItemCarritoPos } from '../types/pos.types';
+import { useState, useMemo, useCallback } from 'react';
+import type { ItemCarritoPos, ProductoPos } from '../types/pos.types';
 
 export function usePosVenta() {
   const [items, setItems] = useState<ItemCarritoPos[]>([]);
+  const [errorStock, setErrorStock] = useState<string | null>(null);
+
+  const limpiarErrorStock = useCallback(() => {
+    setErrorStock(null);
+  }, []);
 
   /**
-   * Añade un producto al carrito o incrementa su cantidad si ya existe.
+   * Agrega un producto al carrito o incrementa su cantidad si ya existe,
+   * validando el límite de stock físico en la sucursal.
    */
-  const agregarProducto = useCallback((producto: ProductoPos, cantidad: number = 1) => {
-    setItems((actuales) => {
-      const index = actuales.findIndex((i) => i.productoId === producto.id);
-      if (index >= 0) {
-        const itemActual = actuales[index];
-        // Nunca más unidades que las existencias reales de la sede (el trigger de BD también lo valida)
-        const nuevaCantidad = Math.min(itemActual.cantidad + cantidad, itemActual.stockDisponible);
-        if (nuevaCantidad === itemActual.cantidad) return actuales;
-        const subtotal = Math.round(nuevaCantidad * itemActual.precioUnitario * 100) / 100;
+  const agregarProducto = useCallback((producto: ProductoPos): boolean => {
+    setErrorStock(null);
 
-        const copia = [...actuales];
-        copia[index] = {
-          ...itemActual,
+    if (producto.stockActual <= 0) {
+      setErrorStock(`Sin stock disponible para "${producto.nombre}" en esta sucursal.`);
+      return false;
+    }
+
+    let excedioStock = false;
+
+    setItems((prev) => {
+      const idx = prev.findIndex((i) => i.productoId === producto.id);
+      if (idx >= 0) {
+        const existente = prev[idx];
+        const nuevaCantidad = existente.cantidad + 1;
+
+        if (nuevaCantidad > producto.stockActual) {
+          excedioStock = true;
+          return prev;
+        }
+
+        const actualizado: ItemCarritoPos = {
+          ...existente,
           cantidad: nuevaCantidad,
-          subtotal,
+          stockDisponible: producto.stockActual,
+          subtotal: Math.max(0, existente.precioUnitario * nuevaCantidad - existente.descuento),
         };
+        const copia = [...prev];
+        copia[idx] = actualizado;
         return copia;
       }
 
-      if (producto.stockActual <= 0) return actuales;
-      cantidad = Math.min(cantidad, producto.stockActual);
-      const subtotal = Math.round(cantidad * producto.precioVenta * 100) / 100;
-      return [
-        ...actuales,
-        {
-          productoId: producto.id,
-          sku: producto.sku,
-          nombre: producto.nombre,
-          precioUnitario: producto.precioVenta,
-          cantidad,
-          stockDisponible: producto.stockActual,
-          descuento: 0,
-          subtotal,
-        },
-      ];
+      const nuevoItem: ItemCarritoPos = {
+        productoId: producto.id,
+        sku: producto.sku,
+        nombre: producto.nombre,
+        precioUnitario: producto.precioVenta,
+        cantidad: 1,
+        stockDisponible: producto.stockActual,
+        descuento: 0,
+        subtotal: producto.precioVenta,
+      };
+      return [...prev, nuevoItem];
     });
+
+    if (excedioStock) {
+      setErrorStock(
+        `Stock máximo alcanzado (${producto.stockActual} uds) para "${producto.nombre}".`,
+      );
+      return false;
+    }
+
+    return true;
   }, []);
 
   /**
-   * Modifica directamente la cantidad de un producto en el carrito.
+   * Modifica la cantidad de un ítem existente en el carrito.
    */
-  const actualizarCantidad = useCallback((productoId: string, cantidad: number) => {
-    if (cantidad <= 0) {
-      setItems((actuales) => actuales.filter((i) => i.productoId !== productoId));
+  const actualizarCantidad = useCallback((productoId: string, nuevaCantidad: number) => {
+    setErrorStock(null);
+
+    if (nuevaCantidad <= 0) {
+      setItems((prev) => prev.filter((item) => item.productoId !== productoId));
       return;
     }
 
-    setItems((actuales) =>
-      actuales.map((i) => {
-        if (i.productoId !== productoId) return i;
-        const cantidadValida = Math.min(cantidad, i.stockDisponible);
-        const subtotal = Math.round(cantidadValida * i.precioUnitario * 100) / 100;
+    let itemExcedido: ItemCarritoPos | null = null;
+
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.productoId !== productoId) return item;
+
+        if (nuevaCantidad > item.stockDisponible) {
+          itemExcedido = item;
+          return item;
+        }
+
         return {
-          ...i,
-          cantidad: cantidadValida,
-          subtotal,
+          ...item,
+          cantidad: nuevaCantidad,
+          subtotal: Math.max(0, item.precioUnitario * nuevaCantidad - item.descuento),
         };
       }),
     );
+
+    if (itemExcedido) {
+      const refItem = itemExcedido as ItemCarritoPos;
+      setErrorStock(
+        `Solo hay ${refItem.stockDisponible} unidades disponibles de "${refItem.nombre}".`,
+      );
+    }
   }, []);
 
   /**
-   * Aplica un descuento en valor absoluto o porcentaje al ítem.
+   * Aplica un descuento monetario (COP) a una línea del carrito.
    */
-  const actualizarDescuento = useCallback((productoId: string, descuento: number) => {
-    setItems((actuales) =>
-      actuales.map((i) => {
-        if (i.productoId !== productoId) return i;
-        const subtotalBruto = i.cantidad * i.precioUnitario;
-        const subtotal = Math.max(0, Math.round((subtotalBruto - descuento) * 100) / 100);
+  const aplicarDescuentoItem = useCallback((productoId: string, descuento: number) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.productoId !== productoId) return item;
+        const bruto = item.precioUnitario * item.cantidad;
+        const descValido = Math.min(Math.max(0, descuento), bruto);
         return {
-          ...i,
-          descuento,
-          subtotal,
+          ...item,
+          descuento: descValido,
+          subtotal: bruto - descValido,
         };
       }),
     );
   }, []);
 
   /**
-   * Remueve un ítem del carrito.
+   * Elimina un ítem del carrito.
    */
   const eliminarItem = useCallback((productoId: string) => {
-    setItems((actuales) => actuales.filter((i) => i.productoId !== productoId));
+    setItems((prev) => prev.filter((item) => item.productoId !== productoId));
   }, []);
 
   /**
-   * Vacía el carrito completo para un nuevo ticket de venta.
+   * Vacía completamente el carrito tras finalizar o cancelar una venta.
    */
   const limpiarCarrito = useCallback(() => {
     setItems([]);
+    setErrorStock(null);
   }, []);
 
   /**
-   * Totales financieros calculados en tiempo real.
+   * Cálculo derivado de totales de la orden actual en un solo useMemo.
+   * Nota: El backend actualmente calcula IVA = 0 y total = suma de subtotales.
    */
-  const totales = useMemo(() => {
-    const subtotal = items.reduce((acc, curr) => acc + curr.subtotal, 0);
-    // IVA en el sistema actual es 0 (o calculado dentro del precio de venta)
+  const resumen = useMemo(() => {
+    const subtotalBruto = items.reduce((acc, it) => acc + it.precioUnitario * it.cantidad, 0);
+    const totalDescuentos = items.reduce((acc, it) => acc + it.descuento, 0);
+    const subtotalNeto = items.reduce((acc, it) => acc + it.subtotal, 0);
     const iva = 0;
-    const total = Math.round((subtotal + iva) * 100) / 100;
-    const cantidadItems = items.reduce((acc, curr) => acc + curr.cantidad, 0);
+    const total = subtotalNeto + iva;
+    const cantidadArticulos = items.reduce((acc, it) => acc + it.cantidad, 0);
 
     return {
-      subtotal,
+      subtotalBruto,
+      totalDescuentos,
+      subtotal: subtotalNeto,
       iva,
       total,
-      cantidadItems,
+      cantidadArticulos,
+      totalItems: items.length,
       tieneItems: items.length > 0,
     };
   }, [items]);
 
   return {
     items,
-    totales,
+    errorStock,
+    limpiarErrorStock,
+    setErrorStock,
+    resumen,
+    totales: resumen,
+    totalItems: resumen.totalItems,
+    tieneItems: resumen.tieneItems,
     agregarProducto,
     actualizarCantidad,
-    actualizarDescuento,
+    aplicarDescuentoItem,
     eliminarItem,
     limpiarCarrito,
   };
