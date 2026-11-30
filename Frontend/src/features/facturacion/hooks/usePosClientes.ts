@@ -1,88 +1,142 @@
 'use client';
 
 /**
- * usePosClientes.ts — Hook para búsqueda, selección y registro ágil de clientes en el POS.
+ * usePosClientes.ts — Hook de selección, búsqueda y creación de clientes en la terminal POS.
+ *
+ * Contrato del hook:
+ * - Recibe `service: IPosService = posService` por inyección de dependencias (DIP).
+ * - Filtra por `MIN_CARACTERES_BUSQUEDA_CLIENTE` y aplica debounce con `DEBOUNCE_BUSQUEDA_CLIENTE_MS`.
+ * - Descarta respuestas fuera de orden mediante `requestIdRef`.
+ * - Expone `error`, `busquedaRealizada`, `terminoValido` y `limpiarError()` para diferenciar estados en UI.
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { posService } from '../api';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { posService } from '../api/pos.service';
+import type { IPosService } from '../api/pos.interface';
 import type { ClienteDto, CrearClienteInput } from '../types/pos.types';
+import {
+  MIN_CARACTERES_BUSQUEDA_CLIENTE,
+  DEBOUNCE_BUSQUEDA_CLIENTE_MS,
+} from '../lib/pos.constants';
+import { extraerMensajeError } from '../lib/pos.errors';
 
-export function usePosClientes() {
-  // Sin cliente por defecto: el cajero busca o crea el cliente real de cada venta
+export function usePosClientes(service: IPosService = posService) {
   const [clienteSeleccionado, setClienteSeleccionado] = useState<ClienteDto | null>(null);
   const [clientesEncontrados, setClientesEncontrados] = useState<ClienteDto[]>([]);
   const [terminoBusqueda, setTerminoBusqueda] = useState<string>('');
   const [isBuscando, setIsBuscando] = useState<boolean>(false);
   const [isCreando, setIsCreando] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [busquedaRealizada, setBusquedaRealizada] = useState<boolean>(false);
+
+  const requestIdRef = useRef<number>(0);
+
+  const terminoLimpio = terminoBusqueda.trim();
+  const terminoValido = terminoLimpio.length >= MIN_CARACTERES_BUSQUEDA_CLIENTE;
+
+  const limpiarError = useCallback(() => {
+    setError(null);
+  }, []);
 
   /**
-   * Búsqueda en tiempo real con debounce
+   * Busca clientes en el directorio de la empresa cuando hay un término válido.
    */
+  const buscarClientes = useCallback(
+    async (texto?: string) => {
+      const consulta = (texto ?? '').trim();
+      if (consulta.length < MIN_CARACTERES_BUSQUEDA_CLIENTE) {
+        requestIdRef.current += 1;
+        setClientesEncontrados([]);
+        setIsBuscando(false);
+        setBusquedaRealizada(false);
+        return;
+      }
+
+      const currentRequestId = ++requestIdRef.current;
+      setIsBuscando(true);
+      setError(null);
+
+      try {
+        const resultados = await service.buscarClientes(consulta);
+        if (currentRequestId !== requestIdRef.current) return;
+        setClientesEncontrados(resultados);
+        setBusquedaRealizada(true);
+      } catch (err: unknown) {
+        if (currentRequestId !== requestIdRef.current) return;
+        const msg = extraerMensajeError(err, 'No fue posible consultar el directorio de clientes.');
+        setError(msg);
+        setClientesEncontrados([]);
+        setBusquedaRealizada(true);
+      } finally {
+        if (currentRequestId === requestIdRef.current) {
+          setIsBuscando(false);
+        }
+      }
+    },
+    [service],
+  );
+
+  // Búsqueda con debounce y protección contra respuestas obsoletas
   useEffect(() => {
-    if (!terminoBusqueda.trim() || terminoBusqueda.trim().length < 2) {
+    if (!terminoValido) {
+      requestIdRef.current += 1;
       setClientesEncontrados([]);
       setIsBuscando(false);
+      setBusquedaRealizada(false);
       return;
     }
 
-    const timer = setTimeout(async () => {
-      setIsBuscando(true);
-      setError(null);
-      try {
-        const resultados = await posService.buscarClientes(terminoBusqueda.trim());
-        setClientesEncontrados(resultados);
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Error al buscar clientes.');
-      } finally {
-        setIsBuscando(false);
-      }
-    }, 280);
+    const timer = setTimeout(() => {
+      void buscarClientes(terminoLimpio);
+    }, DEBOUNCE_BUSQUEDA_CLIENTE_MS);
 
     return () => clearTimeout(timer);
-  }, [terminoBusqueda]);
+  }, [terminoLimpio, terminoValido, buscarClientes]);
+
+  /**
+   * Registra un nuevo cliente desde la ventana rápida del POS y lo asigna a la venta.
+   */
+  const crearYSeleccionarCliente = useCallback(
+    async (input: CrearClienteInput): Promise<ClienteDto> => {
+      setIsCreando(true);
+      setError(null);
+      try {
+        const { cliente } = await service.crearCliente(input);
+        setClienteSeleccionado(cliente);
+        return cliente;
+      } catch (err: unknown) {
+        const msg = extraerMensajeError(err, 'Error al registrar el cliente.');
+        setError(msg);
+        throw new Error(msg);
+      } finally {
+        setIsCreando(false);
+      }
+    },
+    [service],
+  );
 
   const seleccionarCliente = useCallback((cliente: ClienteDto) => {
     setClienteSeleccionado(cliente);
-    setTerminoBusqueda('');
-    setClientesEncontrados([]);
   }, []);
 
   const limpiarCliente = useCallback(() => {
     setClienteSeleccionado(null);
-    setTerminoBusqueda('');
-    setClientesEncontrados([]);
   }, []);
-
-  const crearClienteRapido = async (input: CrearClienteInput): Promise<ClienteDto> => {
-    setIsCreando(true);
-    setError(null);
-    try {
-      const res = await posService.crearCliente(input);
-      setClienteSeleccionado(res.cliente);
-      setTerminoBusqueda('');
-      setClientesEncontrados([]);
-      return res.cliente;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al registrar cliente.';
-      setError(msg);
-      throw err;
-    } finally {
-      setIsCreando(false);
-    }
-  };
 
   return {
     clienteSeleccionado,
     clientesEncontrados,
     terminoBusqueda,
     setTerminoBusqueda,
+    terminoValido,
+    busquedaRealizada,
     isBuscando,
     isCreando,
     error,
+    limpiarError,
     seleccionarCliente,
     limpiarCliente,
-    crearClienteRapido,
+    buscarClientes,
+    crearYSeleccionarCliente,
   };
 }
