@@ -238,3 +238,136 @@ Deno.test('Catálogo Dinámico: expone únicamente herramientas autorizadas para
   assertEquals(toolsSuperAdmin.some((t) => t.name === 'test-lectura'), true);
   assertEquals(toolsSuperAdmin.some((t) => t.name === 'test-financiera'), true); // VISIBLE
 });
+
+// ─── 6. Pruebas de Alcance por Nombre de Sucursal y Multi-Sede (Fase 1.c) ─────
+
+Deno.test('McpAuthorizationGateway: usuario NO global de 1 sede no puede salir de su sucursal ni siquiera pidiendo otra por nombre', async () => {
+  const container = crearMockContainer();
+  (container as any).administracion = {
+    listarSucursales: {
+      execute: () =>
+        Promise.resolve(
+          Result.ok([
+            { id: 1, nombre: 'Sede Principal', isActive: true },
+            { id: 2, nombre: 'Sucursal Norte', isActive: true },
+            { id: 3, nombre: 'Sucursal Sur', isActive: true },
+          ]),
+        ),
+    },
+  };
+
+  const session = crearSesionUsuario(['mcp:consultar'], false, 2); // Asignado solo a Sucursal 2
+  let argsRecibidos: any = null;
+
+  const schema = z.object({
+    sucursal: z.union([z.string(), z.number()]).optional(),
+    sucursalId: z.number().optional(),
+  });
+
+  await McpAuthorizationGateway.procesarTool({
+    toolName: 'consulta-stock',
+    permisoRequerido: 'mcp:consultar',
+    schema,
+    args: { sucursal: 'Sucursal Sur', sucursalId: 3 }, // Intenta consultar sede 3 por nombre e ID
+    sessionContext: session,
+    container,
+    handler: (argsValidados) => {
+      argsRecibidos = argsValidados;
+      return Promise.resolve(Result.ok({ ok: true }));
+    },
+  });
+
+  // El gateway sobrescribe siempre sucursalId con 2 y elimina el parámetro sucursal
+  assertEquals(argsRecibidos.sucursalId, 2);
+  assertEquals(argsRecibidos.sucursal, undefined);
+});
+
+Deno.test('McpAuthorizationGateway: usuario NO global con varias sucursales puede elegir entre las suyas pero es bloqueado si pide una ajena', async () => {
+  const container = crearMockContainer();
+  (container as any).administracion = {
+    listarSucursales: {
+      execute: () =>
+        Promise.resolve(
+          Result.ok([
+            { id: 1, nombre: 'Sede Principal', isActive: true },
+            { id: 2, nombre: 'Sucursal Norte', isActive: true },
+            { id: 3, nombre: 'Sucursal Sur', isActive: true },
+          ]),
+        ),
+    },
+  };
+
+  const sessionMulti: McpSessionContext = {
+    ...crearSesionUsuario(['mcp:consultar'], false, 1),
+    sucursalesPermitidas: [1, 2], // Tiene acceso a 1 y 2, pero NO a 3
+  };
+
+  const schema = z.object({
+    sucursal: z.union([z.string(), z.number()]).optional(),
+    sucursalId: z.number().optional(),
+  });
+
+  // 1. Pide una de sus sedes por nombre con tildes/mayúsculas ("sucursal nórte") -> Permitido (ID 2)
+  let idResuelto: number | undefined;
+  const resPermitida = await McpAuthorizationGateway.procesarTool({
+    toolName: 'consulta-stock',
+    permisoRequerido: 'mcp:consultar',
+    schema,
+    args: { sucursal: 'sucursal nórte' },
+    sessionContext: sessionMulti,
+    container,
+    handler: (argsValidados) => {
+      idResuelto = argsValidados.sucursalId;
+      return Promise.resolve(Result.ok({ ok: true }));
+    },
+  });
+  assertEquals(Boolean(resPermitida.isError), false);
+  assertEquals(idResuelto, 2);
+
+  // 2. Pide la sede 3 ("Sucursal Sur") fuera de su alcance -> Bloqueado antes del handler
+  let handlerLlamado = false;
+  const resBloqueada = await McpAuthorizationGateway.procesarTool({
+    toolName: 'consulta-stock',
+    permisoRequerido: 'mcp:consultar',
+    schema,
+    args: { sucursal: 'Sucursal Sur' },
+    sessionContext: sessionMulti,
+    container,
+    handler: () => {
+      handlerLlamado = true;
+      return Promise.resolve(Result.ok({ ok: true }));
+    },
+  });
+  assertEquals(resBloqueada.isError, true);
+  assertEquals(handlerLlamado, false);
+  assertEquals(
+    resBloqueada.content[0].text.includes('No cuentas con los permisos necesarios'),
+    true,
+  );
+});
+
+Deno.test('McpAuthorizationGateway: usuario NO global sin ninguna sucursal asignada recibe error claro sin fallback a sede 1', async () => {
+  const container = crearMockContainer();
+  const sessionSinSede: McpSessionContext = {
+    ...crearSesionUsuario(['mcp:consultar'], false, 1),
+    sucursalId: null,
+    sucursalesPermitidas: [],
+  };
+
+  let handlerLlamado = false;
+  const res = await McpAuthorizationGateway.procesarTool({
+    toolName: 'consulta-stock',
+    permisoRequerido: 'mcp:consultar',
+    args: {},
+    sessionContext: sessionSinSede,
+    container,
+    handler: () => {
+      handlerLlamado = true;
+      return Promise.resolve(Result.ok({}));
+    },
+  });
+
+  assertEquals(res.isError, true);
+  assertEquals(handlerLlamado, false);
+});
+
