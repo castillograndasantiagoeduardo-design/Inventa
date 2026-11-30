@@ -90,8 +90,10 @@ export function PosTurnoModal({
   };
 
   const valorNumerico = parseFloat(montoInput) || 0;
+  const diferenciaArqueo = valorNumerico - efectivoEsperado;
 
   if (resumenCierre) {
+    const diferenciaFinal = (resumenCierre.fondoFinal ?? 0) - efectivoEsperado;
     return (
       <PosModalShell
         isOpen={isOpen}
@@ -140,6 +142,24 @@ export function PosTurnoModal({
               <span className="font-semibold text-text">Fondo Final Declarado:</span>
               <span className="font-titulos font-bold text-base text-brand-600 dark:text-brand-300 tabular-nums">
                 {formatoCOP(resumenCierre.fondoFinal ?? 0)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="text-text-muted">Diferencia de Arqueo:</span>
+              <span
+                className={`font-mono font-semibold tabular-nums ${
+                  diferenciaFinal === 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : diferenciaFinal > 0
+                      ? 'text-brand-600 dark:text-brand-300'
+                      : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {diferenciaFinal === 0
+                  ? 'Caja cuadrada ($ 0)'
+                  : diferenciaFinal > 0
+                    ? `Sobrante +${formatoCOP(diferenciaFinal)}`
+                    : `Faltante -${formatoCOP(Math.abs(diferenciaFinal))}`}
               </span>
             </div>
           </div>
@@ -316,6 +336,15 @@ export function PosTurnoModal({
             etiqueta="Efectivo Físico Contado en Caja (COP)"
             htmlFor="pos-fondo-final"
             requerido
+            accionDerecha={
+              <button
+                type="button"
+                onClick={() => setMontoInput(String(efectivoEsperado))}
+                className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 hover:underline cursor-pointer"
+              >
+                Usar monto esperado
+              </button>
+            }
           >
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-sm pointer-events-none">
@@ -334,6 +363,45 @@ export function PosTurnoModal({
               />
             </div>
           </PosCampo>
+
+          {/* Indicador semántico en vivo de diferencia de arqueo */}
+          <div
+            className={`p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+              diferenciaArqueo === 0
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
+                : diferenciaArqueo > 0
+                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-600 dark:text-brand-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-300'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {diferenciaArqueo === 0 ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              )}
+              <div>
+                <span className="font-semibold block">
+                  {diferenciaArqueo === 0
+                    ? 'Caja cuadrada'
+                    : diferenciaArqueo > 0
+                      ? 'Sobrante en caja'
+                      : 'Faltante en caja'}
+                </span>
+                <span className="text-[11px] opacity-85">
+                  {diferenciaArqueo === 0
+                    ? 'El conteo físico coincide exactamente con el esperado'
+                    : diferenciaArqueo > 0
+                      ? 'El efectivo contado supera el saldo esperado del turno'
+                      : 'Verifica billetes y monedas antes de confirmar el cierre'}
+                </span>
+              </div>
+            </div>
+            <span className="font-titulos font-bold text-sm tabular-nums shrink-0">
+              {diferenciaArqueo > 0 ? '+' : diferenciaArqueo < 0 ? '-' : ''}
+              {formatoCOP(Math.abs(diferenciaArqueo))}
+            </span>
+          </div>
         </form>
       )}
     </PosModalShell>
