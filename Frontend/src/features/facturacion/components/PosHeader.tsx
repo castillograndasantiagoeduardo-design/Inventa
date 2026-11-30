@@ -53,7 +53,7 @@ export function PosHeader({
   onAbrirAlertaAdmin,
   onLogout,
 }: PosHeaderProps) {
-  const tieneTurno = Boolean(turnoActivo && turnoActivo.estado === 'abierto');
+  const tieneTurno = Boolean(turnoActivo && turnoActivo.estaAbierto);
   const [modo, setModo] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
