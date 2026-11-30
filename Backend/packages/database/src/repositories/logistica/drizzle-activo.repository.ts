@@ -1,6 +1,9 @@
 import { and, count, eq, exists, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { Database } from '../../client.ts';
 import { activos, categoriasActivos, asignacionesActivos } from '../../schema/logistica.schema.ts';
+import { areas, empleados, sucursales } from '../../schema/administracion.schema.ts';
+import { usuarios } from '../../schema/autenticacion.schema.ts';
 import {
   Activo,
   DatosActualizarActivo,
@@ -12,6 +15,11 @@ import {
 } from '@inventa/core';
 import { activoFromRow, ActivoJoinRow } from '../../mappers/logistica/activo.mapper.ts';
 
+const custodioEmpleado = alias(empleados, 'custodio_empleado');
+const custodioArea = alias(areas, 'custodio_area');
+const asignadorUsuario = alias(usuarios, 'asignador_usuario');
+const asignadorEmpleado = alias(empleados, 'asignador_empleado');
+
 const SELECCION = {
   id: activos.id_activo,
   codigoActivo: activos.codigo_activo,
@@ -19,11 +27,15 @@ const SELECCION = {
   categoriaActivoId: activos.categoria_activo_id,
   categoriaNombre: categoriasActivos.nombre,
   sucursalId: activos.sucursal_id,
+  sucursalNombre: sucursales.nombre,
   estado: activos.estado,
   valorAdquisicion: activos.valor_adquisicion,
   fechaAdquisicion: activos.fecha_adquisicion,
   condicion: activos.condicion,
   isActive: activos.is_active,
+  empleadoNombre: custodioEmpleado.nombre,
+  areaNombre: custodioArea.nombre,
+  asignadoPorNombre: sql<string | null>`COALESCE(${asignadorEmpleado.nombre}, ${asignadorUsuario.email})`,
 };
 
 export class DrizzleActivoRepository implements IActivoRepository {
@@ -33,7 +45,20 @@ export class DrizzleActivoRepository implements IActivoRepository {
     return this.db
       .select(SELECCION)
       .from(activos)
-      .leftJoin(categoriasActivos, eq(activos.categoria_activo_id, categoriasActivos.id_categoria_activo));
+      .leftJoin(categoriasActivos, eq(activos.categoria_activo_id, categoriasActivos.id_categoria_activo))
+      .leftJoin(sucursales, eq(activos.sucursal_id, sucursales.id_sucursal))
+      .leftJoin(
+        asignacionesActivos,
+        and(
+          eq(asignacionesActivos.activo_id, activos.id_activo),
+          eq(asignacionesActivos.estado, 'activa'),
+          isNull(asignacionesActivos.fecha_devolucion_real),
+        ),
+      )
+      .leftJoin(custodioEmpleado, eq(asignacionesActivos.empleado_id, custodioEmpleado.id_empleado))
+      .leftJoin(custodioArea, eq(asignacionesActivos.area_id, custodioArea.id_area))
+      .leftJoin(asignadorUsuario, eq(asignacionesActivos.asignado_por, asignadorUsuario.id_usuario))
+      .leftJoin(asignadorEmpleado, eq(asignadorUsuario.empleado_id, asignadorEmpleado.id_empleado));
   }
 
   public async listar(filtros: FiltrosListarActivos): Promise<ResultadoPaginado<Activo>> {

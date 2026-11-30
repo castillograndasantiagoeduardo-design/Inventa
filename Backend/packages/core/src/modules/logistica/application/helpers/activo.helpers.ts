@@ -32,11 +32,15 @@ export function aActivoResponse(activo: Activo): ActivoResponse {
     categoriaActivoId: activo.categoriaActivoId,
     categoriaNombre: activo.categoriaNombre,
     sucursalId: activo.sucursalId,
+    sucursalNombre: activo.sucursalNombre,
     estado: activo.estado,
     valorAdquisicion: activo.valorAdquisicion,
     fechaAdquisicion: activo.fechaAdquisicion,
     condicion: activo.condicion,
     isActive: activo.isActive,
+    empleadoNombre: activo.empleadoNombre,
+    areaNombre: activo.areaNombre,
+    asignadoPorNombre: activo.asignadoPorNombre,
   };
 }
 

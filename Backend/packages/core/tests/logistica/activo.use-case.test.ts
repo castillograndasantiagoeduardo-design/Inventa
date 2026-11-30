@@ -3,6 +3,7 @@ import {
   Activo,
   CategoriaActivo,
   EditarActivoUseCase,
+  ListarActivosUseCase,
   ListarMantenimientosUseCase,
   IActivoRepository,
   ICategoriaActivoRepository,
@@ -470,3 +471,55 @@ Deno.test('ListarMantenimientosUseCase: lista mantenimientos con alcance y resum
   assertEquals(res.value.items[0].activoCodigo, 'ACT-001');
   assertEquals(res.value.resumen?.enCurso, 1);
 });
+
+Deno.test('ListarActivosUseCase: incluye custodio (empleadoNombre/areaNombre), asignadoPorNombre y respeta alcance', async () => {
+  const activoRepo = new FakeActivoRepository();
+  activoRepo.activos.push(
+    new Activo(
+      'act-asig-1',
+      'ACT-101',
+      'Portátil ThinkPad',
+      1,
+      'Cómputo',
+      1,
+      'asignado',
+      3500000,
+      '2026-03-01',
+      'Excelente',
+      true,
+      'Sede Principal',
+      'Carlos Pérez',
+      'Tecnología',
+      'Laura Supervisora',
+    ),
+  );
+
+  const resolverAlcance = new ResolverAlcanceSucursalUseCase(mockUsuarioRepo, mockRolRepo, mockSucursalesRepo([1]));
+  const useCase = new ListarActivosUseCase(activoRepo, resolverAlcance);
+
+  // 1. Consulta en su sucursal autorizada (1)
+  const res = await useCase.execute({
+    usuarioId: 'usr-1',
+    sucursalId: 1,
+    page: 1,
+    limit: 20,
+  });
+  assertEquals(res.isSuccess, true);
+  assertEquals(res.value.items.length, 1);
+  assertEquals(res.value.items[0].empleadoNombre, 'Carlos Pérez');
+  assertEquals(res.value.items[0].areaNombre, 'Tecnología');
+  assertEquals(res.value.items[0].asignadoPorNombre, 'Laura Supervisora');
+  assertEquals(res.value.items[0].sucursalNombre, 'Sede Principal');
+  assertEquals(res.value.resumen?.asignados, 1);
+
+  // 2. Consulta en otra sucursal no autorizada (2) -> SUCURSAL_FUERA_DE_ALCANCE
+  const resAjena = await useCase.execute({
+    usuarioId: 'usr-1',
+    sucursalId: 2,
+    page: 1,
+    limit: 20,
+  });
+  assertEquals(resAjena.isFailure, true);
+  assertEquals(resAjena.error.code, 'SUCURSAL_FUERA_DE_ALCANCE');
+});
+

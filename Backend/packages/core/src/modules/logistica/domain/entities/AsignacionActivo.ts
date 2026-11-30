@@ -21,6 +21,7 @@ export class AsignacionActivo {
     public readonly fechaDevolucionReal: Date | null,
     public readonly estado: EstadoAsignacion,
     public readonly observaciones: string | null,
+    public readonly asignadoPorNombre: string | null = null,
   ) {}
 
   public get estaVigente(): boolean {

@@ -14,6 +14,7 @@ export interface AsignacionJoinRow {
   fechaDevolucionReal: Date | null;
   estado: string;
   observaciones: string | null;
+  asignadoPorNombre?: string | null;
 }
 
 export function asignacionActivoFromRow(row: AsignacionJoinRow): AsignacionActivo {
@@ -31,5 +32,6 @@ export function asignacionActivoFromRow(row: AsignacionJoinRow): AsignacionActiv
     row.fechaDevolucionReal,
     row.estado as EstadoAsignacion,
     row.observaciones,
+    row.asignadoPorNombre ?? null,
   );
 }
