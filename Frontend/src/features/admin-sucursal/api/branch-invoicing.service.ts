@@ -84,6 +84,13 @@ export class BranchInvoicingService implements IBranchInvoicingService {
 
     const devoluciones = (f.devoluciones || []).map((d: any) => this.mapDevolucion(d));
 
+    const totalDevuelto = f.totalDevuelto !== undefined
+      ? Number(f.totalDevuelto)
+      : devoluciones.reduce((acc: number, d: DevolucionItemSede) => acc + Number(d.montoReembolso || 0), 0);
+    const totalNeto = f.totalNeto !== undefined
+      ? Number(f.totalNeto)
+      : Math.max(0, Math.round((total - totalDevuelto) * 100) / 100);
+
     return {
       id: String(f.id),
       consecutivo,
@@ -100,6 +107,10 @@ export class BranchInvoicingService implements IBranchInvoicingService {
       iva,
       total,
       totalFormateado: formatCOP(total),
+      totalDevuelto,
+      totalDevueltoFormateado: formatCOP(totalDevuelto),
+      totalNeto,
+      totalNetoFormateado: formatCOP(totalNeto),
       estado: (f.estado === 'anulada') ? 'anulada' : 'emitida',
       fecha: f.fecha || fechaObj.toISOString(),
       fechaFormateada,

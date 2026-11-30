@@ -28,6 +28,22 @@ export class Factura {
     ) { }
 
     /**
+     * Suma de reembolsos asociados a devoluciones registradas contra esta factura.
+     */
+    public get totalDevuelto(): number {
+        if (!this.devoluciones || this.devoluciones.length === 0) return 0;
+        const total = this.devoluciones.reduce((acc, d) => acc + (d.montoReembolso || 0), 0);
+        return Math.round(total * 100) / 100;
+    }
+
+    /**
+     * Total neto vigente de la factura tras descontar reembolsos por devoluciones.
+     */
+    public get totalNeto(): number {
+        return Math.max(0, Math.round((this.total - this.totalDevuelto) * 100) / 100);
+    }
+
+    /**
      * Calcula los totales a partir de los ítems respetando redondeo a 2 decimales.
      * En el modelo actual el IVA base es 0.00 (decisión abierta para fases fiscales).
      */
