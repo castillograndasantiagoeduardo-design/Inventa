@@ -735,3 +735,24 @@ El archivo [Http/26-cotizaciones-b2b-y-credito.http](../../Http/26-cotizaciones-
 - `AVISO_NO_ENCONTRADO`: El aviso de pago no existe.
 - `AVISO_YA_RESUELTO`: El aviso ya fue confirmado o rechazado previamente.
 - `MOTIVO_RECHAZO_REQUERIDO`: El rechazo de un aviso requiere un motivo descriptivo.
+
+---
+
+## 15. Frontend — Terminal POS Unificada (`/pos`, `features/facturacion`)
+
+La vista del Cajero (`/pos`, `rolId: 3`) está 100% homologada en diseño y arquitectura con los paneles principales (`/admin-sucursal` y `/super-admin`), utilizando exclusivamente los tokens del sistema (`vidrio-fuerte`, `vidrio`, `superficie-control`, `panel-input`, `btn-3d btn-3d-panel`, `btn-3d btn-3d-neutro`, `text-text`, `text-text-muted`, `border-border` y `brand-*`) sin colores amarillos/dorados ni navy hardcodeados.
+
+### 15.1 Estructura de la Feature (`Frontend/src/features/facturacion/`)
+- **`lib/`**:
+  - `pos.constants.ts`: `MONTOS_RAPIDOS_APERTURA`, `DENOMINACIONES_EFECTIVO`, `MIN_CARACTERES_BUSQUEDA_CLIENTE = 2`, `DEBOUNCE_BUSQUEDA_CLIENTE_MS = 280` y `OPCIONES_ALERTA_POS`.
+  - `pos.format.ts`: Formateador único `formatoCOP(monto: number): string` para toda la feature.
+  - `pos.errors.ts`: Normalizador `extraerMensajeError(err: unknown, fallback: string): string`.
+- **`hooks/`**:
+  - `usePosTurno(service: IPosService = posService)`: Ciclo de apertura/cierre de turno con inyección de dependencias, `limpiarError()` y callbacks memorizados.
+  - `usePosClientes(service: IPosService = posService)`: Búsqueda con debounce, protección contra respuestas fuera de orden (`requestIdRef`), banderas `terminoValido` y `busquedaRealizada`, `error` y `limpiarError()`.
+  - `usePosCobro(service: IPosService = posService)`: Liquidación de pagos con `calcularCambio`, `calcularFaltante`, `esPagoValido`, `limpiarError()` y validación previa a la emisión.
+  - `usePosVenta()`: Gestión pura del carrito con callbacks memorizados y totales derivados en un único `useMemo`.
+- **`components/`**:
+  - **Primitivas reutilizables:** `PosModalShell` (diálogo modal con `vidrio-fuerte`, `role="dialog"`, `aria-modal="true"`, cierre con `ESC` y clic en overlay), `PosDrawerShell` (panel lateral derecho con `vidrio-fuerte`), `PosCampo` (etiqueta, ayuda y error) y `PosEstadoVacio` (estado vacío con ícono Lucide).
+  - **Vistas y modales POS:** `PosHeader` (incluye `SelectorPaleta` con slider de transparencia, toggle Claro/Oscuro, `AvatarMarca`, estado de turno con hora de apertura y acciones `[F8]` / `[F9]`), `PosCatalogo` (con banner cuando no hay turno abierto, filtros de categoría con tokens `brand` y verificación de producto activo), `PosCarrito` (controles `+/-` de 32px y botón de cobro contextual), `PosTurnoModal` (apertura con chips rápidos y cierre/arqueo con indicador semántico en vivo de diferencia: cuadrada/sobrante/faltante), `PosCobroModal`, `PosClienteModal`, `PosAlertModal`, `PosHistorialDrawer`, `PosShortcutsBar` y `PosTicketModal` (que conserva el comprobante térmico `#pos-ticket-print` en papel blanco y tinta negra de 80 mm para impresión).
+
