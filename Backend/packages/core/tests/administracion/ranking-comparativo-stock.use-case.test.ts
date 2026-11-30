@@ -127,6 +127,23 @@ Deno.test('Ranking: rechaza rango de fechas con desde posterior a hasta', async 
   assertEquals(result.error.code, 'RANGO_FECHAS_INVALIDO');
 });
 
+Deno.test('Ranking: soporta orden sin_movimiento tanto global como acotado a la sucursal del usuario', async () => {
+  const { useCaseRanking, llamadasRanking } = armarContexto({ global: false, sucursales: [3] });
+  const desde = new Date('2026-10-01');
+  const hasta = new Date('2026-10-30');
+
+  const result = await useCaseRanking.execute({
+    usuarioId: 'u-1',
+    orden: 'sin_movimiento',
+    desde,
+    hasta,
+  });
+
+  assertEquals(result.isSuccess, true);
+  assertEquals(llamadasRanking[0].orden, 'sin_movimiento');
+  assertEquals(llamadasRanking[0].sucursalId, 3);
+});
+
 // ─── Tests RF-ADM-C4: Comparativo de Inventario entre Sedes ────────────────
 
 Deno.test('Comparativo: Super Admin consulta stock de todas las sucursales', async () => {

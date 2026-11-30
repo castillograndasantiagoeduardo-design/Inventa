@@ -30,6 +30,8 @@ export interface ItemRankingProducto {
   cantidadVendida: number;
   totalRecaudado: number;
   gananciaGenerada: number;
+  stockActual?: number;
+  ultimoMovimiento?: string | null;
 }
 
 export interface ExistenciaSucursalItem {
@@ -70,7 +72,7 @@ export interface FiltroRendimientoSucursales {
 
 export interface FiltroRankingProductos {
   sucursalId?: number;
-  orden: 'mas_vendidos' | 'menos_vendidos';
+  orden: 'mas_vendidos' | 'menos_vendidos' | 'sin_movimiento';
   limite?: number;
   desde?: Date;
   hasta?: Date;

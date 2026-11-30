@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from 'dr
 import { Database } from '../../client.ts';
 import { sucursales } from '../../schema/administracion.schema.ts';
 import { facturas, factura_items, devoluciones_ventas } from '../../schema/facturacion.schema.ts';
-import { categorias, inventario_sucursal, productos } from '../../schema/inventario.schema.ts';
+import { categorias, inventario_sucursal, movimientos_inventario, productos } from '../../schema/inventario.schema.ts';
 import { usuarios } from '../../schema/autenticacion.schema.ts';
 import type {
   ExistenciaSucursalItem,
@@ -335,6 +335,71 @@ export class DrizzleMetricasAdminRepository
     }
 
     const orderDirection = filtro.orden === 'mas_vendidos' ? desc : asc;
+    const esSinMovimiento = filtro.orden === 'sin_movimiento';
+
+    const condicionesMovimientos: SQL[] = [];
+    if (filtro.sucursalId !== undefined) {
+      condicionesMovimientos.push(eq(movimientos_inventario.sucursal_id, filtro.sucursalId));
+    }
+    if (filtro.desde !== undefined) {
+      condicionesMovimientos.push(gte(movimientos_inventario.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condicionesMovimientos.push(lte(movimientos_inventario.fecha, filtro.hasta));
+    }
+
+    if (esSinMovimiento) {
+      const queryBase = this.db
+        .select({
+          productoId: productos.id_producto,
+          sku: productos.sku,
+          nombre: productos.nombre,
+          cantidadVendida: sql<number>`COALESCE(SUM(${factura_items.cantidad}), 0)`,
+          totalMovimientos: sql<number>`COUNT(DISTINCT ${movimientos_inventario.id_movimiento})`,
+          ultimoMovimiento: sql<string | null>`MAX(${movimientos_inventario.fecha})`,
+        })
+        .from(productos)
+        .leftJoin(
+          factura_items,
+          and(
+            eq(productos.id_producto, factura_items.producto_id),
+            isNull(factura_items.deleted_at),
+          ),
+        )
+        .leftJoin(
+          facturas,
+          and(
+            eq(factura_items.factura_id, facturas.id_factura),
+            ...condicionesFacturas,
+          ),
+        )
+        .leftJoin(
+          movimientos_inventario,
+          and(
+            eq(productos.id_producto, movimientos_inventario.producto_id),
+            ...condicionesMovimientos,
+          ),
+        )
+        .where(eq(productos.is_active, 1))
+        .groupBy(productos.id_producto, productos.sku, productos.nombre)
+        .having(
+          sql`COALESCE(SUM(${factura_items.cantidad}), 0) = 0 AND COUNT(DISTINCT ${movimientos_inventario.id_movimiento}) = 0`,
+        )
+        .orderBy(asc(productos.nombre))
+        .limit(filtro.limite ?? 25);
+
+      const rowsSinMov = await queryBase;
+
+      return rowsSinMov.map((r) => ({
+        productoId: r.productoId,
+        sku: r.sku,
+        nombre: r.nombre,
+        cantidadVendida: 0,
+        totalRecaudado: 0,
+        gananciaGenerada: 0,
+        ultimoMovimiento: r.ultimoMovimiento ? String(r.ultimoMovimiento) : null,
+      }));
+    }
 
     const rows = await this.db
       .select({
