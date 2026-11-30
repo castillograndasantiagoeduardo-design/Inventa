@@ -19,6 +19,7 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
       break;
     case 'PERMISO_DENEGADO':
     case 'SUCURSAL_FUERA_DE_ALCANCE':
+    case 'ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B':
       status = 403; // Forbidden
       break;
     case 'CATEGORIA_NO_ENCONTRADA':
