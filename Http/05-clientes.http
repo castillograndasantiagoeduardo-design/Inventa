@@ -8,9 +8,9 @@
 #   POST /ventas/clientes         → registrar cliente (permiso: facturacion:gestionar-clientes)
 #
 # Roles con acceso:
-#   4 = vendedor-b2b      → tiene facturacion:consultar + facturacion:gestionar-clientes
-#   3 = cajero            → tiene facturacion:consultar + facturacion:gestionar-clientes
-#   2 = admin-sucursal    → ídem (más permisos extra)
+#   4 = vendedor-b2b      → tiene facturacion:consultar + facturacion:gestionar-clientes + facturacion:vender-b2b (crea B2B)
+#   3 = cajero            → tiene facturacion:consultar + facturacion:gestionar-clientes (solo crea B2C de mostrador; recibe 403 si intenta crear B2B)
+#   2 = admin-sucursal    → ídem + facturacion:vender-b2b (crea B2C y B2B)
 #   1 = super-admin       → todos los permisos
 #
 # FLUJO RECOMENDADO:
@@ -61,7 +61,22 @@ Content-Type: application/json
 
 ###
 
-### 3. Registrar cliente B2B (exige dirección y teléfono)
+### 2.b Registrar cliente de mostrador B2C con NIT (venta de contado con factura a nombre de NIT)
+# Resultado esperado: 201 Created  +  { cliente: { tipoCliente: "B2C", tipoDocumento: "NIT", ... }, yaExistia: false }
+POST {{baseUrl}}/ventas/clientes
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "tipoDocumento": "NIT",
+  "numeroDocumento": "901555666-7",
+  "nombreRazonSocial": "Inversiones Caja Menor SAS",
+  "tipoCliente": "B2C"
+}
+
+###
+
+### 3. Registrar cliente B2B (exige dirección, teléfono y rol con permiso B2B)
 # Resultado esperado: 201 Created  +  { cliente: {...}, yaExistia: false }
 # @name clienteB2B
 POST {{baseUrl}}/ventas/clientes

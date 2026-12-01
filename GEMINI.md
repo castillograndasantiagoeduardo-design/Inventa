@@ -131,3 +131,13 @@ deno task seed:clean
 - **Permisos nuevos:** `facturacion:avisar-pago-credito` (`vendedor-b2b`, `super-admin`) y `facturacion:registrar-abono-credito` (`admin-sucursal`, `super-admin`).
 - **Endpoints (`/ventas`):** `GET /empresas-b2b`, `GET /empresas-b2b/:id`, `GET /cartera-b2b`, `GET /mora-b2b`, `POST /clientes/:id/solicitar-credito`, `POST /creditos-b2b/:id/avisar-pago`, `GET /avisos-pago`, `PUT /avisos-pago/:id/resolver`, `POST /creditos-b2b/:id/abonos`.
 - **Pantallas Frontend:** `/vendedor-b2b/empresas`, `/vendedor-b2b/empresas/[id]`, y bandeja/abono directo en `/admin-sucursal/clientes`.
+
+---
+
+## 6. Terminal Punto de Venta Unificada (`/pos`, `Frontend/src/features/facturacion`)
+
+- **Sistema de diseño homologado con el panel principal:** Toda la ruta `/pos` (`rolId: 3`) utiliza exclusivamente tokens del sistema (`vidrio-fuerte`, `vidrio`, `superficie-control`, `panel-input`, `btn-3d btn-3d-panel`, `btn-3d btn-3d-neutro`, `text-text`, `text-text-muted`, `border-border`, `brand-*`), respondiendo en vivo al `SelectorPaleta` (8 paletas + slider de transparencia), al modo Claro/Oscuro y a la marca corporativa (`AvatarMarca`, `MarcaDeAgua`). Cero amarillo/dorado/navy hardcodeado (con la única excepción documentada del comprobante térmico `#pos-ticket-print` de 80 mm en `PosTicketModal`).
+- **Utilidades y hooks alineados:** `lib/pos.constants.ts`, `lib/pos.format.ts` (`formatoCOP`), `lib/pos.errors.ts` (`extraerMensajeError`), `usePosTurno`, `usePosClientes`, `usePosCobro` y `usePosVenta` con inyección de `IPosService = posService`, `useCallback`, `limpiarError()` y prevención de respuestas obsoletas.
+- **Primitivas UI POS:** `PosModalShell`, `PosDrawerShell`, `PosCampo` y `PosEstadoVacio`.
+- **Regla de Negocio Clientes en Cajero (`B2C` Mostrador vs. `B2B` Corporativo):** El cajero en `/pos` (`rolId: 3`) registra exclusivamente clientes de mostrador (`tipoCliente: 'B2C'`, con `CC`, `NIT` o `RUT` para factura de contado, sin contaminar la cartera corporativa `B2B`). El permiso `facturacion:vender-b2b` y la creación de empresas `B2B` están reservados a `vendedor-b2b`, `admin-sucursal` y `super-admin` (blindado en `RegistrarClienteUseCase` con `ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B` → `403 Forbidden`).
+

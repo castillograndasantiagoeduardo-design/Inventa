@@ -122,3 +122,65 @@ Deno.test('RegistrarCliente: rechaza un B2B sin dirección y NO audita', async (
     assertEquals(creados.length, 0);
     assertEquals(auditor.eventos.length, 0);
 });
+
+Deno.test('RegistrarCliente: rechaza que un cajero sin permiso B2B registre una empresa B2B', async () => {
+    const { repo, creados } = makeRepository(null);
+    const auditor = new FakeAuditor();
+    const actorCajero: ActorAuditoria = {
+        usuarioId: 'usr-cajero-mostrador',
+        ip: '192.168.1.105',
+        permisos: [
+            'inventario:leer',
+            'facturacion:consultar',
+            'facturacion:facturar',
+            'facturacion:gestionar-clientes',
+            'facturacion:abrir-turno',
+        ],
+    };
+
+    const result = await new RegistrarClienteUseCase(repo, auditor).execute({
+        tipoDocumento: 'NIT',
+        numeroDocumento: '900987654-1',
+        nombreRazonSocial: 'Comercializadora del Norte SAS',
+        tipoCliente: 'B2B',
+        telefono: '3109876543',
+        direccion: 'Calle 80 # 12-34',
+        actor: actorCajero,
+    });
+
+    assertEquals(result.isFailure, true);
+    assertEquals(result.error.code, 'ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B');
+    assertEquals(creados.length, 0);
+    assertEquals(auditor.eventos.length, 0);
+});
+
+Deno.test('RegistrarCliente: permite que un cajero registre un cliente de mostrador B2C con NIT para venta de contado', async () => {
+    const { repo, creados } = makeRepository(null);
+    const auditor = new FakeAuditor();
+    const actorCajero: ActorAuditoria = {
+        usuarioId: 'usr-cajero-mostrador',
+        ip: '192.168.1.105',
+        permisos: [
+            'inventario:leer',
+            'facturacion:consultar',
+            'facturacion:facturar',
+            'facturacion:gestionar-clientes',
+            'facturacion:abrir-turno',
+        ],
+    };
+
+    const result = await new RegistrarClienteUseCase(repo, auditor).execute({
+        tipoDocumento: 'NIT',
+        numeroDocumento: '901222333-4',
+        nombreRazonSocial: 'Inversiones Caja Menor SAS',
+        tipoCliente: 'B2C',
+        actor: actorCajero,
+    });
+
+    assertEquals(result.isSuccess, true);
+    assertEquals(result.value.yaExistia, false);
+    assertEquals(result.value.cliente.tipoCliente, 'B2C');
+    assertEquals(result.value.cliente.tipoDocumento, 'NIT');
+    assertEquals(creados.length, 1);
+    assertEquals(auditor.eventos.length, 1);
+});
