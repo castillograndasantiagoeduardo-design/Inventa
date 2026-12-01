@@ -105,11 +105,11 @@ export const sucursalesActivasTool: DefinicionToolMcp<
       if (incluirDetalle && container.administracion.obtenerDetalleSucursal) {
         const detRes = await container.administracion.obtenerDetalleSucursal.execute({ id: s.id });
         if (detRes.isSuccess) {
-          base.totalUsuariosAsignados = detRes.value.resumen.totalUsuariosAsignados;
-          base.productosConStock = detRes.value.resumen.productosConStock;
-          base.totalUnidadesStock = detRes.value.resumen.totalUnidadesStock;
-          base.totalVentas = detRes.value.resumen.totalVentas;
-          base.montoTotalVentas = detRes.value.resumen.montoTotalVentas;
+          base.totalUsuariosAsignados = detRes.value.estadisticas.totalUsuariosAsignados;
+          base.productosConStock = detRes.value.estadisticas.productosConStock;
+          base.totalUnidadesStock = detRes.value.estadisticas.totalUnidadesStock;
+          base.totalVentas = detRes.value.estadisticas.totalVentas;
+          base.montoTotalVentas = detRes.value.estadisticas.montoTotalVentas;
         }
       }
 
