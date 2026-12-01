@@ -1,62 +1,19 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
+import type {
+  McpStructuredColumn,
+  McpStructuredData,
+  McpStructuredDataType,
+  McpStructuredMetadata,
+  McpStructuredMetricItem,
+} from '@inventa/contracts';
 
-export type McpStructuredDataType =
-  | 'tabla'
-  | 'metricas'
-  | 'lista'
-  | 'ranking'
-  | 'comparacion';
-
-export interface McpStructuredColumn {
-  key: string;
-  label: string;
-  align?: 'left' | 'center' | 'right';
-  format?: 'texto' | 'numero' | 'moneda' | 'porcentaje' | 'codigo' | 'fecha' | 'estado';
-  esFinanciero?: boolean;
-}
-
-export interface McpStructuredMetricItem {
-  key: string;
-  label: string;
-  valor: string | number;
-  format?: 'numero' | 'moneda' | 'porcentaje' | 'texto';
-  esFinanciero?: boolean;
-  detalle?: string;
-}
-
-export interface McpStructuredMetadata {
-  sucursalResuelta?: {
-    id: number | 'todas';
-    nombre: string;
-  };
-  rango?: {
-    desde?: string;
-    hasta?: string;
-    etiqueta?: string;
-  };
-  orden?: string;
-  totalRegistros?: number;
-  filtrosAplicados?: Record<string, unknown>;
-  candidatosAmbiguedad?: Array<{
-    id: string | number;
-    nombre: string;
-    codigo?: string;
-  }>;
-}
-
-export interface McpStructuredData {
-  tipo: McpStructuredDataType;
-  titulo?: string;
-  resumen?: string;
-  columnas?: McpStructuredColumn[];
-  filas?: Array<Record<string, unknown>>;
-  metricas?: McpStructuredMetricItem[];
-  comparacion?: {
-    izquierda: { titulo: string; metricas: McpStructuredMetricItem[] };
-    derecha: { titulo: string; metricas: McpStructuredMetricItem[] };
-  };
-  metadatos?: McpStructuredMetadata;
-}
+export type {
+  McpStructuredColumn,
+  McpStructuredData,
+  McpStructuredDataType,
+  McpStructuredMetadata,
+  McpStructuredMetricItem,
+};
 
 export interface McpPresenterResponse {
   content: Array<{ type: 'text'; text: string }>;
