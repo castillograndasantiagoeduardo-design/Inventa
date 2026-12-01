@@ -125,6 +125,13 @@ export class SucursalAmbiguaError extends DomainError {
   }
 }
 
+export class SucursalesComparacionIgualesError extends DomainError {
+  public readonly code = 'SUCURSALES_COMPARACION_IGUALES';
+  constructor() {
+    super('Debes seleccionar dos sucursales distintas para realizar la comparación.');
+  }
+}
+
 
 
 

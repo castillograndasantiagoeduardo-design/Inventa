@@ -5,7 +5,10 @@ import type {
 } from '@inventa/contracts';
 import { ResolverAlcanceSucursalUseCase } from '../../../autenticacion/application/use-cases/ResolverAlcanceSucursalUseCase.ts';
 import { SucursalFueraDeAlcanceError } from '../../../autenticacion/domain/errors/AlcanceErrors.ts';
-import { RangoFechasInvalidoError } from '../../domain/errors/AdministracionErrors.ts';
+import {
+  RangoFechasInvalidoError,
+  SucursalesComparacionIgualesError,
+} from '../../domain/errors/AdministracionErrors.ts';
 import { ConsultarRendimientoSucursalesUseCase } from './ConsultarRendimientoSucursalesUseCase.ts';
 import { ListarEmpleadosUseCase } from './ListarEmpleadosUseCase.ts';
 import { ConsultarAlertasStockUseCase } from './ConsultarAlertasStockUseCase.ts';
@@ -39,6 +42,10 @@ export class CompararSucursalesUseCase {
   ) {}
 
   public async execute(request: CompararSucursalesRequest): Promise<CompararSucursalesResponse> {
+    if (request.sucursalAId === request.sucursalBId) {
+      return Result.fail(new SucursalesComparacionIgualesError());
+    }
+
     if (request.desde && request.hasta && request.desde > request.hasta) {
       return Result.fail(new RangoFechasInvalidoError());
     }
