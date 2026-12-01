@@ -13,7 +13,7 @@ import {
   ventasPeriodoTool,
   estadoFacturaTool,
   metricasGlobalesTool,
-  consultaActivoTool,
+  activosTool,
   crearProductoTool,
   ajustarStockTool,
 } from '../src/index.ts';
@@ -69,6 +69,23 @@ function crearMockContainer(overrides: Partial<AppContainer> = {}) {
             }),
           ),
       },
+      listarStockSucursal: {
+        execute: (_req: any) =>
+          Promise.resolve(
+            Result.ok([
+              {
+                productoId: 'prod-uuid-1',
+                nombreProducto: 'Laptop Pro 15',
+                sku: 'LAP-001',
+                sucursalId: 1,
+                nombreSucursal: 'Sede Principal',
+                stockActual: 15,
+                stockMinimo: 5,
+                alertaAbastecimiento: false,
+              },
+            ]),
+          ),
+      },
       crearProducto: {
         execute: (req: any) =>
           Promise.resolve(
@@ -102,6 +119,14 @@ function crearMockContainer(overrides: Partial<AppContainer> = {}) {
       },
     },
     administracion: {
+      listarSucursales: {
+        execute: () =>
+          Promise.resolve(
+            Result.ok([
+              { id: 1, nombre: 'Sede Principal', direccion: 'Calle 1', contacto: '300', isActive: true },
+            ]),
+          ),
+      },
       consultarAlertasStock: {
         execute: (_req: any) =>
           Promise.resolve(
@@ -201,6 +226,39 @@ function crearMockContainer(overrides: Partial<AppContainer> = {}) {
           ),
       },
     },
+    logistica: {
+      listarActivos: {
+        execute: (_req: any) =>
+          Promise.resolve(
+            Result.ok({
+              items: [
+                {
+                  id: 'act-1',
+                  codigoActivo: 'ACT-001',
+                  nombre: 'Laptop Dell',
+                  categoriaActivoId: 1,
+                  categoriaNombre: 'Cómputo',
+                  sucursalId: 1,
+                  sucursalNombre: 'Sede Principal',
+                  estado: 'asignado',
+                  valorAdquisicion: 3000000,
+                  fechaAdquisicion: '2026-01-01',
+                  condicion: 'Bueno',
+                  isActive: true,
+                  empleadoNombre: 'Carlos',
+                  areaNombre: 'Sistemas',
+                  asignadoPorNombre: 'Admin',
+                },
+              ],
+              total: 1,
+              page: 1,
+              limit: 100,
+              totalPages: 1,
+              resumen: { total: 1, disponibles: 0, asignados: 1, enMantenimiento: 0, deBaja: 0, valorTotal: 3000000 },
+            }),
+          ),
+      },
+    },
     _logs: logsRegistrados,
   };
 
@@ -276,7 +334,7 @@ Deno.test('Tool consulta-stock: retorna existencias de producto encontrado y for
   });
 
   assertEquals(Boolean(respuesta.isError), false);
-  assertEquals(respuesta.content[0].text.includes('Consulta de Existencias e Inventario'), true);
+  assertEquals(respuesta.content[0].text.includes('Existencias de Laptop Pro 15'), true);
   assertEquals(respuesta.content[0].text.includes('LAP-001'), true);
   assertEquals(respuesta.content[0].text.includes('15 unidades'), true);
 });
@@ -390,23 +448,25 @@ Deno.test('Tool metricas-globales: provee reporte corporativo global al SuperAdm
   assertEquals(respuesta.content[0].text.includes('Rendimiento por Sede Operativa'), true);
 });
 
-Deno.test('Tool consulta-activo: responde de manera estructurada conforme a RF-LOG-C4', async () => {
+Deno.test('Tool activos: consulta activos fijos y reemplaza al antiguo stub consulta-activo', async () => {
   const container = crearMockContainer();
-  const session = crearSesionUsuario([PERMISSIONS.LOGISTICA_LEER]);
+  const session = crearSesionUsuario([PERMISSIONS.MCP_CONSULTAR]);
 
   const respuesta = await McpAuthorizationGateway.procesarTool({
-    toolName: TOOL_NAMES.CONSULTA_ACTIVO,
-    permisoRequerido: PERMISSIONS.LOGISTICA_LEER,
-    schema: consultaActivoTool.schema,
-    args: { codigoInterno: 'ACT-001' },
+    toolName: TOOL_NAMES.ACTIVOS,
+    permisoRequerido: PERMISSIONS.MCP_CONSULTAR,
+    schema: activosTool.schema,
+    args: { estado: 'asignado' },
     sessionContext: session,
     container,
-    handler: (argsValidados, ctx) => consultaActivoTool.handler(argsValidados, container, ctx),
-    formateador: consultaActivoTool.formateador,
+    handler: (argsValidados, ctx) => activosTool.handler(argsValidados, container, ctx),
+    formateador: activosTool.formateador,
+    estructurador: activosTool.estructurador,
   });
 
   assertEquals(Boolean(respuesta.isError), false);
-  assertEquals(respuesta.content[0].text.includes('Consulta de Activos Fijos (Logística)'), true);
+  assertEquals(respuesta.content[0].text.includes('Activos Fijos Asignados'), true);
+  assertEquals(respuesta.content[0].text.includes('ACT-001'), true);
 });
 
 // ─── 3. Pruebas de Tools de Mutación (Fase 5) ─────────────────────────────────
