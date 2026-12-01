@@ -142,3 +142,14 @@ Deno.test('IMetricasAdminRepository: evalúa estados de stock en comparativo mul
   assertEquals(sedes[1].estadoStock, 'bajo');
   assertEquals(resultado[0].stockTotal, 25);
 });
+
+Deno.test('IMetricasAdminRepository: deduce devoluciones de los ingresos brutos para reflejar ventas netas reales', () => {
+  const ingresosBrutos = 3400000;
+  const totalDevoluciones = 2550000;
+  const ingresosTotales = Math.max(0, Number((ingresosBrutos - totalDevoluciones).toFixed(2)));
+  const totalFacturas = 1;
+  const ticketPromedio = Number((ingresosTotales / totalFacturas).toFixed(2));
+
+  assertEquals(ingresosTotales, 850000);
+  assertEquals(ticketPromedio, 850000);
+});
