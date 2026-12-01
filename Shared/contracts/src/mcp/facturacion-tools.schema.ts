@@ -15,6 +15,12 @@ export const ventasPeriodoMcpSchema = z.object({
     .trim()
     .default('hoy')
     .describe("Período a consultar ('hoy', 'ayer', 'semana', 'mes', 'año', 'últimos 15 días' o 'personalizado')"),
+  desglose: z
+    .enum(['ninguno', 'sucursal', 'metodo-pago'], {
+      errorMap: () => ({ message: "El desglose debe ser 'ninguno', 'sucursal' o 'metodo-pago'." }),
+    })
+    .default('ninguno')
+    .describe("Desglose opcional del reporte: 'ninguno' (solo total), 'sucursal' (ventas por sucursal) o 'metodo-pago' (ventas por método de pago)"),
   sucursal: sucursalParamSchema,
   sucursalId: sucursalIdParamSchema,
 });
@@ -73,3 +79,29 @@ export const turnosMcpSchema = z.object({
 });
 
 export type TurnosMcpDTO = z.infer<typeof turnosMcpSchema>;
+
+/**
+ * Esquema Zod para la Tool MCP: 'devoluciones-anulaciones' (E10).
+ * Consulta el resumen y listado de devoluciones de venta y facturas anuladas en un rango de fechas.
+ */
+export const devolucionesAnulacionesMcpSchema = z.object({
+  tipo: z
+    .enum(['ambos', 'devoluciones', 'anuladas'], {
+      errorMap: () => ({ message: "El tipo debe ser 'ambos', 'devoluciones' o 'anuladas'." }),
+    })
+    .default('ambos')
+    .describe("Tipo de registros a consultar: 'ambos' (por defecto), 'devoluciones' o 'anuladas'"),
+  ...rangoFechasMcpFields,
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
+  limite: z.coerce
+    .number({ invalid_type_error: 'El límite debe ser numérico.' })
+    .int('El límite debe ser un número entero.')
+    .positive('El límite debe ser mayor a cero.')
+    .max(100, 'El límite máximo es 100 registros.')
+    .default(50)
+    .describe('Cantidad máxima de registros detallados a retornar (por defecto 50, máx 100)'),
+});
+
+export type DevolucionesAnulacionesMcpDTO = z.infer<typeof devolucionesAnulacionesMcpSchema>;
+

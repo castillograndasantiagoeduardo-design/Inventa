@@ -11,12 +11,15 @@ export const TOOL_NAMES = {
   VENTAS_PERIODO: 'ventas-periodo',
   ESTADO_FACTURA: 'estado-factura',
   TURNOS: 'turnos',
+  DEVOLUCIONES_ANULACIONES: 'devoluciones-anulaciones',
 
   // Administración y Sucursales
   METRICAS_GLOBALES: 'metricas-globales',
   SUCURSALES_ACTIVAS: 'sucursales-activas',
   RANKING_SUCURSALES: 'ranking-sucursales',
   PERSONAL_SUCURSAL: 'personal-sucursal',
+  RANKING_VENDEDORES: 'ranking-vendedores',
+  COMPARAR_SUCURSALES: 'comparar-sucursales',
 
   // Logística y Activos
   ACTIVOS: 'activos',
