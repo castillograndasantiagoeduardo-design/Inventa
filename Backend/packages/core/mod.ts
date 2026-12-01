@@ -252,7 +252,10 @@ export * from './src/modules/mcp-audit/application/use-cases/ConsultarLogsMcpToo
 // ─── Módulo: Asistente Conversacional IA (Fase 6) ───────────────────────────
 export * from './src/modules/asistente/domain/errors/AsistenteErrors.ts';
 export * from './src/modules/asistente/application/ports/IAsistenteService.ts';
+export * from './src/modules/asistente/application/ports/IMcpToolClient.ts';
 export * from './src/modules/asistente/application/use-cases/ConversarConAsistenteUseCase.ts';
+export * from './src/modules/asistente/application/use-cases/ConfirmarOperacionMcpUseCase.ts';
+export * from './src/modules/asistente/application/use-cases/EjecutarConsultaRapidaMcpUseCase.ts';
 export * from './src/modules/facturacion/domain/entities/DevolucionVenta.ts';
 export * from './src/modules/facturacion/domain/repositories/IDevolucionVentaRepository.ts';
 export * from './src/modules/facturacion/application/use-cases/RegistrarDevolucionUseCase.ts';
