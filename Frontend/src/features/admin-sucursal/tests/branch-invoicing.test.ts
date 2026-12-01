@@ -96,4 +96,36 @@ describe('branch-invoicing — Configuración de pestañas y reglas de negocio',
 
     assert.equal(reembolso, 9000);
   });
+
+  it('calcula correctamente totalDevuelto y totalNeto deduciendo reembolsos de devoluciones', () => {
+    const totalOriginal: number = 3400000;
+    const devoluciones: Array<{ montoReembolso: number }> = [
+      { montoReembolso: 500000 },
+      { montoReembolso: 700000 },
+      { montoReembolso: 350000 },
+      { montoReembolso: 1000000 },
+    ];
+
+    const totalDevuelto: number = devoluciones.reduce((acc, d) => acc + d.montoReembolso, 0);
+    const totalNeto: number = Math.max(0, Math.round((totalOriginal - totalDevuelto) * 100) / 100);
+
+    assert.equal(totalDevuelto, 2550000);
+    assert.equal(totalNeto, 850000);
+
+    // Clasificación de estado
+    const clasificarEstado = (neto: number) => (neto === 0 ? 'Dev. Total' : 'Dev. Parcial');
+    assert.equal(clasificarEstado(totalNeto), 'Dev. Parcial');
+  });
+
+  it('garantiza que totalNeto no sea negativo ante devolución total', () => {
+    const totalOriginal: number = 100000;
+    const devoluciones: Array<{ montoReembolso: number }> = [{ montoReembolso: 100000 }];
+    const totalDevuelto: number = devoluciones.reduce((acc, d) => acc + d.montoReembolso, 0);
+    const totalNeto: number = Math.max(0, Math.round((totalOriginal - totalDevuelto) * 100) / 100);
+
+    assert.equal(totalDevuelto, 100000);
+    assert.equal(totalNeto, 0);
+    const clasificarEstado = (neto: number) => (neto === 0 ? 'Dev. Total' : 'Dev. Parcial');
+    assert.equal(clasificarEstado(totalNeto), 'Dev. Total');
+  });
 });

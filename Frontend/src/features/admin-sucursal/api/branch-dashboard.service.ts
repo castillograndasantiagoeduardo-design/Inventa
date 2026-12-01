@@ -80,9 +80,16 @@ function inicioDelDia(diasAtras = 0): Date {
   return d;
 }
 
+function finDelDia(diasAtras = 0): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - diasAtras);
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
 function rangoDelPeriodo(periodo: DashboardPeriodo): { desde: Date; hasta: Date } {
   const diasAtras = periodo === '7d' ? 6 : periodo === '30d' ? 29 : 0;
-  return { desde: inicioDelDia(diasAtras), hasta: new Date() };
+  return { desde: inicioDelDia(diasAtras), hasta: finDelDia(0) };
 }
 
 function claveDia(fecha: Date): string {
@@ -293,6 +300,10 @@ export class BranchDashboardService implements IBranchDashboardService {
               ? 'Venta corporativa B2B'
               : 'Venta mostrador POS';
 
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Number(f.total || 0) - (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0));
+
       return {
         id: f.id,
         consecutivo: `#${f.consecutivo}`,
@@ -301,7 +312,7 @@ export class BranchDashboardService implements IBranchDashboardService {
         clienteIniciales: obtenerIniciales(clienteNombre),
         tipoCliente,
         canalTexto,
-        total: Number(f.total),
+        total: totalNeto,
         estado: f.estado === 'anulada' ? 'anulada' : 'emitida',
       };
     });
@@ -392,7 +403,34 @@ export class BranchDashboardService implements IBranchDashboardService {
       ];
     }
 
-    // ─── 6. TENDENCIAS DE 7 DÍAS ────────────────────────────────────────────
+    // ─── 6. CÁLCULO DE VENTAS NETAS REALES DE HOY ─────────────────────────
+    const facturasHoy = todasFacturas.filter((f) => {
+      const fDia = new Date(f.fecha);
+      return fDia >= hoy;
+    });
+    const acumulado = new Map<string, number>(INTERVALOS.map((h) => [h, 0]));
+    let totalHoy = 0;
+    for (const f of facturasHoy) {
+      if (f.estado !== 'emitida') continue;
+      const totalDevuelto = f.totalDevuelto !== undefined
+        ? Number(f.totalDevuelto)
+        : (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0);
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Math.round((Number(f.total || 0) - totalDevuelto) * 100) / 100);
+
+      totalHoy += totalNeto;
+      const intervalo = intervaloDeHora(new Date(f.fecha).getHours());
+      acumulado.set(intervalo, (acumulado.get(intervalo) ?? 0) + totalNeto);
+    }
+    const puntos: SalesVelocityPoint[] = INTERVALOS.map((hora) => ({ hora, ventasHoy: acumulado.get(hora) ?? 0 }));
+
+    // Si el periodo es 'hoy', priorizamos el neto real de las facturas emitidas deducidas de hoy
+    const ventasDelDia = periodo === 'hoy'
+      ? (totalHoy > 0 ? totalHoy : ingresos)
+      : ingresos;
+
+    // ─── 7. TENDENCIAS DE 7 DÍAS ────────────────────────────────────────────
     let tendencias7Dias: PuntoVentaDiaria[] = [];
     if (tendenciasSemana && tendenciasSemana.length > 0) {
       const mapaTendencias = new Map(tendenciasSemana.map((t) => [t.periodo.slice(0, 10), Number(t.totalVentas)]));
@@ -402,11 +440,12 @@ export class BranchDashboardService implements IBranchDashboardService {
         const diaNombre = d.toLocaleDateString('es-CO', { weekday: 'short' });
         const diaNum = String(d.getDate()).padStart(2, '0');
         const diaEtiqueta = `${diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1)} ${diaNum}`;
+        const monto = i === 0 && ventasDelDia > 0 ? ventasDelDia : (mapaTendencias.get(k) ?? 0);
         tendencias7Dias.push({
           fecha: k,
           diaEtiqueta,
           diaCorto: diaNombre.charAt(0).toUpperCase() + diaNombre.slice(1),
-          monto: mapaTendencias.get(k) ?? 0,
+          monto,
         });
       }
     } else {
@@ -422,7 +461,7 @@ export class BranchDashboardService implements IBranchDashboardService {
       ];
     }
 
-    // ─── 7. PERSONAL Y CAJEROS EN TURNO ────────────────────────────────────
+    // ─── 8. PERSONAL Y CAJEROS EN TURNO ────────────────────────────────────
     const empleados = empleadosRes ? aLista<EmpleadoResumen>(empleadosRes) : [];
     const turnos = turnosRes ?? [];
     const cajerosEnTurno: CashierShiftItem[] = turnos.map((t) => {
@@ -440,32 +479,23 @@ export class BranchDashboardService implements IBranchDashboardService {
       };
     });
 
-    // ─── 8. CAMPOS LEGACY PARA COMPATIBILIDAD ──────────────────────────────
-    const facturasHoy = todasFacturas.filter((f) => {
-      const fDia = new Date(f.fecha);
-      return fDia >= hoy;
-    });
-    const acumulado = new Map<string, number>(INTERVALOS.map((h) => [h, 0]));
-    let totalHoy = 0;
-    for (const f of facturasHoy) {
-      if (f.estado !== 'emitida') continue;
-      const total = Number(f.total ?? 0);
-      totalHoy += total;
-      const intervalo = intervaloDeHora(new Date(f.fecha).getHours());
-      acumulado.set(intervalo, (acumulado.get(intervalo) ?? 0) + total);
-    }
-    const puntos: SalesVelocityPoint[] = INTERVALOS.map((hora) => ({ hora, ventasHoy: acumulado.get(hora) ?? 0 }));
+    // ─── 9. RECIENTES Y FORMATO DE FECHA ──────────────────────────────────
+    const recientes: RecentInvoiceItem[] = todasFacturas.slice(0, 6).map((f) => {
+      const totalNeto = f.totalNeto !== undefined
+        ? Number(f.totalNeto)
+        : Math.max(0, Number(f.total || 0) - (f.devoluciones || []).reduce((acc: number, d: any) => acc + Number(d.montoReembolso || d.monto_reembolso || 0), 0));
 
-    const recientes: RecentInvoiceItem[] = todasFacturas.slice(0, 6).map((f) => ({
-      id: f.id,
-      numero: `#${f.consecutivo}`,
-      hora: horaCorta(f.fecha),
-      clienteNombre: clientesMap.get(f.clienteId)?.nombre || '—',
-      cajeroNombre: '—',
-      total: Number(f.total),
-      totalFormateado: formatCOP(Number(f.total)),
-      estado: f.estado === 'anulada' ? 'anulada' : 'completada',
-    }));
+      return {
+        id: f.id,
+        numero: `#${f.consecutivo}`,
+        hora: horaCorta(f.fecha),
+        clienteNombre: clientesMap.get(f.clienteId)?.nombre || '—',
+        cajeroNombre: '—',
+        total: totalNeto,
+        totalFormateado: formatCOP(totalNeto),
+        estado: f.estado === 'anulada' ? 'anulada' : 'completada',
+      };
+    });
 
     const fechaFormateada = new Date().toLocaleDateString('es-CO', {
       weekday: 'long',
@@ -485,10 +515,10 @@ export class BranchDashboardService implements IBranchDashboardService {
       }),
       kpis: {
         ventas: {
-          valor: ingresos,
-          valorFormateado: formatCOP(ingresos),
-          porcentajeCambio: variacion(ingresos, totalAyer),
-          tendencia: (variacion(ingresos, totalAyer) ?? 0) >= 0 ? 'sube' : 'baja',
+          valor: ventasDelDia,
+          valorFormateado: formatCOP(ventasDelDia),
+          porcentajeCambio: variacion(ventasDelDia, totalAyer),
+          tendencia: (variacion(ventasDelDia, totalAyer) ?? 0) >= 0 ? 'sube' : 'baja',
           comparativaTexto:
             periodo !== 'hoy'
               ? `Últimos ${periodo === '7d' ? 7 : 30} días`

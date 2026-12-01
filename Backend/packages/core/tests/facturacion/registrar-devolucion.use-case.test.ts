@@ -345,3 +345,37 @@ Deno.test('RegistrarDevolucionUseCase: rechaza devolverTodo si la factura ya fue
     assertEquals(res.error instanceof CantidadDevolucionExcedidaError, true);
     assertEquals(res.error.message, 'La factura ya fue devuelta por completo.');
 });
+
+Deno.test('Factura: totalDevuelto y totalNeto calculan correctamente con y sin devoluciones', () => {
+    const facSinDev = makeFactura('fac-base', 1, 'emitida');
+    assertEquals(facSinDev.totalDevuelto, 0);
+    assertEquals(facSinDev.totalNeto, 44500);
+
+    const dev1 = new DevolucionVenta('d-1', 'fac-base', 'item-1', 2, 'Defectuoso', 20000, true, 'usr-1', 1, new Date());
+    const dev2 = new DevolucionVenta('d-2', 'fac-base', 'item-2', 1, 'No deseado', 4500, true, 'usr-1', 1, new Date());
+
+    const facConDev = new Factura(
+        'fac-base',
+        101,
+        'cli-1',
+        'usr-1',
+        1,
+        'turno-1',
+        44500,
+        0,
+        44500,
+        'emitida',
+        null,
+        new Date(),
+        facSinDev.items,
+        [],
+        'Cliente 1',
+        '123456',
+        'Cajero 1',
+        'POS',
+        [dev1, dev2],
+    );
+
+    assertEquals(facConDev.totalDevuelto, 24500);
+    assertEquals(facConDev.totalNeto, 20000); // 44500 - 24500 = 20000
+});
