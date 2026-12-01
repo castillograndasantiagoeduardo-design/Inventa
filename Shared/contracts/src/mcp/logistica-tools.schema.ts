@@ -1,37 +1,32 @@
 import { z } from 'zod';
+import {
+  sucursalIdParamSchema,
+  sucursalParamSchema,
+} from './common-tools.schema.ts';
 
 /**
- * Esquema Zod para la Tool MCP: 'consulta-activo' (RF-LOG-C4).
- * Permite consultar la ficha técnica, custodio actual, estado operativo
- * y ubicación de un activo fijo interno del negocio.
+ * Esquema Zod para la Tool MCP: 'activos' (B6, B7, B8, E6).
+ * Reemplaza al antiguo stub 'consulta-activo'.
+ * Permite listar el total de activos del sistema o filtrar por estado (asignado, mantenimiento, disponible, baja)
+ * y por sucursal (nombre o ID), incluyendo custodio, "asignado por" y detalles de mantenimiento en curso.
  */
-export const consultaActivoMcpSchema = z
-  .object({
-    codigoInterno: z
-      .string({ invalid_type_error: 'El código interno debe ser una cadena.' })
-      .trim()
-      .min(1, 'El código interno no puede estar vacío.')
-      .optional()
-      .describe('Código interno del activo (ej. ACT-001)'),
-    serie: z
-      .string({ invalid_type_error: 'El número de serie debe ser una cadena.' })
-      .trim()
-      .min(1, 'El número de serie no puede estar vacío.')
-      .optional()
-      .describe('Número de serie del activo'),
-    sucursal: z
-      .union([z.string().trim().min(1), z.number().int().positive()])
-      .optional()
-      .describe('Nombre o ID de sucursal donde se ubica el activo'),
-    sucursalId: z
-      .number({ invalid_type_error: 'El ID de sucursal debe ser un número entero.' })
-      .int('El ID de sucursal debe ser un número entero.')
-      .positive('El ID de sucursal debe ser positivo.')
-      .optional()
-      .describe('ID de sucursal donde se ubica el activo'),
-  })
-  .refine((data) => Boolean(data.codigoInterno || data.serie || data.sucursalId || data.sucursal), {
-    message: 'Debe especificar el código interno, la serie o la sucursal del activo a consultar.',
-  });
+export const activosMcpSchema = z.object({
+  estado: z
+    .enum(['todos', 'asignado', 'mantenimiento', 'disponible', 'baja'], {
+      errorMap: () => ({
+        message: "El estado debe ser 'todos', 'asignado', 'mantenimiento', 'disponible' o 'baja'.",
+      }),
+    })
+    .default('todos')
+    .describe("Filtro de estado del activo: 'todos' (por defecto), 'asignado', 'mantenimiento', 'disponible' o 'baja'"),
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
+  busqueda: z
+    .string({ invalid_type_error: 'El criterio de búsqueda debe ser texto.' })
+    .trim()
+    .min(1, 'La búsqueda no puede estar vacía.')
+    .optional()
+    .describe('Código interno o nombre parcial del activo fijo (ej. "ACT-001" o "laptop")'),
+});
 
-export type ConsultaActivoMcpDTO = z.infer<typeof consultaActivoMcpSchema>;
+export type ActivosMcpDTO = z.infer<typeof activosMcpSchema>;

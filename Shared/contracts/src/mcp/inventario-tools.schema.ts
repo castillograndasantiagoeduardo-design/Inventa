@@ -1,88 +1,117 @@
 import { z } from 'zod';
+import {
+  rangoFechasMcpFields,
+  sucursalIdParamSchema,
+  sucursalParamSchema,
+} from './common-tools.schema.ts';
 
 /**
- * Esquema Zod para la Tool MCP: 'consulta-stock' (RF-MCP-A1).
- * Permite al asistente consultar las existencias disponibles y mínimas de un producto.
- * Puede buscar por SKU exacto o por coincidencia de nombre.
- * El campo sucursalId es opcional; si no se provee o el usuario no es SuperAdmin,
- * el MCP Gateway inyectará automáticamente la sucursal del token JWT.
+ * Esquema Zod para la Tool MCP: 'consulta-stock' (B2 y B11).
+ * Consulta el inventario completo de una sucursal o las unidades de un producto específico
+ * (por nombre, SKU o UUID, sin exigir categoría).
  */
-export const consultaStockMcpSchema = z
-  .object({
-    sku: z
-      .string({ invalid_type_error: 'El SKU debe ser una cadena de texto.' })
-      .trim()
-      .min(1, 'El SKU no puede estar vacío.')
-      .optional()
-      .describe('SKU exacto o parcial del producto a consultar'),
-    nombre: z
-      .string({ invalid_type_error: 'El nombre debe ser una cadena de texto.' })
-      .trim()
-      .min(1, 'El nombre no puede estar vacío.')
-      .optional()
-      .describe('Nombre descriptivo o palabra clave del producto'),
-    categoria: z
-      .string({ invalid_type_error: 'La categoría debe ser una cadena de texto.' })
-      .trim()
-      .min(1, 'La categoría no puede estar vacía.')
-      .optional()
-      .describe('Nombre de la categoría de productos (ej: "computadores", "herramientas")'),
-    categoriaId: z.coerce
-      .number({ invalid_type_error: 'El ID de categoría debe ser numérico.' })
-      .int('El ID de categoría debe ser un número entero.')
-      .positive('El ID de categoría debe ser positivo.')
-      .optional()
-      .describe('ID numérico de la categoría'),
-    sucursal: z
-      .union([z.string().trim().min(1), z.number().int().positive()])
-      .optional()
-      .describe('Nombre o ID de la sucursal a consultar (ej. "sucursal norte" o 1)'),
-    sucursalId: z.coerce
-      .number({ invalid_type_error: 'El ID de sucursal debe ser numérico.' })
-      .int('El ID de sucursal debe ser un número entero.')
-      .positive('El ID de sucursal debe ser positivo.')
-      .optional()
-      .describe('ID de la sucursal a consultar (opcional para SuperAdmin, inyectado automáticamente para sede local)'),
-    limite: z.coerce
-      .number({ invalid_type_error: 'El límite debe ser numérico.' })
-      .int('El límite debe ser un número entero.')
-      .positive('El límite debe ser positivo.')
-      .max(100, 'El límite máximo es de 100 productos por consulta.')
-      .optional()
-      .describe('Límite de productos a retornar (por defecto 25, máx 100)'),
-  });
+export const consultaStockMcpSchema = z.object({
+  producto: z
+    .string({ invalid_type_error: 'El criterio de producto debe ser texto.' })
+    .trim()
+    .min(1, 'El criterio de producto no puede estar vacío.')
+    .optional()
+    .describe('Nombre, SKU o UUID del producto específico a consultar (sin requerir categoría)'),
+  productoId: z
+    .string({ invalid_type_error: 'El ID de producto debe ser texto.' })
+    .uuid('El ID de producto debe tener formato UUID.')
+    .optional()
+    .describe('UUID del producto a consultar'),
+  sku: z
+    .string({ invalid_type_error: 'El SKU debe ser una cadena de texto.' })
+    .trim()
+    .min(1, 'El SKU no puede estar vacío.')
+    .optional()
+    .describe('SKU exacto o parcial del producto a consultar'),
+  nombre: z
+    .string({ invalid_type_error: 'El nombre debe ser una cadena de texto.' })
+    .trim()
+    .min(1, 'El nombre no puede estar vacío.')
+    .optional()
+    .describe('Nombre descriptivo o palabra clave del producto'),
+  categoria: z
+    .string({ invalid_type_error: 'La categoría debe ser una cadena de texto.' })
+    .trim()
+    .min(1, 'La categoría no puede estar vacía.')
+    .optional()
+    .describe('Nombre opcional de categoría para filtrar el inventario'),
+  categoriaId: z.coerce
+    .number({ invalid_type_error: 'El ID de categoría debe ser numérico.' })
+    .int('El ID de categoría debe ser un número entero.')
+    .positive('El ID de categoría debe ser positivo.')
+    .optional()
+    .describe('ID numérico opcional de la categoría'),
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
+  limite: z.coerce
+    .number({ invalid_type_error: 'El límite debe ser numérico.' })
+    .int('El límite debe ser un número entero.')
+    .positive('El límite debe ser positivo.')
+    .max(500, 'El límite máximo es de 500 productos por consulta.')
+    .optional()
+    .describe('Límite opcional de registros a retornar (si se omite, devuelve el inventario completo de la sucursal)'),
+});
 
 export type ConsultaStockMcpDTO = z.infer<typeof consultaStockMcpSchema>;
 
 /**
- * Esquema Zod para la Tool MCP: 'stock-bajo' (RF-MCP-A2).
- * Lista productos que se encuentran en o por debajo del umbral de stock mínimo.
+ * Esquema Zod para la Tool MCP: 'stock-bajo' (B3 y E2).
+ * Lista completa de productos con stock bajo mínimo y/o agotados (stock 0), por sucursal o global.
  */
 export const stockBajoMcpSchema = z.object({
-  sucursal: z
-    .union([z.string().trim().min(1), z.number().int().positive()])
-    .optional()
-    .describe('Nombre o ID de la sucursal para filtrar alertas (ej. "sucursal norte" o 1)'),
-  sucursalId: z
-    .number({ invalid_type_error: 'El ID de sucursal debe ser numérico.' })
-    .int('El ID de sucursal debe ser un número entero.')
-    .positive('El ID de sucursal debe ser positivo.')
-    .optional()
-    .describe('ID de la sucursal para filtrar alertas (opcional para SuperAdmin, forzada para sede local)'),
-  limite: z
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
+  nivel: z
+    .enum(['bajo', 'agotado', 'ambos'], {
+      errorMap: () => ({ message: "El nivel debe ser 'bajo', 'agotado' o 'ambos'." }),
+    })
+    .default('ambos')
+    .describe("Nivel de alerta a consultar: 'bajo' (stock > 0 y <= mínimo), 'agotado' (stock 0) o 'ambos' (por defecto)"),
+  limite: z.coerce
     .number({ invalid_type_error: 'El límite debe ser un número entero.' })
     .int('El límite debe ser un número entero.')
     .positive('El límite debe ser mayor a cero.')
-    .max(100, 'El límite máximo de productos a consultar es 100.')
-    .default(20)
-    .describe('Número máximo de alertas a retornar (por defecto 20, máximo 100)'),
+    .max(1000, 'El límite máximo es 1000 registros.')
+    .optional()
+    .describe('Límite opcional de alertas (si se omite, devuelve la lista completa iterando todas las páginas)'),
 });
 
 export type StockBajoMcpDTO = z.infer<typeof stockBajoMcpSchema>;
 
 /**
+ * Esquema Zod para la Tool MCP: 'productos-ranking' (B10 y E3).
+ * Consulta los productos más vendidos, menos vendidos o sin movimiento en un rango temporal.
+ */
+export const productosRankingMcpSchema = z.object({
+  orden: z
+    .enum(['mas_vendidos', 'menos_vendidos', 'sin_movimiento'], {
+      errorMap: () => ({
+        message: "El orden debe ser 'mas_vendidos', 'menos_vendidos' o 'sin_movimiento'.",
+      }),
+    })
+    .default('mas_vendidos')
+    .describe("Criterio de ranking: 'mas_vendidos', 'menos_vendidos' o 'sin_movimiento' (productos sin ventas ni movimientos de inventario)"),
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
+  ...rangoFechasMcpFields,
+  limite: z.coerce
+    .number({ invalid_type_error: 'El límite debe ser numérico.' })
+    .int('El límite debe ser un número entero.')
+    .positive('El límite debe ser mayor a cero.')
+    .max(100, 'El límite máximo es 100 productos.')
+    .default(10)
+    .describe('Cantidad máxima de productos a retornar (por defecto 10, máx 100)'),
+});
+
+export type ProductosRankingMcpDTO = z.infer<typeof productosRankingMcpSchema>;
+
+/**
  * Esquema Zod para la Tool MCP de mutación: 'crear-producto' (Exclusivo SuperAdmin).
- * Permite registrar un nuevo artículo en el catálogo maestro a través del asistente.
  */
 export const crearProductoMcpSchema = z.object({
   sku: z
@@ -128,7 +157,6 @@ export type CrearProductoMcpDTO = z.infer<typeof crearProductoMcpSchema>;
 
 /**
  * Esquema Zod para la Tool MCP de mutación: 'ajustar-stock' (Exclusivo SuperAdmin).
- * Permite registrar un ajuste de inventario (entrada o salida manual justificada).
  */
 export const ajustarStockMcpSchema = z.object({
   productoId: z
@@ -142,16 +170,8 @@ export const ajustarStockMcpSchema = z.object({
     .min(1, 'El SKU no puede estar vacío.')
     .optional()
     .describe('SKU del producto a ajustar si no se tiene el UUID'),
-  sucursal: z
-    .union([z.string().trim().min(1), z.number().int().positive()])
-    .optional()
-    .describe('Nombre o ID de la sucursal donde se concilia el stock'),
-  sucursalId: z.coerce
-    .number({ required_error: 'El ID de sucursal es obligatorio.' })
-    .int('El ID de sucursal debe ser entero.')
-    .positive('El ID de sucursal debe ser positivo.')
-    .optional()
-    .describe('ID de la sucursal donde se concilia el stock'),
+  sucursal: sucursalParamSchema,
+  sucursalId: sucursalIdParamSchema,
   cantidad: z.coerce
     .number({ required_error: 'La cantidad a ajustar es obligatoria.' })
     .int('La cantidad debe ser un número entero.')

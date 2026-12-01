@@ -5,18 +5,23 @@ export const TOOL_NAMES = {
   // Inventario
   CONSULTA_STOCK: 'consulta-stock',
   STOCK_BAJO: 'stock-bajo',
+  PRODUCTOS_RANKING: 'productos-ranking',
 
-  // Facturación
+  // Facturación y Caja
   VENTAS_PERIODO: 'ventas-periodo',
   ESTADO_FACTURA: 'estado-factura',
+  TURNOS: 'turnos',
 
-  // Administración (solo super-admin)
+  // Administración y Sucursales
   METRICAS_GLOBALES: 'metricas-globales',
+  SUCURSALES_ACTIVAS: 'sucursales-activas',
+  RANKING_SUCURSALES: 'ranking-sucursales',
+  PERSONAL_SUCURSAL: 'personal-sucursal',
 
-  // Logística
-  CONSULTA_ACTIVO: 'consulta-activo',
+  // Logística y Activos
+  ACTIVOS: 'activos',
 
-  // Operaciones de Mutación (SuperAdmin)
+  // Operaciones de Mutación (requieren confirmación)
   CREAR_PRODUCTO: 'crear-producto',
   AJUSTAR_STOCK: 'ajustar-stock',
 } as const;
