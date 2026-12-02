@@ -7,7 +7,7 @@
  * - Dependency Inversion (DIP): Inyecta IHttpClient desacoplando la capa de transporte.
  */
 
-import { IHttpClient, apiClient } from '@/lib/api';
+import { type IHttpClient, apiClient } from '@/lib/api';
 import type { IBranchInventoryService } from './branch-inventory.interface';
 import type {
   ProductoInventarioSede,
@@ -24,10 +24,17 @@ import type {
   MovimientoKardexItem,
   ResultadoKardexPaginado,
   ResultadoEntradasPaginado,
+  SucursalDestinoTransferencia,
+  TransferirMercanciaDTO,
+  ResultadoTransferenciaMercancia,
 } from '../types/branch-inventory.types';
 
 export class BranchInventoryService implements IBranchInventoryService {
-  constructor(private readonly http: IHttpClient = apiClient) {}
+  private readonly http: IHttpClient;
+
+  constructor(http: IHttpClient = apiClient) {
+    this.http = http;
+  }
 
   public async listarInventarioSede(
     sucursalId: number,
@@ -469,6 +476,51 @@ export class BranchInventoryService implements IBranchInventoryService {
     return new Blob(['\uFEFF', csvTexto ?? ''], {
       type: 'text/csv;charset=utf-8',
     });
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Transferencias de Mercancía entre Sucursales (RF-ADM-B18)
+  // ───────────────────────────────────────────────────────────────────────────
+
+  public async listarDestinosTransferencia(
+    sucursalOrigenId: number,
+  ): Promise<SucursalDestinoTransferencia[]> {
+    const res = await this.http.get<Array<{ id: number; nombre: string }>>(
+      '/inventario/transferencias/destinos',
+      {
+        params: { sucursalOrigenId: Number(sucursalOrigenId) },
+      },
+    );
+
+    const items = Array.isArray(res) ? res : [];
+    return items.map((s) => ({
+      id: Number(s.id),
+      nombre: String(s.nombre),
+    }));
+  }
+
+  public async transferirMercancia(
+    dto: TransferirMercanciaDTO,
+  ): Promise<ResultadoTransferenciaMercancia> {
+    const res = await this.http.post<ResultadoTransferenciaMercancia>(
+      '/inventario/transferencias',
+      {
+        productoId: dto.productoId,
+        sucursalOrigenId: Number(dto.sucursalOrigenId),
+        sucursalDestinoId: Number(dto.sucursalDestinoId),
+        cantidad: Number(dto.cantidad),
+        motivo: dto.motivo?.trim() || null,
+      },
+    );
+
+    return {
+      ...res,
+      sucursalOrigenId: Number(res.sucursalOrigenId),
+      sucursalDestinoId: Number(res.sucursalDestinoId),
+      cantidad: Number(res.cantidad),
+      stockRestanteOrigen: Number(res.stockRestanteOrigen),
+      stockResultanteDestino: Number(res.stockResultanteDestino),
+    };
   }
 }
 

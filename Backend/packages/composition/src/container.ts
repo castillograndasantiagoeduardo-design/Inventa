@@ -228,6 +228,7 @@ import {
   AnularEntradaInventarioUseCase,
   AjustarInventarioUseCase,
   TransferirMercanciaUseCase,
+  ListarSucursalesDestinoTransferenciaUseCase,
   ImportarProductosUseCase,
   ExportarProductosCsvUseCase,
   ExportarKardexCsvUseCase,
@@ -351,6 +352,7 @@ export interface AppContainer {
     anularEntrada: AnularEntradaInventarioUseCase;
     ajustarInventario: AjustarInventarioUseCase;
     transferirMercancia: TransferirMercanciaUseCase;
+    listarSucursalesDestinoTransferencia: ListarSucursalesDestinoTransferenciaUseCase;
     importarProductos: ImportarProductosUseCase;
     exportarProductosCsv: ExportarProductosCsvUseCase;
     exportarKardexCsv: ExportarKardexCsvUseCase;
@@ -899,6 +901,8 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     auditoriaRepository,
     resolverAlcanceSucursalUseCase,
   );
+  const listarSucursalesDestinoTransferenciaUseCase =
+    new ListarSucursalesDestinoTransferenciaUseCase(sucursalRepository);
   const configurarStockMinimoUseCase = new ConfigurarStockMinimoUseCase(
     inventarioSucursalRepository,
     productoRepository,
@@ -1228,6 +1232,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       anularEntrada: anularEntradaUseCase,
       ajustarInventario: ajustarInventarioUseCase,
       transferirMercancia: transferirMercanciaUseCase,
+      listarSucursalesDestinoTransferencia: listarSucursalesDestinoTransferenciaUseCase,
       importarProductos: importarProductosUseCase,
       exportarProductosCsv: exportarProductosCsvUseCase,
       exportarKardexCsv: exportarKardexCsvUseCase,

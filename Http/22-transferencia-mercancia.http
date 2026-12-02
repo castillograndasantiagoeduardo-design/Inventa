@@ -33,6 +33,20 @@ Content-Type: {{contentType}}
 @tokenAdmin = {{loginAdmin.response.body.accessToken}}
 
 ### ------------------------------------------------------------------------------
+### PASO 0.1: Consultar Sucursales Destino Activas (excluyendo Sucursal 1)
+### Esperado: 200 OK con [{ id, nombre }] de sedes activas distintas a 1
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias/destinos?sucursalOrigenId=1
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
+### CASO ERROR 0.2: Consultar Destinos sin sucursalOrigenId válido
+### Esperado: 400 Bad Request (VALIDATION_ERROR)
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias/destinos?sucursalOrigenId=0
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
 ### PASO 1: Crear Producto de Prueba para la Transferencia
 ### Esperado: 201 Created
 ### ------------------------------------------------------------------------------

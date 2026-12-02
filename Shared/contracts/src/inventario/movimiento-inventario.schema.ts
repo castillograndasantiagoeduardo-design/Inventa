@@ -250,3 +250,30 @@ export const transferirMercanciaResponseSchema = z.object({
 });
 
 export type TransferirMercanciaResponse = z.infer<typeof transferirMercanciaResponseSchema>;
+
+/**
+ * Esquemas para listar sucursales destino activas de una transferencia (RF-ADM-B18).
+ */
+export const destinosTransferenciaQuerySchema = z.object({
+  sucursalOrigenId: z.coerce
+    .number({
+      required_error: 'El id de sucursal origen es obligatorio.',
+      invalid_type_error: 'El id de sucursal origen debe ser un número entero positivo.',
+    })
+    .int({ message: 'El id de sucursal origen debe ser un entero.' })
+    .positive({ message: 'El id de sucursal origen debe ser positivo.' }),
+});
+
+export type DestinosTransferenciaQueryDTO = z.infer<typeof destinosTransferenciaQuerySchema>;
+
+export const sucursalDestinoTransferenciaSchema = z.object({
+  id: z.number().int().positive(),
+  nombre: z.string(),
+});
+
+export type SucursalDestinoTransferenciaDTO = z.infer<typeof sucursalDestinoTransferenciaSchema>;
+
+export const destinosTransferenciaResponseSchema = z.array(sucursalDestinoTransferenciaSchema);
+
+export type DestinosTransferenciaResponse = z.infer<typeof destinosTransferenciaResponseSchema>;
+
