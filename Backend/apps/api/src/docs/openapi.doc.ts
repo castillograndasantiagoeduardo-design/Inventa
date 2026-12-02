@@ -1523,6 +1523,47 @@ Para autorizar peticiones interactivas en esta consola:
         responses: { 201: { description: 'Ajuste de stock aplicado' } },
       },
     },
+    '/inventario/transferencias/destinos': {
+      get: {
+        tags: ['Inventario - Movimientos & Kardex'],
+        summary: 'Listar sucursales activas elegibles como destino de transferencia',
+        description:
+          'Retorna solo sucursales activas en formato liviano [{ id, nombre }], excluyendo la sucursal origen indicada. Requiere permiso inventario:registrar-movimiento.',
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          {
+            name: 'sucursalOrigenId',
+            in: 'query',
+            required: true,
+            schema: { type: 'integer', minimum: 1 },
+            description: 'ID de la sucursal de origen que se excluirá del listado',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Listado liviano de sucursales destino activas',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'integer', example: 2 },
+                      nombre: { type: 'string', example: 'Sucursal Norte' },
+                    },
+                    required: ['id', 'nombre'],
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'Query param sucursalOrigenId faltante o inválido' },
+          401: { description: 'No autenticado' },
+          403: { description: 'Sin permiso inventario:registrar-movimiento' },
+        },
+      },
+    },
     '/inventario/transferencias': {
       post: {
         tags: ['Inventario - Movimientos & Kardex'],

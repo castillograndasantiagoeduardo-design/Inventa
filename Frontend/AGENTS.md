@@ -43,6 +43,13 @@ El módulo del Vendedor B2B (`/vendedor-b2b`) se rige bajo el estándar visual d
   - `AvisarPagoModal.tsx`: reporte de transferencia/recibo (`facturacion:avisar-pago-credito`) sin modificar saldos directamente.
 - **Separación de funciones en `/admin-sucursal/clientes`:** `AvisosPagoTab.tsx` (bandeja para confirmar o rechazar avisos) y `AbonoCreditoDirectoModal.tsx` (abono directo administrativo con `facturacion:registrar-abono-credito`).
 
+## Módulo Admin de Sucursal — Transferencias de Mercancía (`src/features/admin-sucursal`)
+- **Ruta:** `/admin-sucursal/transferencias` (acceso desde el ítem **Transferencias** en la categoría `OPERACIONES` del `BranchSidebar`, protegido por `inventario:registrar-movimiento`).
+- **Servicio y hook:** `BranchInventoryService.listarDestinosTransferencia` (`GET /inventario/transferencias/destinos?sucursalOrigenId=N`), `BranchInventoryService.transferirMercancia` (`POST /inventario/transferencias`) y hook `useTransferenciaMercancia` (`src/features/admin-sucursal/hooks/useTransferenciaMercancia.ts`).
+- **Componentes en `src/features/admin-sucursal/components/transfers/`:**
+  - `TransferForm.tsx`: sucursal origen de solo lectura, selector de sucursal destino activa, buscador/selector de productos activos con stock > 0, validación cliente de cantidad entera positiva y motivo opcional (máx. 255 caracteres), más vista previa del saldo resultante en origen.
+  - `TransferResultCard.tsx`: tarjeta de confirmación con `stockRestanteOrigen`, `stockResultanteDestino` y enlace directo a `/admin-sucursal/inventario/movimientos?productoId=<id>`.
+
 ### Reglas de Diseño Obligatorias
 - Cero colores hexadecimales sueltos: usar siempre tokens de Tailwind (`bg-bg`, `text-text`, `text-text-muted`, `border-border`, etc.).
 - Tipografía: títulos en `font-titulos`, cuerpo en `font-sans`, códigos/SKU/consecutivos en `font-mono`. Pesos limitados a `font-normal`, `font-medium` y `font-semibold` (prohibido `font-bold`).
