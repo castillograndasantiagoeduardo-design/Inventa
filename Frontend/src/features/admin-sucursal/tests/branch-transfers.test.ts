@@ -1,11 +1,21 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import nodeModule from 'node:module';
 import type { IHttpClient } from '../../../lib/api/http-client.ts';
+
+interface NodeModuleConHooks {
+  registerHooks?: (hooks: {
+    resolve: (
+      specifier: string,
+      context: unknown,
+      nextResolve: (specifier: string, context: unknown) => unknown,
+    ) => unknown;
+  }) => void;
+}
 
 // Resuelve el alias '@/lib/api' usado por el valor por defecto del constructor
 // de BranchInventoryService al ejecutar con `node --test` sin bundler.
-registerHooks({
+(nodeModule as unknown as NodeModuleConHooks).registerHooks?.({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@/lib/api') {
       return {
