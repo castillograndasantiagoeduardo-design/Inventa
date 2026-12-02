@@ -174,7 +174,7 @@ export function PosCobroModal({
               }
             >
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-sm pointer-events-none">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-base pointer-events-none">
                   $
                 </span>
                 <input
@@ -186,7 +186,7 @@ export function PosCobroModal({
                   onChange={(e) => onCambiarMontoEfectivo(parseFloat(e.target.value) || 0)}
                   placeholder="0"
                   autoFocus
-                  className="panel-input pl-8 pr-4 py-3 font-titulos text-2xl font-bold tracking-tight tabular-nums text-text"
+                  className="panel-input pl-9 pr-4 py-3 font-titulos text-2xl font-bold tracking-tight tabular-nums text-text"
                 />
               </div>
             </PosCampo>
