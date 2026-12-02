@@ -24,7 +24,7 @@ export function formatearValorEstructurado(
 
   if (format === 'moneda') {
     const num = Number(valor);
-    return Number.isFinite(num) ? formatearMonedaCop(num) : String(valor);
+    return Number.isFinite(num) ? formatearMonedaCOP(num) : String(valor);
   }
 
   if (format === 'numero') {
