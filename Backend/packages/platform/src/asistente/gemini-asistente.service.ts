@@ -6,30 +6,53 @@ import {
   type Tool,
 } from '@google/generative-ai';
 import { DomainError, Result } from '@inventa/shared-kernel';
+import type { ResultadoToolChatDTO } from '@inventa/contracts';
 import {
+  ErrorComunicacionAsistenteError,
   type IAsistenteService,
+  type IMcpToolClient,
+  type McpToolInfo,
   type PeticionAsistenteInput,
   type RespuestaAsistenteOutput,
-  ErrorComunicacionAsistenteError,
+  type ResultadoEjecucionToolMcp,
 } from '@inventa/core';
+import { McpHttpClient } from './mcp-http-client.ts';
+import { construirSystemPromptAsistente } from './asistente-system-prompt.ts';
+
+export interface GeminiModelResponseAdapter {
+  candidates?: Array<{ content?: unknown }>;
+  functionCalls(): Array<{ name: string; args?: unknown }> | undefined;
+  text(): string;
+}
+
+export interface GeminiModelAdapter {
+  generateContent(request: {
+    contents: Array<{ role: string; parts: Part[] }>;
+  }): Promise<{ response: GeminiModelResponseAdapter }>;
+}
+
+export type GeminiModelFactoryFn = (options: {
+  model: string;
+  systemInstruction: string;
+  tools?: Tool[];
+}) => GeminiModelAdapter;
 
 export interface GeminiAsistenteConfig {
   apiKey?: string;
   modelName?: string;
   mcpServerUrl?: string;
+  mcpToolClient?: IMcpToolClient;
+  modelFactory?: GeminiModelFactoryFn;
+  ahoraProvider?: () => Date;
 }
 
-export interface McpToolDeclaration {
-  name: string;
-  description: string;
-  inputSchema?: Record<string, unknown>;
-}
+export type McpToolDeclaration = McpToolInfo;
 
 export type ToolExecutorFn = (
   toolName: string,
   args: Record<string, unknown>,
   tokenJwt: string,
-) => Promise<string>;
+) => Promise<string | ResultadoEjecucionToolMcp>;
 
 export type ToolListerFn = (tokenJwt: string) => Promise<McpToolDeclaration[]>;
 
@@ -37,18 +60,21 @@ export type ToolListerFn = (tokenJwt: string) => Promise<McpToolDeclaration[]>;
  * GeminiAsistenteService — Orquestador de IA conversacional impulsado por Google Gemini (RF-SA-i1 / RF-SA-i2).
  *
  * Flujo de ejecución:
- *  1. Obtiene las Tools autorizadas para el usuario desde el catálogo MCP.
+ *  1. Obtiene las Tools autorizadas para el usuario desde el cliente compartido MCP (falla explícitamente si hay error).
  *  2. Convierte los esquemas de las Tools a Function Declarations compatibles con Gemini.
- *  3. Inicia la conversación con el historial y envía el mensaje del usuario al modelo.
- *  4. Si Gemini solicita invocar una Tool, la ejecuta a través del servidor MCP con la sesión del usuario.
- *  5. Retorna la respuesta de la Tool al modelo para que elabore su respuesta final en lenguaje natural.
+ *  3. Inicia la conversación con el system prompt actualizado (con fecha actual en zona Bogotá) e historial.
+ *  4. Si Gemini solicita una Tool con `requiereConfirmacion`, detiene la ejecución y devuelve `confirmacionPendiente`.
+ *  5. Para Tools de lectura, envía únicamente `textoParaModelo` a Gemini y acumula `data` en `resultados`.
  */
 export class GeminiAsistenteService implements IAsistenteService {
   private readonly apiKey?: string;
   private readonly modelName: string;
   private readonly mcpServerUrl: string;
+  private readonly mcpToolClient: IMcpToolClient;
   private readonly customToolLister?: ToolListerFn;
   private readonly customToolExecutor?: ToolExecutorFn;
+  private readonly modelFactory?: GeminiModelFactoryFn;
+  private readonly ahoraProvider: () => Date;
 
   constructor(
     config: GeminiAsistenteConfig = {},
@@ -58,20 +84,29 @@ export class GeminiAsistenteService implements IAsistenteService {
     this.apiKey = config.apiKey ?? Deno.env.get('GEMINI_API_KEY');
     this.modelName = config.modelName ?? Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
     this.mcpServerUrl = config.mcpServerUrl ?? Deno.env.get('MCP_SERVER_URL') ?? 'http://localhost:3002';
+    this.mcpToolClient = config.mcpToolClient ?? new McpHttpClient(this.mcpServerUrl);
     this.customToolLister = customToolLister;
     this.customToolExecutor = customToolExecutor;
+    this.modelFactory = config.modelFactory;
+    this.ahoraProvider = config.ahoraProvider ?? (() => new Date());
   }
 
   public async procesarMensaje(
     input: PeticionAsistenteInput,
   ): Promise<Result<RespuestaAsistenteOutput, DomainError>> {
     try {
-      // 1. Obtener la lista de herramientas autorizadas para este usuario
-      const tools = await this.obtenerToolsAutorizadas(input.tokenJwt);
-      const toolsEjecutadas: string[] = [];
+      // 1. Obtener la lista de herramientas autorizadas (no devuelve [] en silencio ante fallos)
+      const toolsResult = await this.obtenerToolsAutorizadas(input.tokenJwt);
+      if (toolsResult.isFailure) {
+        return Result.fail(toolsResult.error);
+      }
 
-      // Si no hay API Key configurada (entorno de pruebas o setup inicial), responder con modo informativo
-      if (!this.apiKey) {
+      const tools = toolsResult.value;
+      const toolsEjecutadas: string[] = [];
+      const resultados: ResultadoToolChatDTO[] = [];
+
+      // Si no hay API Key configurada (y no hay modelFactory de pruebas), responder con modo informativo
+      if (!this.apiKey && !this.modelFactory) {
         const nombresTools = tools.map((t) => t.name).join(', ');
         return Result.ok({
           respuesta:
@@ -81,13 +116,13 @@ export class GeminiAsistenteService implements IAsistenteService {
         });
       }
 
-      // 2. Configurar cliente de Google Gemini con Function Calling
-      const ai = new GoogleGenerativeAI(this.apiKey);
-
-      // Mapear Tools de MCP a Function Declarations de Gemini
-      // Nota: Gemini exige que los nombres sigan la convención ^[a-zA-Z_][a-zA-Z0-9_]*$ (sin guiones)
+      // 2. Mapear Tools de MCP a Function Declarations de Gemini
+      // Gemini exige nombres compatibles con ^[a-zA-Z_][a-zA-Z0-9_]*$ (sin guiones)
       const mapNombreToGemini = (name: string) => name.replace(/-/g, '_');
-      const mapNombreToMcp = (name: string) => name.replace(/_/g, '-');
+      const geminiToToolMap = new Map<string, McpToolDeclaration>();
+      for (const tool of tools) {
+        geminiToToolMap.set(mapNombreToGemini(tool.name), tool);
+      }
 
       const functionDeclarations: FunctionDeclaration[] = tools.map((t) => ({
         name: mapNombreToGemini(t.name),
@@ -101,23 +136,19 @@ export class GeminiAsistenteService implements IAsistenteService {
         ? [{ functionDeclarations }]
         : undefined;
 
-      const model = ai.getGenerativeModel({
-        model: this.modelName,
-        systemInstruction:
-          'Eres el Asistente Inteligente de Inventa, un ERP para empresas de ferretería y comercio. ' +
-          'Tienes acceso a herramientas MCP para consultar existencias de inventario, stock bajo, facturas, métricas, y crear o ajustar productos. ' +
-          'Responde siempre de forma clara, educada, precisa y en español.\n\n' +
-          'DIRECTRICES DE INVENTARIO Y HERRAMIENTAS:\n' +
-          '1. Para consultar existencias de productos o inventario, usa la herramienta "consulta_stock". ' +
-          'Si el usuario pregunta por una categoría completa (ej: "computadores", "laptops", "herramientas"), envía el término en el parámetro "categoria". ' +
-          'Si el usuario es administrador de sucursal, no le exijas especificar el ID de sucursal ni el SKU; el sistema consultará automáticamente su sede asignada. ' +
-          'Si el usuario es SuperAdmin, puede solicitar el inventario de cualquier sucursal específica (indicando sucursalId) o de forma global.\n' +
-          '2. Si el usuario pide buscar un producto específico por nombre o código, usa "nombre" o "sku".\n' +
-          '3. Si el usuario solicita agregar o descontar unidades de stock, utiliza la herramienta "ajustar_stock".\n' +
-          '4. REGLA CRÍTICA: Refleja con fidelidad estricta el resultado devuelto por las herramientas. ' +
-          'Si la herramienta devuelve un error o no encuentra datos, informa con precisión qué sucedió, NUNCA inventes resultados.',
-        tools: modelTools,
-      });
+      const systemInstruction = construirSystemPromptAsistente(this.ahoraProvider());
+
+      const model: GeminiModelAdapter = this.modelFactory
+        ? this.modelFactory({
+            model: this.modelName,
+            systemInstruction,
+            tools: modelTools,
+          })
+        : new GoogleGenerativeAI(this.apiKey!).getGenerativeModel({
+            model: this.modelName,
+            systemInstruction,
+            tools: modelTools,
+          });
 
       // 3. Formatear historial previo y mensaje actual del usuario
       const contents: Array<{
@@ -146,6 +177,27 @@ export class GeminiAsistenteService implements IAsistenteService {
       while (functionCalls && functionCalls.length > 0 && iteraciones < 5) {
         iteraciones++;
 
+        // Interceptar primero cualquier tool que requiera confirmación explícita de escritura
+        for (const call of functionCalls) {
+          const toolDef = geminiToToolMap.get(call.name);
+          const mcpToolName = toolDef?.name ?? call.name.replace(/_/g, '-');
+          if (toolDef?.requiereConfirmacion) {
+            const toolArgs = ((call.args as Record<string, unknown>) ?? {});
+            const resumen = this.construirResumenConfirmacion(mcpToolName, toolArgs);
+            return Result.ok({
+              respuesta:
+                `Para continuar necesito tu confirmación para ejecutar **${mcpToolName}**: ${resumen}.`,
+              toolsEjecutadas,
+              ...(resultados.length > 0 ? { resultados } : {}),
+              confirmacionPendiente: {
+                tool: mcpToolName,
+                argumentos: toolArgs,
+                resumen,
+              },
+            });
+          }
+        }
+
         // Guardar el turno del modelo con sus functionCalls y firmas de razonamiento en la conversación
         if (candidate?.content) {
           contents.push(
@@ -156,23 +208,24 @@ export class GeminiAsistenteService implements IAsistenteService {
         const functionResponseParts: Array<Record<string, unknown>> = [];
 
         for (const call of functionCalls) {
-          const mcpToolName = mapNombreToMcp(call.name);
+          const toolDef = geminiToToolMap.get(call.name);
+          const mcpToolName = toolDef?.name ?? call.name.replace(/_/g, '-');
           toolsEjecutadas.push(mcpToolName);
 
-          const toolArgs = (call.args as Record<string, unknown>) || {};
-          let resultadoTexto: string;
+          const toolArgs = ((call.args as Record<string, unknown>) ?? {});
+          const ejecucion = await this.ejecutarTool(mcpToolName, toolArgs, input.tokenJwt);
 
-          try {
-            resultadoTexto = await this.ejecutarTool(mcpToolName, toolArgs, input.tokenJwt);
-          } catch (err: unknown) {
-            const errMensaje = err instanceof Error ? err.message : String(err);
-            resultadoTexto = `Error al ejecutar la herramienta '${mcpToolName}': ${errMensaje}`;
+          if (ejecucion.data) {
+            resultados.push({
+              tool: mcpToolName,
+              data: ejecucion.data,
+            });
           }
 
           functionResponseParts.push({
             functionResponse: {
               name: call.name,
-              response: { resultado: resultadoTexto },
+              response: { resultado: ejecucion.textoParaModelo },
             },
           });
         }
@@ -183,7 +236,7 @@ export class GeminiAsistenteService implements IAsistenteService {
           parts: functionResponseParts,
         });
 
-        // Solicitar a Gemini la siguiente respuesta con el resultado de las herramientas incorporado
+        // Solicitar a Gemini la siguiente respuesta con el resultado compacto incorporado
         result = await model.generateContent({
           contents: contents as unknown as Array<{ role: string; parts: Part[] }>,
         });
@@ -196,6 +249,7 @@ export class GeminiAsistenteService implements IAsistenteService {
       return Result.ok({
         respuesta: respuestaFinal,
         toolsEjecutadas,
+        ...(resultados.length > 0 ? { resultados } : {}),
       });
     } catch (error: unknown) {
       console.error('[GEMINI-ASISTENTE-ERROR] Fallo al procesar mensaje con Gemini:', error);
@@ -207,61 +261,100 @@ export class GeminiAsistenteService implements IAsistenteService {
   }
 
   /**
-   * Obtiene la lista de Tools disponibles delegando al listador personalizado
-   * o consultando la URL HTTP del servidor MCP configurado.
+   * Obtiene la lista de Tools autorizadas delegando al listador de pruebas o al cliente HTTP MCP compartido.
+   * Si ocurre un error HTTP o de red, propaga un `ErrorComunicacionAsistenteError` en lugar de devolver `[]`.
    */
-  private async obtenerToolsAutorizadas(tokenJwt: string): Promise<McpToolDeclaration[]> {
+  private async obtenerToolsAutorizadas(
+    tokenJwt: string,
+  ): Promise<Result<McpToolDeclaration[], DomainError>> {
     if (this.customToolLister) {
-      return await this.customToolLister(tokenJwt);
+      try {
+        const tools = await this.customToolLister(tokenJwt);
+        return Result.ok(tools);
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : String(error);
+        return Result.fail(
+          new ErrorComunicacionAsistenteError(
+            `No se pudo obtener el catálogo de herramientas MCP: ${msg}`,
+          ),
+        );
+      }
     }
 
-    try {
-      const response = await fetch(`${this.mcpServerUrl}/tools`, {
-        headers: { authorization: `Bearer ${tokenJwt}` },
-      });
-      if (!response.ok) {
-        return [];
-      }
-      const data = (await response.json()) as { tools?: McpToolDeclaration[] };
-      return data.tools || [];
-    } catch (_e: unknown) {
-      return [];
-    }
+    return await this.mcpToolClient.listarTools(tokenJwt);
   }
 
   /**
-   * Ejecuta una Tool específica enviando la petición al ejecutor personalizado
-   * o al servidor MCP por HTTP con el token del usuario.
+   * Ejecuta una Tool específica delegando al ejecutor de pruebas o al cliente HTTP MCP compartido.
    */
   private async ejecutarTool(
     toolName: string,
     args: Record<string, unknown>,
     tokenJwt: string,
-  ): Promise<string> {
+  ): Promise<ResultadoEjecucionToolMcp> {
     if (this.customToolExecutor) {
-      return await this.customToolExecutor(toolName, args, tokenJwt);
-    }
-
-    try {
-      const response = await fetch(`${this.mcpServerUrl}/execute`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          authorization: `Bearer ${tokenJwt}`,
-        },
-        body: JSON.stringify({ tool: toolName, arguments: args }),
-      });
-
-      if (!response.ok) {
-        return `Error del servidor MCP (${response.status}): ${await response.text()}`;
+      try {
+        const raw = await this.customToolExecutor(toolName, args, tokenJwt);
+        if (typeof raw === 'string') {
+          return {
+            texto: raw,
+            textoParaModelo: raw,
+            isError: false,
+          };
+        }
+        return raw;
+      } catch (error: unknown) {
+        const msg = error instanceof Error ? error.message : String(error);
+        const textoError = `Error al ejecutar la herramienta '${toolName}': ${msg}`;
+        return {
+          texto: textoError,
+          textoParaModelo: textoError,
+          isError: true,
+        };
       }
-
-      const res = (await response.json()) as { content?: Array<{ text: string }> };
-      return (res.content || []).map((c) => c.text).join('\n');
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      return `Error al invocar la herramienta: ${msg}`;
     }
+
+    const res = await this.mcpToolClient.ejecutarTool(toolName, args, tokenJwt);
+    if (res.isFailure) {
+      return {
+        texto: res.error.message,
+        textoParaModelo: res.error.message,
+        isError: true,
+      };
+    }
+
+    return res.value;
+  }
+
+  private construirResumenConfirmacion(
+    toolName: string,
+    args: Record<string, unknown>,
+  ): string {
+    if (toolName === 'crear-producto') {
+      const nombre = args['nombre'] ? `"${String(args['nombre'])}"` : 'nuevo producto';
+      const sku = args['sku'] ? ` (SKU: ${String(args['sku'])})` : '';
+      const precio =
+        args['precioVenta'] !== undefined
+          ? `, precio de venta: ${String(args['precioVenta'])}`
+          : '';
+      return `Crear producto ${nombre}${sku}${precio}`;
+    }
+
+    if (toolName === 'ajustar-stock') {
+      const refProducto =
+        args['producto'] ?? args['nombre'] ?? args['sku'] ?? args['productoId'] ?? 'seleccionado';
+      const cantidad = args['cantidad'] !== undefined ? `${String(args['cantidad'])} unidades` : 'cantidad indicada';
+      const tipo = args['tipoAjuste'] ?? args['tipo'] ?? '';
+      const sede = args['sucursal'] ?? args['sucursalId'];
+      return `Ajustar stock del producto "${String(refProducto)}" (${tipo ? `${String(tipo)}: ` : ''}${cantidad}${sede ? `, sucursal: ${String(sede)}` : ''})`;
+    }
+
+    const detalles = Object.entries(args)
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+      .join(', ');
+
+    return detalles ? `Ejecutar ${toolName} (${detalles})` : `Ejecutar ${toolName}`;
   }
 
   /**
