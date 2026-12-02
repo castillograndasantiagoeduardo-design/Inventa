@@ -1,6 +1,11 @@
-import { z } from 'zod';
 import { DomainError, Result } from '@inventa/shared-kernel';
-import { PERMISSIONS, TOOL_NAMES, estadoFacturaMcpSchema, type EstadoFacturaMcpDTO } from '@inventa/contracts';
+import {
+  PERMISSIONS,
+  TOOL_NAMES,
+  estadoFacturaMcpSchema,
+  type EstadoFacturaMcpDTO,
+  type McpStructuredData,
+} from '@inventa/contracts';
 import { Factura, FacturaNoEncontradaError } from '@inventa/core';
 import type { AppContainer } from '@inventa/composition';
 import type { DefinicionToolMcp } from '../../catalog/tool-definition.ts';
@@ -10,7 +15,9 @@ export interface DetalleFacturaMcp {
   id: string;
   consecutivo: number;
   sucursalId: number;
+  sucursalNombre?: string;
   clienteId: string;
+  clienteNombre?: string;
   fecha: string;
   estado: 'emitida' | 'anulada';
   subtotal: number;
@@ -19,6 +26,7 @@ export interface DetalleFacturaMcp {
   totalItems: number;
   items: {
     productoId: string;
+    productoNombre?: string;
     cantidad: number;
     precioUnitario: number;
     subtotal: number;
@@ -26,11 +34,107 @@ export interface DetalleFacturaMcp {
   metodosPago: string[];
 }
 
+async function enriquecerDetalleFactura(
+  fac: Factura,
+  container: AppContainer,
+  sessionContext: McpSessionContext,
+): Promise<DetalleFacturaMcp> {
+  // Si la cabecera vino sin ítems, intentar obtener el detalle completo por ID
+  let facturaCompleta = fac;
+  if ((!fac.items || fac.items.length === 0) && container.facturacion?.obtenerFacturaPorId) {
+    try {
+      const detalleRes = await container.facturacion.obtenerFacturaPorId.execute({
+        id: fac.id,
+        actor: sessionContext.actor,
+      });
+      if (detalleRes.isSuccess) {
+        facturaCompleta = detalleRes.value;
+      }
+    } catch {
+      // Conservar la cabecera original si el caso de uso no está disponible
+    }
+  }
+
+  let sucursalNombre: string | undefined;
+  if (container.administracion?.listarSucursales) {
+    try {
+      const sucRes = await container.administracion.listarSucursales.execute();
+      if (sucRes.isSuccess) {
+        sucursalNombre = sucRes.value.find((s) => s.id === facturaCompleta.sucursalId)?.nombre;
+      }
+    } catch {
+      // Silencioso: se conserva sucursalId como respaldo
+    }
+  }
+
+  let clienteNombre: string | undefined;
+  if (container.facturacion?.obtenerClientePorId) {
+    try {
+      const cliRes = await container.facturacion.obtenerClientePorId.execute({
+        id: facturaCompleta.clienteId,
+      });
+      if (cliRes.isSuccess) {
+        clienteNombre = cliRes.value.nombreRazonSocial;
+      }
+    } catch {
+      // Silencioso: se conserva clienteId como respaldo
+    }
+  }
+
+  const itemsBase = facturaCompleta.items ?? [];
+  const nombresProductos = new Map<string, string>();
+  if (itemsBase.length > 0 && container.inventario?.obtenerProductoPorId) {
+    await Promise.all(
+      itemsBase.map(async (it) => {
+        if (nombresProductos.has(it.productoId)) return;
+        try {
+          const prodRes = await container.inventario.obtenerProductoPorId.execute({
+            id: it.productoId,
+          });
+          if (prodRes.isSuccess) {
+            nombresProductos.set(it.productoId, prodRes.value.nombre);
+          }
+        } catch {
+          // Silencioso: se conserva productoId como respaldo
+        }
+      }),
+    );
+  }
+
+  return {
+    id: facturaCompleta.id,
+    consecutivo: facturaCompleta.consecutivo,
+    sucursalId: facturaCompleta.sucursalId,
+    ...(sucursalNombre ? { sucursalNombre } : {}),
+    clienteId: facturaCompleta.clienteId,
+    ...(clienteNombre ? { clienteNombre } : {}),
+    fecha:
+      facturaCompleta.fecha instanceof Date
+        ? facturaCompleta.fecha.toISOString()
+        : String(facturaCompleta.fecha),
+    estado: facturaCompleta.estado,
+    subtotal: facturaCompleta.subtotal,
+    iva: facturaCompleta.iva,
+    total: facturaCompleta.total,
+    totalItems: itemsBase.length,
+    items: itemsBase.map((it) => ({
+      productoId: it.productoId,
+      ...(nombresProductos.has(it.productoId)
+        ? { productoNombre: nombresProductos.get(it.productoId) }
+        : {}),
+      cantidad: it.cantidad,
+      precioUnitario: it.precioUnitario,
+      subtotal: it.subtotal,
+    })),
+    metodosPago: (facturaCompleta.pagos ?? []).map((p) => p.medioPago),
+  };
+}
+
 /**
  * Tool MCP: 'estado-factura' (RF-MCP-B3).
  *
- * Permite consultar el estado, cliente, total y desglose de un comprobante de pago emitido.
- * Si se especifica un número consecutivo o ID, busca el comprobante dentro del alcance permitido.
+ * Consulta el estado, cliente, total y desglose de un comprobante de pago
+ * usando búsqueda directa por UUID o consecutivo (sin listar 100 facturas en memoria).
  */
 export const estadoFacturaTool: DefinicionToolMcp<EstadoFacturaMcpDTO, DetalleFacturaMcp> = {
   name: TOOL_NAMES.ESTADO_FACTURA,
@@ -44,42 +148,30 @@ export const estadoFacturaTool: DefinicionToolMcp<EstadoFacturaMcpDTO, DetalleFa
     container: AppContainer,
     sessionContext: McpSessionContext,
   ): Promise<Result<DetalleFacturaMcp, DomainError>> => {
-    // 1. Si viene un UUID o identificador directo, intentamos obtener por ID
-    if (args.numeroFactura && args.numeroFactura.includes('-')) {
+    const numeroTexto = args.numeroFactura?.trim();
+
+    // 1. Si viene un UUID o identificador con guiones, buscar directamente por ID
+    if (numeroTexto && numeroTexto.includes('-') && container.facturacion.obtenerFacturaPorId) {
       const resultadoId = await container.facturacion.obtenerFacturaPorId.execute({
-        id: args.numeroFactura,
+        id: numeroTexto,
         actor: sessionContext.actor,
       });
 
       if (resultadoId.isSuccess) {
-        const fac = resultadoId.value;
-        return Result.ok({
-          id: fac.id,
-          consecutivo: fac.consecutivo,
-          sucursalId: fac.sucursalId,
-          clienteId: fac.clienteId,
-          fecha: fac.fecha instanceof Date ? fac.fecha.toISOString() : String(fac.fecha),
-          estado: fac.estado,
-          subtotal: fac.subtotal,
-          iva: fac.iva,
-          total: fac.total,
-          totalItems: fac.items?.length ?? 0,
-          items: (fac.items ?? []).map((it) => ({
-            productoId: it.productoId,
-            cantidad: it.cantidad,
-            precioUnitario: it.precioUnitario,
-            subtotal: it.subtotal,
-          })),
-          metodosPago: (fac.pagos ?? []).map((p) => p.medioPago),
-        });
+        return Result.ok(await enriquecerDetalleFactura(resultadoId.value, container, sessionContext));
       }
     }
 
-    // 2. Si es consecutivo o número, listamos facturas para encontrar la coincidencia
-    const consecutivoBuscado = args.facturaId ?? (args.numeroFactura ? Number(args.numeroFactura) : NaN);
+    // 2. Búsqueda directa en repositorio por consecutivo o texto (límite acotado)
+    const consecutivoBuscado =
+      args.facturaId ?? (numeroTexto && /^\d+$/.test(numeroTexto) ? Number(numeroTexto) : NaN);
+    const filtroTexto = !Number.isNaN(consecutivoBuscado)
+      ? String(consecutivoBuscado)
+      : numeroTexto;
 
     const facturasResult = await container.facturacion.listarFacturas.execute({
-      limite: 100,
+      texto: filtroTexto,
+      limite: 10,
       offset: 0,
       actor: sessionContext.actor,
       sucursalId: sessionContext.esGlobal ? undefined : sessionContext.sucursalId ?? undefined,
@@ -97,43 +189,31 @@ export const estadoFacturaTool: DefinicionToolMcp<EstadoFacturaMcpDTO, DetalleFa
       if (!Number.isNaN(consecutivoBuscado)) {
         return f.consecutivo === consecutivoBuscado;
       }
-      return f.id === args.numeroFactura;
+      return f.id === numeroTexto;
     });
 
     if (!factura) {
       return Result.fail(new FacturaNoEncontradaError());
     }
 
-    return Result.ok({
-      id: factura.id,
-      consecutivo: factura.consecutivo,
-      sucursalId: factura.sucursalId,
-      clienteId: factura.clienteId,
-      fecha: factura.fecha instanceof Date ? factura.fecha.toISOString() : String(factura.fecha),
-      estado: factura.estado,
-      subtotal: factura.subtotal,
-      iva: factura.iva,
-      total: factura.total,
-      totalItems: factura.items?.length ?? 0,
-      items: (factura.items ?? []).map((it) => ({
-        productoId: it.productoId,
-        cantidad: it.cantidad,
-        precioUnitario: it.precioUnitario,
-        subtotal: it.subtotal,
-      })),
-      metodosPago: (factura.pagos ?? []).map((p) => p.medioPago),
-    });
+    return Result.ok(await enriquecerDetalleFactura(factura, container, sessionContext));
   },
 
   formateador: (fac: DetalleFacturaMcp): string => {
     const estadoIcon = fac.estado === 'emitida' ? '🟢 EMITIDA / VÁLIDA' : '🔴 ANULADA';
+    const sedeTexto = fac.sucursalNombre
+      ? `${fac.sucursalNombre} (Sede #${fac.sucursalId})`
+      : `Sede #${fac.sucursalId}`;
+    const clienteTexto = fac.clienteNombre
+      ? `${fac.clienteNombre} (\`${fac.clienteId}\`)`
+      : `\`${fac.clienteId}\``;
 
     const lineas = [
       `### 🧾 Factura Electrónica #${fac.consecutivo}\n`,
       `- **Estado:** ${estadoIcon}`,
       `- **ID Interno:** \`${fac.id}\``,
-      `- **Sucursal:** Sede #${fac.sucursalId}`,
-      `- **Cliente ID:** \`${fac.clienteId}\``,
+      `- **Sucursal:** ${sedeTexto}`,
+      `- **Cliente:** ${clienteTexto}`,
       `- **Fecha de Emisión:** ${fac.fecha}`,
       `- **Subtotal:** $${fac.subtotal.toFixed(2)}`,
       `- **IVA:** $${fac.iva.toFixed(2)}`,
@@ -145,12 +225,42 @@ export const estadoFacturaTool: DefinicionToolMcp<EstadoFacturaMcpDTO, DetalleFa
     if (fac.items.length > 0) {
       lineas.push('#### Desglose de Artículos:');
       for (const item of fac.items) {
+        const nombreProd = item.productoNombre
+          ? `${item.productoNombre} (\`${item.productoId}\`)`
+          : `Producto (\`${item.productoId}\`)`;
         lineas.push(
-          `- ${item.cantidad}x Producto (\`${item.productoId}\`) a $${item.precioUnitario.toFixed(2)} c/u = **$${item.subtotal.toFixed(2)}**`,
+          `- ${item.cantidad}x ${nombreProd} a $${item.precioUnitario.toFixed(2)} c/u = **$${item.subtotal.toFixed(2)}**`,
         );
       }
     }
 
     return lineas.join('\n');
   },
+
+  estructurador: (fac: DetalleFacturaMcp): McpStructuredData => ({
+    tipo: 'tabla',
+    titulo: `Factura #${fac.consecutivo}`,
+    resumen: `${fac.estado === 'emitida' ? 'Emitida' : 'Anulada'} · Total $${fac.total.toLocaleString('es-CO')} · ${fac.clienteNombre ?? fac.clienteId}`,
+    columnas: [
+      { key: 'productoNombre', label: 'Producto' },
+      { key: 'productoId', label: 'ID Producto', format: 'codigo' },
+      { key: 'cantidad', label: 'Cant.', align: 'right', format: 'numero' },
+      { key: 'precioUnitario', label: 'P. Unitario', align: 'right', format: 'moneda' },
+      { key: 'subtotal', label: 'Subtotal', align: 'right', format: 'moneda' },
+    ],
+    filas: fac.items.map((it) => ({
+      productoNombre: it.productoNombre ?? 'Producto',
+      productoId: it.productoId,
+      cantidad: it.cantidad,
+      precioUnitario: it.precioUnitario,
+      subtotal: it.subtotal,
+    })),
+    metadatos: {
+      sucursalResuelta: {
+        id: fac.sucursalId,
+        nombre: fac.sucursalNombre ?? `Sede #${fac.sucursalId}`,
+      },
+      totalRegistros: fac.items.length,
+    },
+  }),
 };
