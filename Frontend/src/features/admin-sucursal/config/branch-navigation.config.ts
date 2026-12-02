@@ -25,6 +25,7 @@ export type BranchNavIconName =
   | 'personal'
   | 'activos'
   | 'reportes'
+  | 'asistente'
   | 'configuracion'
   | 'pos';
 
@@ -112,6 +113,14 @@ export const BRANCH_NAV_ITEMS: readonly BranchNavItemConfig[] = [
     label: 'Reportes',
     href: '/admin-sucursal/reportes',
     icon: 'reportes',
+    categoria: 'OPERACIONES',
+  },
+  {
+    id: 'asistente',
+    permiso: PERMISSIONS.MCP_CONSULTAR,
+    label: 'Asistente IA',
+    href: '/admin-sucursal/asistente',
+    icon: 'asistente',
     categoria: 'OPERACIONES',
   },
   // SISTEMA
