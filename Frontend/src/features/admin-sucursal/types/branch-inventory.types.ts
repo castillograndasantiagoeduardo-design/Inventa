@@ -211,3 +211,34 @@ export interface ResultadoEntradasPaginado {
   limit: number;
   offset: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Transferencias de Mercancía entre Sucursales (RF-ADM-B18)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface SucursalDestinoTransferencia {
+  id: number;
+  nombre: string;
+}
+
+export interface TransferirMercanciaDTO {
+  productoId: string;
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  cantidad: number;
+  motivo?: string | null;
+}
+
+export interface ResultadoTransferenciaMercancia {
+  mensaje: string;
+  productoId: string;
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  cantidad: number;
+  movimientoSalidaId: string;
+  movimientoEntradaId: string;
+  stockRestanteOrigen: number;
+  stockResultanteDestino: number;
+  fecha: string | Date;
+}
+
