@@ -1,22 +1,13 @@
 import { Context, Next } from 'hono';
 import { AppContainer } from '@inventa/composition';
 import { presentResult } from '../presenters/result.presenter.ts';
-import { getTokensFromCookies } from '../utils/cookie.ts';
+import { extraerAccessTokenDeContexto } from '../utils/cookie.ts';
 import { CLAVE_IDENTIDAD } from '../utils/identidad.ts';
 import { obtenerIp } from '../utils/ip.ts';
 
 export function authMiddleware(container: AppContainer, permisoRequerido?: string | string[]) {
   return async (c: Context, next: Next) => {
-    // 1. Prioridad: leer desde cookie HttpOnly
-    let token = getTokensFromCookies(c).accessToken;
-
-    // 2. Respaldo: leer desde cabecera Authorization: Bearer <token>
-    if (!token) {
-      const authHeader = c.req.header('Authorization');
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        token = authHeader.split(' ')[1];
-      }
-    }
+    const token = extraerAccessTokenDeContexto(c);
 
     if (!token) {
       return c.json({ error: 'TOKEN_INVALIDO', message: 'Falta token de autorización' }, 401);
