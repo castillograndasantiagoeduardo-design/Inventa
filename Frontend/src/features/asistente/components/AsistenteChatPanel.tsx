@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import type { ConfirmacionPendienteToolDTO } from '@inventa/contracts';
 import { AlertCircle, Bot, RotateCcw, SendHorizontal, Trash2 } from 'lucide-react';
 import { Button3D, EmptyState, Spinner } from '@/components/ui';
 import { Tarjeta } from '@/features/admin-sucursal/components/Tarjeta';
 import type { MensajeAsistenteItem } from '../types/asistente.types';
 import { AsistenteMessageBubble } from './AsistenteMessageBubble';
+import type { CandidatoAmbiguedadItem } from './renderers/StructuredDataRenderer';
 
 interface AsistenteChatPanelProps {
   mensajes: MensajeAsistenteItem[];
@@ -13,6 +15,8 @@ interface AsistenteChatPanelProps {
   error: string | null;
   puedeReintentar: boolean;
   onEnviarMensaje: (texto: string) => Promise<boolean>;
+  onSeleccionarCandidato?: (candidato: CandidatoAmbiguedadItem) => Promise<void>;
+  onAbrirConfirmacion?: (pendiente: ConfirmacionPendienteToolDTO) => void;
   onReintentar: () => Promise<void>;
   onLimpiar: () => void;
 }
@@ -23,6 +27,8 @@ export function AsistenteChatPanel({
   error,
   puedeReintentar,
   onEnviarMensaje,
+  onSeleccionarCandidato,
+  onAbrirConfirmacion,
   onReintentar,
   onLimpiar,
 }: AsistenteChatPanelProps) {
@@ -71,23 +77,27 @@ export function AsistenteChatPanel({
         )
       }
       sinRelleno
-      className="min-h-[540px]"
+      className="min-h-[480px]"
     >
-      <div className="flex flex-col flex-1 min-h-[460px]">
-        {/* Área de mensajes */}
+      <div className="flex flex-col flex-1 min-h-[420px]">
         <div
-          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 max-h-[520px]"
+          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 max-h-[580px]"
           aria-live="polite"
         >
           {mensajes.length === 0 ? (
             <EmptyState
               icon={<Bot className="w-10 h-10" />}
               title="Inicia una consulta operativa"
-              description="Pregunta sobre stock por sucursal, ventas del día, turnos abiertos, activos asignados o comparativos entre sedes."
+              description="Usa las consultas rápidas de arriba o escribe una pregunta sobre stock, ventas, turnos, personal, activos o comparativos."
             />
           ) : (
             mensajes.map((msg) => (
-              <AsistenteMessageBubble key={msg.id} mensaje={msg} />
+              <AsistenteMessageBubble
+                key={msg.id}
+                mensaje={msg}
+                onSeleccionarCandidato={onSeleccionarCandidato}
+                onAbrirConfirmacion={onAbrirConfirmacion}
+              />
             ))
           )}
 
@@ -103,7 +113,6 @@ export function AsistenteChatPanel({
           <div ref={finListaRef} />
         </div>
 
-        {/* Banner de error recuperable */}
         {error && (
           <div
             role="alert"
@@ -127,7 +136,6 @@ export function AsistenteChatPanel({
           </div>
         )}
 
-        {/* Barra de entrada */}
         <form
           onSubmit={(e) => void manejarEnvio(e)}
           className="p-4 sm:p-5 border-t border-border flex flex-col sm:flex-row items-stretch sm:items-end gap-3"

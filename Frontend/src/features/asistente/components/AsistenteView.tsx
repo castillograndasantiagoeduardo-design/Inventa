@@ -4,23 +4,43 @@ import React from 'react';
 import { PageHeader } from '@/components/panel/PageHeader';
 import { useAsistenteChat } from '../hooks/useAsistenteChat';
 import { AsistenteChatPanel } from './AsistenteChatPanel';
+import { AsistenteQuickChipsBar } from './AsistenteQuickChipsBar';
+import { AsistenteConfirmModal } from './AsistenteConfirmModal';
 
-export function AsistenteView() {
+interface AsistenteViewProps {
+  modoSucursalUnica?: boolean;
+  subtitulo?: string;
+}
+
+export function AsistenteView({
+  modoSucursalUnica = false,
+  subtitulo = 'Consultas operativas, análisis estructurado y acciones guiadas conectadas al servidor MCP de Inventa',
+}: AsistenteViewProps) {
   const {
     mensajes,
     cargando,
     error,
     puedeReintentar,
+    confirmacionActiva,
+    confirmando,
     enviarMensaje,
+    ejecutarConsultaRapida,
+    seleccionarCandidatoAmbiguedad,
+    abrirConfirmacion,
+    cerrarConfirmacion,
+    confirmarOperacionPendiente,
     reintentarUltimoMensaje,
     limpiarConversacion,
   } = useAsistenteChat();
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Asistente IA"
-        subtitle="Consultas operativas y analíticas en tiempo real conectadas al servidor MCP de Inventa"
+      <PageHeader title="Asistente IA" subtitle={subtitulo} />
+
+      <AsistenteQuickChipsBar
+        cargando={cargando || confirmando}
+        modoSucursalUnica={modoSucursalUnica}
+        onEjecutarChip={ejecutarConsultaRapida}
       />
 
       <AsistenteChatPanel
@@ -29,8 +49,17 @@ export function AsistenteView() {
         error={error}
         puedeReintentar={puedeReintentar}
         onEnviarMensaje={enviarMensaje}
+        onSeleccionarCandidato={seleccionarCandidatoAmbiguedad}
+        onAbrirConfirmacion={abrirConfirmacion}
         onReintentar={reintentarUltimoMensaje}
         onLimpiar={limpiarConversacion}
+      />
+
+      <AsistenteConfirmModal
+        confirmacion={confirmacionActiva}
+        confirmando={confirmando}
+        onCancelar={cerrarConfirmacion}
+        onConfirmar={confirmarOperacionPendiente}
       />
     </div>
   );
