@@ -88,6 +88,42 @@ export function traducirErrorTransferencia(err: unknown): string {
   return 'No fue posible completar la transferencia de mercancía.';
 }
 
+const LIMITE_PAGINA_INVENTARIO = 100; // Máximo permitido por paginacionSchema en @inventa/contracts
+const MAX_PAGINAS_CATALOGO = 10;
+
+async function cargarProductosActivosConStock(
+  service: IBranchInventoryService,
+  sucursalId: number,
+): Promise<ProductoInventarioSede[]> {
+  const primeraPagina = await service.listarInventarioSede(sucursalId, {
+    estado: 'activo',
+    page: 1,
+    limit: LIMITE_PAGINA_INVENTARIO,
+  });
+
+  let todosLosItems = [...primeraPagina.items];
+  const paginasTotales = Math.min(primeraPagina.totalPages || 1, MAX_PAGINAS_CATALOGO);
+
+  if (paginasTotales > 1) {
+    const promesasRestantes: Array<Promise<{ items: ProductoInventarioSede[] }>> = [];
+    for (let pagina = 2; pagina <= paginasTotales; pagina++) {
+      promesasRestantes.push(
+        service.listarInventarioSede(sucursalId, {
+          estado: 'activo',
+          page: pagina,
+          limit: LIMITE_PAGINA_INVENTARIO,
+        }),
+      );
+    }
+    const paginasExtra = await Promise.all(promesasRestantes);
+    for (const pag of paginasExtra) {
+      todosLosItems = todosLosItems.concat(pag.items);
+    }
+  }
+
+  return todosLosItems.filter((p) => p.isActive && p.stockActual > 0);
+}
+
 export function useTransferenciaMercancia(
   sucursalOrigenId: number | null,
   service: IBranchInventoryService = branchInventoryService,
@@ -114,18 +150,13 @@ export function useTransferenciaMercancia(
     setErrorCarga(null);
 
     try {
-      const [destinosRes, inventarioRes] = await Promise.all([
+      const [destinosRes, productosConStock] = await Promise.all([
         service.listarDestinosTransferencia(sucursalOrigenId),
-        service.listarInventarioSede(sucursalOrigenId, {
-          isActive: true,
-          limit: 200,
-        }),
+        cargarProductosActivosConStock(service, sucursalOrigenId),
       ]);
 
       setDestinos(destinosRes);
-      setProductosDisponibles(
-        inventarioRes.items.filter((p) => p.isActive && p.stockActual > 0),
-      );
+      setProductosDisponibles(productosConStock);
     } catch (err: unknown) {
       setErrorCarga(traducirErrorTransferencia(err));
     } finally {
@@ -136,13 +167,8 @@ export function useTransferenciaMercancia(
   const recargarInventario = useCallback(async () => {
     if (!sucursalOrigenId) return;
     try {
-      const inventarioRes = await service.listarInventarioSede(sucursalOrigenId, {
-        isActive: true,
-        limit: 200,
-      });
-      setProductosDisponibles(
-        inventarioRes.items.filter((p) => p.isActive && p.stockActual > 0),
-      );
+      const productosConStock = await cargarProductosActivosConStock(service, sucursalOrigenId);
+      setProductosDisponibles(productosConStock);
     } catch {
       // Silencioso: el usuario ya vio la confirmación y puede recargar manualmente si falla la red
     }
