@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AppContainer } from '@inventa/composition';
 import type { McpSessionContext } from '../session/index.ts';
 import { McpAuthorizationGateway } from '../gateway/index.ts';
+import type { McpPresenterResponse } from '../presenters/index.ts';
 import type { DefinicionToolMcp } from './tool-definition.ts';
 import { derivarShapeDesdeSchema } from './zod-json-schema.ts';
 
@@ -39,6 +40,29 @@ export function obtenerToolsAutorizadasParaUsuario(
 }
 
 /**
+ * Punto único de ejecución de una Tool del catálogo a través de `McpAuthorizationGateway`.
+ * Reutilizado tanto por el transporte SSE (`registrarCatalogoEnMcpServer`) como por `POST /execute`.
+ */
+export async function ejecutarToolDesdeCatalogo(
+  tool: DefinicionToolMcp,
+  args: Record<string, unknown>,
+  container: AppContainer,
+  sessionContext: McpSessionContext,
+): Promise<McpPresenterResponse> {
+  return await McpAuthorizationGateway.procesarTool({
+    toolName: tool.name,
+    permisoRequerido: tool.permisoRequerido,
+    schema: tool.schema,
+    args,
+    sessionContext,
+    container,
+    handler: (argsValidados, ctx) => tool.handler(argsValidados, container, ctx),
+    formateador: tool.formateador,
+    estructurador: tool.estructurador,
+  });
+}
+
+/**
  * Registra en una instancia de McpServer únicamente las herramientas a las que
  * el usuario tiene acceso, vinculándolas al McpAuthorizationGateway.
  */
@@ -55,18 +79,8 @@ export function registrarCatalogoEnMcpServer(
       tool.name,
       tool.description,
       shape,
-      async (args: any) => {
-        return await McpAuthorizationGateway.procesarTool({
-          toolName: tool.name,
-          permisoRequerido: tool.permisoRequerido,
-          schema: tool.schema,
-          args,
-          sessionContext,
-          container,
-          handler: (argsValidados, ctx) => tool.handler(argsValidados, container, ctx),
-          formateador: tool.formateador,
-          estructurador: tool.estructurador,
-        });
+      async (args: Record<string, unknown>) => {
+        return await ejecutarToolDesdeCatalogo(tool, args ?? {}, container, sessionContext);
       },
     );
   }
