@@ -26,6 +26,7 @@ import {
   UserCheck,
   Wrench,
   BarChart3,
+  Bot,
   Settings,
   ShoppingCart,
   LogOut,
@@ -56,6 +57,7 @@ const NAV_ICONS: Record<BranchNavIconName, React.ReactNode> = {
   personal: <UserCheck className="w-4 h-4 shrink-0" />,
   activos: <Wrench className="w-4 h-4 shrink-0" />,
   reportes: <BarChart3 className="w-4 h-4 shrink-0" />,
+  asistente: <Bot className="w-4 h-4 shrink-0" />,
   configuracion: <Settings className="w-4 h-4 shrink-0" />,
   pos: <ShoppingCart className="w-4 h-4 shrink-0" />,
 };
