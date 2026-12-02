@@ -113,7 +113,11 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
       status = 409;
       break;
     case 'LOGO_INVALIDO':
+    case 'TOOL_REQUIERE_CONFIRMACION':
       status = 422;
+      break;
+    case 'ERROR_COMUNICACION_ASISTENTE':
+      status = 502;
       break;
     case 'APROVISIONAMIENTO_FALLIDO':
       status = 503;

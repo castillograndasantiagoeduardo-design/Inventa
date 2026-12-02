@@ -56,3 +56,22 @@ export function getTokensFromCookies(c: Context): {
     refreshToken: getCookie(c, COOKIE_NAMES.REFRESH_TOKEN),
   };
 }
+
+/**
+ * Extrae el token de acceso desde la cookie HttpOnly (prioridad)
+ * o desde la cabecera `Authorization: Bearer <token>` (respaldo).
+ */
+export function extraerAccessTokenDeContexto(c: Context): string | undefined {
+  const cookieToken = getTokensFromCookies(c).accessToken;
+  if (cookieToken) {
+    return cookieToken;
+  }
+
+  const authHeader = c.req.header('Authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearerToken = authHeader.slice(7).trim();
+    return bearerToken || undefined;
+  }
+
+  return undefined;
+}
