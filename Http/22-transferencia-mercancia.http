@@ -162,7 +162,18 @@ GET {{baseUrl}}/inventario/kardex?productoId={{productoId}}&sucursalId=2
 Authorization: Bearer {{tokenAdmin}}
 
 ### ------------------------------------------------------------------------------
-### PASO 5: Consultar Logs de Auditoría (RNF-ADM-02)
+### PASO 5: Consultar Historial de Movimientos de Transferencia (Origen y Destino)
+### Esperado: 200 OK con dirección ('enviada' / 'recibida') y nombres reales de sucursal
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias?sucursalId=1&direccion=enviadas
+Authorization: Bearer {{tokenAdmin}}
+
+###
+GET {{baseUrl}}/inventario/transferencias?sucursalId=2&direccion=recibidas
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
+### PASO 6: Consultar Logs de Auditoría (RNF-ADM-02)
 ### Esperado: 200 OK, debe registrar la acción 'transferir_mercancia'
 ### ------------------------------------------------------------------------------
 GET {{baseUrl}}/auditoria?entidad=inventario_sucursal
