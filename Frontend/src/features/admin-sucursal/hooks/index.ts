@@ -14,3 +14,4 @@ export * from './useSalesReport';
 export * from './useProductsReport';
 export * from './useInventoryReport';
 export * from './useTransferenciaMercancia';
+export * from './useMovimientosTransferencia';
