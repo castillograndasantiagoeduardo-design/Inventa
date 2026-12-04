@@ -1,14 +1,11 @@
 'use client';
 
 /**
- * /admin-sucursal/transferencias — Traslado atómico de mercancía entre sucursales (RF-ADM-B18).
- *
- * Permite al Administrador de Sucursal transferir existencias desde su sede asignada
- * hacia cualquier otra sucursal activa, con actualización en vivo del inventario y
- * enlace directo al Kardex del producto transferido.
+ * /admin-sucursal/transferencias — Traslado atómico de mercancía entre sucursales (RF-ADM-B18)
+ * e historial dedicado de movimientos enviados y recibidos por la sede.
  */
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { RefreshCw, History, ShieldAlert } from 'lucide-react';
 import { PERMISSIONS } from '@inventa/contracts';
@@ -21,8 +18,13 @@ import {
   Insignia,
   TransferForm,
   TransferResultCard,
+  TransferMovementsSection,
 } from '@/features/admin-sucursal/components';
-import { useTransferenciaMercancia } from '@/features/admin-sucursal/hooks';
+import {
+  useTransferenciaMercancia,
+  useMovimientosTransferencia,
+  type EjecutarTransferenciaInput,
+} from '@/features/admin-sucursal/hooks';
 
 export default function AdminSucursalTransferenciasPage() {
   const { usuario, tienePermiso } = usePermissions();
@@ -31,6 +33,7 @@ export default function AdminSucursalTransferenciasPage() {
   const sucursalOrigenNombre =
     usuario?.sucursalNombre || (sucursalOrigenId ? `Sucursal #${sucursalOrigenId}` : 'Sin sede');
   const puedeTransferir = tienePermiso(PERMISSIONS.INVENTARIO_REGISTRAR_MOVIMIENTO);
+  const sedeActivaId = puedeTransferir ? sucursalOrigenId : null;
 
   const {
     destinos,
@@ -44,7 +47,41 @@ export default function AdminSucursalTransferenciasPage() {
     ejecutarTransferencia,
     limpiarResultado,
     limpiarError,
-  } = useTransferenciaMercancia(puedeTransferir ? sucursalOrigenId : null);
+  } = useTransferenciaMercancia(sedeActivaId);
+
+  const {
+    movimientos,
+    total: totalMovimientos,
+    page: paginaMovimientos,
+    totalPages: totalPaginasMovimientos,
+    direccion,
+    setDireccion,
+    busqueda: busquedaMovimientos,
+    setBusqueda: setBusquedaMovimientos,
+    rangoFecha,
+    setRangoFecha,
+    setPage: setPaginaMovimientos,
+    isLoading: isLoadingMovimientos,
+    error: errorMovimientos,
+    recargarMovimientos,
+  } = useMovimientosTransferencia(sedeActivaId);
+
+  const handleConfirmarTransferencia = useCallback(
+    async (input: EjecutarTransferenciaInput) => {
+      const res = await ejecutarTransferencia(input);
+      if (res.ok) {
+        setPaginaMovimientos(1);
+        await recargarMovimientos();
+      }
+      return res;
+    },
+    [ejecutarTransferencia, recargarMovimientos, setPaginaMovimientos],
+  );
+
+  const handleRecargarTodo = useCallback(() => {
+    void recargarDatos();
+    void recargarMovimientos();
+  }, [recargarDatos, recargarMovimientos]);
 
   if (!puedeTransferir) {
     return (
@@ -66,7 +103,7 @@ export default function AdminSucursalTransferenciasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Transferencias de mercancía"
-        description="Envía stock desde tu sede hacia otra sucursal activa con registro atómico en el Kardex."
+        description="Envía stock desde tu sede hacia otra sucursal activa y lleva control de todos los traslados enviados y recibidos."
         badge={
           <Insignia variante="info" tamano="sm">
             {sucursalOrigenNombre}
@@ -79,16 +116,20 @@ export default function AdminSucursalTransferenciasPage() {
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors"
             >
               <History className="w-3.5 h-3.5 text-brand-500" />
-              <span>Ver Kardex</span>
+              <span>Kardex general</span>
             </Link>
 
             <button
               type="button"
-              onClick={() => void recargarDatos()}
-              disabled={isLoading || isSubmitting}
+              onClick={handleRecargarTodo}
+              disabled={isLoading || isSubmitting || isLoadingMovimientos}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-brand-500 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-brand-500 ${
+                  isLoading || isLoadingMovimientos ? 'animate-spin' : ''
+                }`}
+              />
               <span>Actualizar</span>
             </button>
           </div>
@@ -101,10 +142,10 @@ export default function AdminSucursalTransferenciasPage() {
         <ErrorState
           title="No fue posible cargar los datos de transferencia"
           message={errorCarga}
-          onRetry={() => void recargarDatos()}
+          onRetry={handleRecargarTodo}
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {ultimoResultado && (
             <TransferResultCard
               resultado={ultimoResultado}
@@ -122,9 +163,27 @@ export default function AdminSucursalTransferenciasPage() {
               isSubmitting={isSubmitting}
               errorExterno={errorTransferencia}
               onLimpiarErrorExterno={limpiarError}
-              onConfirmar={ejecutarTransferencia}
+              onConfirmar={handleConfirmarTransferencia}
             />
           )}
+
+          {/* Apartado de movimientos de transferencia (enviados y recibidos) */}
+          <TransferMovementsSection
+            movimientos={movimientos}
+            total={totalMovimientos}
+            page={paginaMovimientos}
+            totalPages={totalPaginasMovimientos}
+            direccion={direccion}
+            onCambiarDireccion={setDireccion}
+            busqueda={busquedaMovimientos}
+            onCambiarBusqueda={setBusquedaMovimientos}
+            rangoFecha={rangoFecha}
+            onCambiarRangoFecha={setRangoFecha}
+            onPageChange={setPaginaMovimientos}
+            isLoading={isLoadingMovimientos}
+            error={errorMovimientos}
+            onRecargar={() => void recargarMovimientos()}
+          />
         </div>
       )}
     </div>
