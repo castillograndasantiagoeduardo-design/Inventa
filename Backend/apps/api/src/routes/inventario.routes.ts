@@ -31,6 +31,7 @@ import {
   consultarKardexController,
   exportarKardexCsvController,
   listarEntradasController,
+  listarMovimientosTransferenciaController,
   listarSucursalesDestinoTransferenciaController,
   obtenerEntradaPorIdController,
   registrarEntradaController,
@@ -187,6 +188,11 @@ export function createInventarioRoutes(container: AppContainer): Hono {
     '/transferencias/destinos',
     authMiddleware(container, PERMISO_INVENTARIO_REGISTRAR_MOVIMIENTO),
     listarSucursalesDestinoTransferenciaController(container),
+  );
+  api.get(
+    '/transferencias',
+    authMiddleware(container, PERMISO_INVENTARIO_REGISTRAR_MOVIMIENTO),
+    listarMovimientosTransferenciaController(container),
   );
   api.post(
     '/transferencias',
