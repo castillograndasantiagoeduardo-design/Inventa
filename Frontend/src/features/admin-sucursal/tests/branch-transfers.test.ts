@@ -179,4 +179,69 @@ describe('BranchInventoryService — Transferencias de mercancía entre sucursal
       },
     );
   });
+
+  it('listarMovimientosTransferencia invoca GET /inventario/transferencias con filtros limpios y normaliza la respuesta', async () => {
+    let endpointCapturado = '';
+    let paramsCapturados: Record<string, unknown> | undefined;
+
+    const http = crearMockHttp({
+      get: async <T>(endpoint: string, config?: { params?: Record<string, unknown> }) => {
+        endpointCapturado = endpoint;
+        paramsCapturados = config?.params;
+        return {
+          items: [
+            {
+              id: 'mov-1',
+              productoId: 'prod-1',
+              productoNombre: 'Teclado Mecánico',
+              productoSku: 'SKU-TEC-01',
+              direccion: 'enviada',
+              sucursalOrigenId: 2,
+              sucursalOrigenNombre: 'Sede Norte',
+              sucursalDestinoId: 1,
+              sucursalDestinoNombre: 'Sede Principal',
+              cantidad: '12',
+              observacion: 'Traslado mensual',
+              usuarioId: 'usr-1',
+              usuarioNombre: 'Oscar Amaya',
+              fecha: '2026-12-04T18:00:00.000Z',
+            },
+          ],
+          total: 1,
+          limit: 10,
+          offset: 0,
+        } as unknown as T;
+      },
+    });
+
+    const service = new BranchInventoryService(http);
+    const res = await service.listarMovimientosTransferencia({
+      sucursalId: 2,
+      direccion: 'enviadas',
+      texto: '  Teclado  ',
+      limit: 10,
+      offset: 0,
+    });
+
+    assert.equal(endpointCapturado, '/inventario/transferencias');
+    assert.deepEqual(paramsCapturados, {
+      sucursalId: 2,
+      direccion: 'enviadas',
+      texto: 'Teclado',
+      limit: 10,
+      offset: 0,
+    });
+    assert.equal(res.total, 1);
+    assert.equal(res.items[0].cantidad, 12);
+    assert.equal(res.items[0].direccion, 'enviada');
+    assert.equal(res.items[0].sucursalOrigenNombre, 'Sede Norte');
+    assert.equal(res.items[0].sucursalDestinoNombre, 'Sede Principal');
+
+    // Con direccion 'todas' no envía el query param direccion innecesariamente
+    await service.listarMovimientosTransferencia({
+      sucursalId: 2,
+      direccion: 'todas',
+    });
+    assert.deepEqual(paramsCapturados, { sucursalId: 2 });
+  });
 });
