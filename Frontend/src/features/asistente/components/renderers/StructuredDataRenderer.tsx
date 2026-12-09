@@ -119,7 +119,7 @@ export function StructuredDataRenderer({
                 key={`${cand.id}-${cand.nombre}`}
                 type="button"
                 onClick={() => onSeleccionarCandidato(cand)}
-                className="superficie-control rounded-xl px-3 py-2 text-xs font-medium text-text inline-flex items-center gap-1.5 hover:border-brand-500/50 cursor-pointer transition-colors"
+                className="superficie-control rounded-xl px-3 py-2 text-xs font-medium text-text inline-flex items-center gap-1.5 hover:border-brand-500/50 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
               >
                 <span>{cand.nombre}</span>
                 {cand.codigo && (

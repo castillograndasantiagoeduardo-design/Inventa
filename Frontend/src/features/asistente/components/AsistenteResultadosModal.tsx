@@ -82,7 +82,7 @@ export function AsistenteResultadosModal({
             type="button"
             onClick={() => void manejarCopiarCsv()}
             disabled={filas.length === 0}
-            className="superficie-control rounded-xl px-3.5 py-2 text-xs font-medium text-text inline-flex items-center gap-1.5 hover:border-brand-500/45 disabled:opacity-50 cursor-pointer"
+            className="superficie-control rounded-xl px-3.5 py-2 text-xs font-medium text-text inline-flex items-center gap-1.5 hover:border-brand-500/45 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
             {copiado ? (
               <Check className="w-3.5 h-3.5 text-green-700 dark:text-green-300" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function AsistenteResultadosModal({
           <button
             type="button"
             onClick={onCerrar}
-            className="superficie-control rounded-xl px-4 py-2 text-xs font-medium text-text hover:border-brand-500/45 cursor-pointer"
+            className="superficie-control rounded-xl px-4 py-2 text-xs font-medium text-text hover:border-brand-500/45 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
             Cerrar
           </button>

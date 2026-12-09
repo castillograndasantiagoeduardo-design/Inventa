@@ -155,7 +155,7 @@ export function StructuredRankingRenderer({
           <button
             type="button"
             onClick={onVerTodas}
-            className="superficie-control rounded-xl px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 cursor-pointer"
+            className="superficie-control rounded-xl px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
             Ver todas ({filas.length})
           </button>
