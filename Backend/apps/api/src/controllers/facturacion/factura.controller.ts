@@ -27,6 +27,12 @@ export function toFacturaDto(factura: Factura): FacturaDto {
         subtotal: factura.subtotal,
         iva: factura.iva,
         total: factura.total,
+        reteFuente: factura.reteFuente,
+        reteIva: factura.reteIva,
+        reteIca: factura.reteIca,
+        totalRetenciones: factura.totalRetenciones,
+        netoAPagar: factura.netoAPagar,
+        dian: factura.dian ?? null,
         totalDevuelto: factura.totalDevuelto,
         totalNeto: factura.totalNeto,
         estado: factura.estado,
@@ -39,6 +45,8 @@ export function toFacturaDto(factura: Factura): FacturaDto {
             precioUnitario: i.precioUnitario,
             descuento: i.descuento,
             subtotal: i.subtotal,
+            tarifaIva: i.tarifaIva,
+            valorIva: i.valorIva,
         })),
         pagos: factura.pagos.map((p): FacturaPagoDto => ({
             id: p.id,
@@ -69,17 +77,28 @@ export function crearFacturaController(container: AppContainer, esB2B = false) {
             return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
         }
         const actor = obtenerActor(c);
+        const esOperacionB2B = esB2B || (parsed.data.esB2B ?? false);
         const result = await container.facturacion.crearFactura.execute({
             clienteId: parsed.data.clienteId,
             items: parsed.data.items,
             pagos: parsed.data.pagos,
-            esB2B: esB2B || (parsed.data.esB2B ?? false),
+            esB2B: esOperacionB2B,
             actor,
         });
         if (result.isFailure) {
             return presentResult(c, result);
         }
-        return c.json(toFacturaDto(result.value), 201);
+        const dto = toFacturaDto(result.value);
+        if (esOperacionB2B && container.facturacion.emitirFacturaElectronicaDian) {
+            const dianRes = await container.facturacion.emitirFacturaElectronicaDian.execute({
+                facturaId: result.value.id,
+                actor,
+            });
+            if (dianRes.isSuccess) {
+                dto.dian = dianRes.value;
+            }
+        }
+        return c.json(dto, 201);
     });
 }
 
@@ -108,7 +127,15 @@ export function listarFacturasController(container: AppContainer) {
         if (result.isFailure) {
             return presentResult(c, result);
         }
-        const val: any = result.value;
+        const val:
+            | {
+                items: Factura[];
+                total?: number;
+                totalPaginas?: number;
+                page?: number;
+                limite?: number;
+            }
+            | Factura[] = result.value;
         const items = Array.isArray(val) ? val : (val?.items ?? []);
         const total = Array.isArray(val) ? items.length : (val?.total ?? items.length);
         const totalPaginas = Array.isArray(val) ? 1 : (val?.totalPaginas ?? 1);

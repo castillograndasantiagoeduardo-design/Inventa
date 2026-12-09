@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { useMarcaEmpresa } from '../hooks/useMarcaEmpresa';
+import { CLASE_FONDO_LOGO } from '../lib/fondo-logo';
 
 interface AvatarMarcaProps {
   /** Clases del contenedor (tamaño y forma). */
@@ -16,14 +17,12 @@ interface AvatarMarcaProps {
 }
 
 export function AvatarMarca({ className, children }: AvatarMarcaProps) {
-  const { logoUrl, proporcion, tonoLogo } = useMarcaEmpresa();
+  const { logoUrl, proporcion, fondoLogo } = useMarcaEmpresa();
   if (!logoUrl) return <div className={className}>{children}</div>;
 
   const esPanoramico = proporcion > 1.45;
-  const fondoAvatar =
-    tonoLogo === 'claro'
-      ? '!bg-slate-900 ring-white/20'
-      : '!bg-white ring-slate-900/12 dark:ring-white/25';
+  // Fondo según qué tanto del logo es claro u oscuro: un logo blanco nunca queda sobre blanco.
+  const fondoAvatar = CLASE_FONDO_LOGO[fondoLogo];
 
   return (
     <div

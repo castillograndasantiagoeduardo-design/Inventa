@@ -60,7 +60,7 @@ export function PosClienteModal({
   const [modoCrear, setModoCrear] = useState<boolean>(false);
 
   // Formulario nuevo cliente de mostrador (siempre B2C en terminal POS)
-  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT' | 'RUT'>('CC');
+  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT'>('CC');
   const [numeroDocumento, setNumeroDocumento] = useState<string>('');
   const [nombreRazonSocial, setNombreRazonSocial] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -275,7 +275,7 @@ export function PosClienteModal({
               <select
                 id="pos-cli-tipo-doc"
                 value={tipoDocumento}
-                onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT' | 'RUT')}
+                onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT')}
                 className="panel-input text-xs"
               >
                 {TIPOS_DOCUMENTO_MOSTRADOR_POS.map((doc) => (

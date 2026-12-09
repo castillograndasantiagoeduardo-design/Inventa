@@ -1,6 +1,7 @@
 import { FacturaItem } from './FacturaItem.ts';
 import { FacturaPago } from './FacturaPago.ts';
 import type { DevolucionVenta } from './DevolucionVenta.ts';
+import type { FacturaElectronicaDianDto } from '@inventa/contracts';
 
 export type EstadoFactura = 'emitida' | 'anulada';
 
@@ -25,6 +26,12 @@ export class Factura {
         public readonly cajeroNombre?: string | null,
         public readonly tipoVenta?: 'POS' | 'B2B' | null,
         public readonly devoluciones?: DevolucionVenta[],
+        public readonly reteFuente: number = 0,
+        public readonly reteIva: number = 0,
+        public readonly reteIca: number = 0,
+        public readonly totalRetenciones: number = 0,
+        public readonly netoAPagar: number = total,
+        public readonly dian: FacturaElectronicaDianDto | null = null,
     ) { }
 
     /**
@@ -45,21 +52,28 @@ export class Factura {
 
     /**
      * Calcula los totales a partir de los ítems respetando redondeo a 2 decimales.
-     * En el modelo actual el IVA base es 0.00 (decisión abierta para fases fiscales).
+     * Retrocompatible: si una línea no incluye `tarifaIva` (flujo mostrador POS B2C legacy), su IVA es 0.00;
+     * si incluye `tarifaIva` (0, 5 o 19 en B2B), liquida el IVA por renglón.
      */
-    public static calcularTotales(items: { cantidad: number; precioUnitario: number; descuento?: number }[]): {
+    public static calcularTotales(
+        items: { cantidad: number; precioUnitario: number; descuento?: number; tarifaIva?: number }[],
+    ): {
         subtotal: number;
         iva: number;
         total: number;
     } {
         let sumaSubtotales = 0;
+        let sumaIva = 0;
         for (const item of items) {
             const desc = item.descuento ?? 0;
-            const linea = Math.round(((item.cantidad * item.precioUnitario) - desc) * 100) / 100;
+            const linea = Math.max(0, Math.round(((item.cantidad * item.precioUnitario) - desc) * 100) / 100);
+            const tarifa = item.tarifaIva === 5 || item.tarifaIva === 19 ? item.tarifaIva : 0;
+            const ivaLinea = Math.round(linea * (tarifa / 100) * 100) / 100;
             sumaSubtotales += linea;
+            sumaIva += ivaLinea;
         }
         const subtotal = Math.round(sumaSubtotales * 100) / 100;
-        const iva = 0; // Configuración estándar de base
+        const iva = Math.round(sumaIva * 100) / 100;
         const total = Math.round((subtotal + iva) * 100) / 100;
         return { subtotal, iva, total };
     }

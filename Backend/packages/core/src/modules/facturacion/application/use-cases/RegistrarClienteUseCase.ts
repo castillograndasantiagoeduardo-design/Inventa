@@ -1,5 +1,9 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
-import type { EvaluacionCreditoB2BDto, PlazoCreditoDias } from '@inventa/contracts';
+import type {
+    EvaluacionCreditoB2BDto,
+    PlazoCreditoDias,
+    RegimenTributarioRut,
+} from '@inventa/contracts';
 import { Cliente, TipoCliente, TipoDocumentoCliente } from '../../domain/entities/Cliente.ts';
 import { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
@@ -8,6 +12,7 @@ import {
     RolNoAutorizadoCrearClienteB2BError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { EvaluadorCreditoB2B } from '../../domain/services/EvaluadorCreditoB2B.ts';
+import { ValidadorNitDian } from '../../domain/services/ValidadorNitDian.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
 import {
@@ -24,6 +29,13 @@ export interface RegistrarClienteRequest {
     email?: string;
     telefono?: string;
     direccion?: string;
+    granContribuyente?: boolean;
+    responsableIva?: boolean;
+    autorretenedor?: boolean;
+    regimenTributario?: RegimenTributarioRut;
+    agenteRetenedorIca?: boolean;
+    actividadCiiu?: string;
+    validarDvEstricto?: boolean;
     solicitarCredito?: boolean;
     gananciaNetaMensual?: number;
     antiguedadEmpresaMeses?: number;
@@ -51,6 +63,7 @@ export class RegistrarClienteUseCase {
         private readonly alertaAdminRepository?: IAlertaAdminRepository,
         private readonly sucursalOperadorRepository?: ISucursalOperadorRepository,
         private readonly topeCreditoPolitica: number = EvaluadorCreditoB2B.TOPE_POLITICA_DEFAULT,
+        private readonly validarNitModulo11PorDefecto: boolean = false,
     ) { }
 
     public async execute(request: RegistrarClienteRequest): Promise<RegistrarClienteResponse> {
@@ -84,6 +97,29 @@ export class RegistrarClienteUseCase {
             return Result.fail(new DatosClienteB2BIncompletosError());
         }
 
+        // Validación tributaria Módulo 11 DIAN cuando el cliente B2B registra NIT
+        let digitoVerificacion: string | null = null;
+        if (request.tipoCliente === 'B2B' && request.tipoDocumento === 'NIT') {
+            const exigirEstricto = request.validarDvEstricto ?? this.validarNitModulo11PorDefecto;
+            const valNit = ValidadorNitDian.validarDocumentoClienteB2B(
+                request.tipoDocumento,
+                numeroDocumento,
+                {
+                    exigirGuionDv: exigirEstricto || numeroDocumento.includes('-'),
+                },
+            );
+            if (valNit.isFailure) {
+                if (exigirEstricto) {
+                    return Result.fail(valNit.error);
+                }
+            } else {
+                digitoVerificacion =
+                    valNit.value?.digitoVerificacionIngresado ??
+                    valNit.value?.digitoVerificacionCalculado ??
+                    null;
+            }
+        }
+
         // Evaluación crediticia preliminar para empresas B2B cuando envían ganancia neta / solicitan crédito
         const evaluaCredito =
             request.tipoCliente === 'B2B' &&
@@ -100,14 +136,26 @@ export class RegistrarClienteUseCase {
             });
         }
 
+        const esB2B = request.tipoCliente === 'B2B';
         const cliente = await this.clienteRepository.crear({
             tipoDocumento: request.tipoDocumento,
             numeroDocumento,
+            ...(digitoVerificacion !== null ? { digitoVerificacion } : {}),
             nombreRazonSocial: request.nombreRazonSocial.trim(),
             tipoCliente: request.tipoCliente,
             email: request.email?.trim() || null,
             telefono,
             direccion,
+            ...(esB2B
+                ? {
+                    granContribuyente: request.granContribuyente ?? false,
+                    responsableIva: request.responsableIva ?? true,
+                    autorretenedor: request.autorretenedor ?? false,
+                    regimenTributario: request.regimenTributario ?? 'ordinario',
+                    agenteRetenedorIca: request.agenteRetenedorIca ?? false,
+                    actividadCiiu: request.actividadCiiu?.trim() || null,
+                }
+                : {}),
             gananciaNetaMensual: evaluacionCredito ? evaluacionCredito.gananciaNetaMensual : null,
             antiguedadEmpresaMeses: evaluacionCredito ? evaluacionCredito.antiguedadEmpresaMeses : null,
             plazoCreditoDias: evaluacionCredito ? evaluacionCredito.plazoCreditoDias : 30,

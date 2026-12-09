@@ -1706,15 +1706,6 @@ Para autorizar peticiones interactivas en esta consola:
         responses: { 200: { description: 'Cliente actualizado' } },
       },
     },
-    '/ventas/clientes/{id}/solicitar-credito': {
-      post: {
-        tags: ['Facturación - Cartera B2B'],
-        summary: 'Solicitar crédito B2B ("Soltar crédito") con datos de ganancia y evaluación',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
-        responses: { 200: { description: 'Solicitud registrada en pendiente_aprobacion' }, 422: { description: 'Regla de negocio violada' } },
-      },
-    },
     '/ventas/empresas-b2b': {
       get: {
         tags: ['Facturación - Cartera B2B'],

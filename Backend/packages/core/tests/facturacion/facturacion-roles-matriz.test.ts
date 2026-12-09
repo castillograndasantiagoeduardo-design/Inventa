@@ -170,12 +170,8 @@ function crearMockContainer(cajeroTieneTurno = true): AppContainer {
             decidirCreditoClienteB2B: {
                 execute: () => Promise.resolve(Result.ok({ id: 'cli-1', creditoHabilitado: true } as any)),
             },
-            solicitarCreditoB2B: {
-                execute: () => Promise.resolve(Result.ok({
-                    cliente: { toJSON: () => ({ id: 'cli-1', estadoCredito: 'pendiente_aprobacion' }) },
-                    evaluacionCredito: { cupoSugerido: 4_500_000, nivelRiesgo: 'medio', viable: true },
-                    alertaSuperAdminEnviada: true,
-                } as any)),
+            evaluarUnderwritingCreditoB2B: {
+                execute: () => Promise.resolve(Result.ok({ solicitud: { id: 'sol-1' }, cliente: { id: 'cli-1' }, creditoOperativoInmediato: false } as any)),
             },
             avisarPagoCredito: {
                 execute: () => Promise.resolve(Result.ok({ id: 'aviso-1', estado: 'pendiente', monto: 200_000 } as any)),
@@ -245,7 +241,7 @@ Deno.test('Matriz Cajero: 403 Forbidden al intentar facturar B2B o crear empresa
         headers: { 'Authorization': 'Bearer token-cajero', 'Content-Type': 'application/json' },
         body: JSON.stringify({
             tipoDocumento: 'NIT',
-            numeroDocumento: '900111222-3',
+            numeroDocumento: '900111222-1', // DV real Módulo 11
             nombreRazonSocial: 'Empresa Corporativa SAS',
             tipoCliente: 'B2B',
             telefono: '3101112233',
@@ -254,12 +250,13 @@ Deno.test('Matriz Cajero: 403 Forbidden al intentar facturar B2B o crear empresa
     });
     assertEquals(resCrearEmpresaB2B.status, 403);
 
-    const resSolicitarCredito = await app.request('/clientes/cli-1/solicitar-credito', {
+    // El único camino al crédito es el estudio (underwriting); el cajero no puede iniciarlo.
+    const resEstudioCredito = await app.request('/clientes/cli-1/underwriting', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer token-cajero', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gananciaNetaMensual: 15_000_000, antiguedadEmpresaMeses: 24, plazoCreditoDias: 30 }),
+        body: JSON.stringify({ gananciaNetaMensual: 15_000_000, antiguedadEmpresaMeses: 24, plazoSolicitadoDias: 30 }),
     });
-    assertEquals(resSolicitarCredito.status, 403);
+    assertEquals(resEstudioCredito.status, 403);
 });
 
 Deno.test('Matriz Cajero: 200 al cerrar su turno', async () => {
@@ -398,12 +395,14 @@ Deno.test('Matriz Admin-Sucursal y Super-Admin: acceso autorizado a facturacion 
 Deno.test('Matriz Cartera B2B: vendedor avisa pago (201) pero recibe 403 al abonar o resolver; admin abona (201) y resuelve (200)', async () => {
     const app = createFacturacionRoutes(crearMockContainer());
 
+    // La ruta vieja "solicitar-credito" (sin Habeas Data ni central de riesgo) ya no existe:
+    // el único camino para pedir crédito es el estudio de Underwriting.
     const resSol = await app.request('/clientes/cli-1/solicitar-credito', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer token-vendedor-b2b', 'Content-Type': 'application/json' },
         body: JSON.stringify({ gananciaNetaMensual: 15_000_000, antiguedadEmpresaMeses: 24, plazoCreditoDias: 30 }),
     });
-    assertEquals(resSol.status, 200);
+    assertEquals(resSol.status, 404);
 
     const resAvisar = await app.request('/creditos-b2b/cred-1/avisar-pago', {
         method: 'POST',

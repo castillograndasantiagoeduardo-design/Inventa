@@ -6,10 +6,15 @@ import {
     ClienteNoEncontradoError,
     ClienteRequeridoParaVentaB2BError,
     CreditoNoHabilitadoError,
-    CupoCreditoInsuficienteError,
     FacturacionSinTurnoAbiertoError,
     PagoInvalidoError,
 } from '../../domain/errors/FacturacionErrors.ts';
+import {
+    CONFIGURACION_FISCAL_DEFAULT,
+    type ConfiguracionFiscalB2B,
+    MotorTributarioColombia,
+} from '../../domain/services/MotorTributarioColombia.ts';
+import { verificarCreditoDisponibleB2B } from '../services/VerificadorCreditoB2B.ts';
 import {
     ProductoInactivoError,
     ProductoNoEncontradoError,
@@ -61,6 +66,7 @@ export class CrearFacturaUseCase {
         private readonly auditor: IAuditor,
         private readonly carteraRepository?: ICarteraRepository,
         private readonly productoRepository?: IProductoRepository,
+        private readonly configuracionFiscal: ConfiguracionFiscalB2B = CONFIGURACION_FISCAL_DEFAULT,
     ) { }
 
     public async execute(request: CrearFacturaRequest): Promise<CrearFacturaResponse> {
@@ -107,16 +113,16 @@ export class CrearFacturaUseCase {
                 .reduce((acc, p) => acc + p.monto, 0) * 100,
         ) / 100;
         const tienePagoCredito = montoCredito > 0;
-        if (tienePagoCredito && !cliente.puedePagarConCredito) {
-            return Result.fail(new CreditoNoHabilitadoError());
-        }
-        if (tienePagoCredito && !cliente.tieneCupoDisponible(montoCredito)) {
-            return Result.fail(
-                new CupoCreditoInsuficienteError(cliente.cupoCreditoDisponible, montoCredito),
-            );
+        if (tienePagoCredito) {
+            // Revalidación al facturar: mora día +1, crédito aprobado y cupo disponible.
+            const verificacion = await verificarCreditoDisponibleB2B(cliente, montoCredito, this.carteraRepository);
+            if (verificacion.isFailure) {
+                return Result.fail(verificacion.error);
+            }
         }
 
         // 3.b Validar que todos los productos de la venta existan y estén activos en el catálogo maestro
+        const tarifasCatalogo = new Map<string, number>();
         if (this.productoRepository) {
             const idsUnicos = Array.from(new Set(request.items.map((i) => i.productoId)));
             for (const productoId of idsUnicos) {
@@ -131,11 +137,33 @@ export class CrearFacturaUseCase {
                         ),
                     );
                 }
+                tarifasCatalogo.set(productoId, producto.tarifaIva);
             }
         }
 
-        // 4. Totales calculados en el dominio
-        const { subtotal, iva, total } = Factura.calcularTotales(request.items);
+        // La tarifa de IVA SIEMPRE sale del catálogo (nunca del request).
+        // POS mostrador (B2C) mantiene IVA 0 hasta que se defina si el precio de venta incluye IVA
+        // (decisión abierta documentada en Factura.calcularTotales).
+        const itemsNormalizados = request.items.map((i) => ({
+            ...i,
+            tarifaIva: request.esB2B ? (tarifasCatalogo.get(i.productoId) ?? 0) : 0,
+        }));
+
+        // 4. Totales e impuestos calculados en el dominio
+        const desgloseB2B = request.esB2B
+            ? MotorTributarioColombia.calcularDesglose(
+                itemsNormalizados,
+                cliente.perfilFiscal,
+                this.configuracionFiscal,
+            )
+            : null;
+        const { subtotal, iva, total } = desgloseB2B
+            ? {
+                  subtotal: desgloseB2B.subtotalBase,
+                  iva: desgloseB2B.totalIva,
+                  total: desgloseB2B.totalFacturaBruto,
+              }
+            : Factura.calcularTotales(itemsNormalizados);
         const sumaPagos = Math.round(request.pagos.reduce((acc, p) => acc + p.monto, 0) * 100) / 100;
 
         if (Math.abs(sumaPagos - total) > 0.01) {
@@ -147,7 +175,7 @@ export class CrearFacturaUseCase {
         // 5. Construcción de entidades para inserción atómica
         const facturaId = crypto.randomUUID();
 
-        const itemsEntidades = request.items.map((i) =>
+        const itemsEntidades = itemsNormalizados.map((i) =>
             FacturaItem.crear(
                 crypto.randomUUID(),
                 facturaId,
@@ -155,6 +183,8 @@ export class CrearFacturaUseCase {
                 i.cantidad,
                 i.precioUnitario,
                 i.descuento ?? 0,
+                null,
+                i.tarifaIva ?? 0,
             ),
         );
 
@@ -185,6 +215,16 @@ export class CrearFacturaUseCase {
             new Date(),
             itemsEntidades,
             pagosEntidades,
+            cliente.nombreRazonSocial,
+            cliente.numeroDocumento,
+            null,
+            request.esB2B ? 'B2B' : 'POS',
+            undefined,
+            desgloseB2B?.reteFuente ?? 0,
+            desgloseB2B?.reteIva ?? 0,
+            desgloseB2B?.reteIca ?? 0,
+            desgloseB2B?.totalRetenciones ?? 0,
+            desgloseB2B?.netoAPagar ?? total,
         );
 
         // 6. Transacción atómica en repositorio (los triggers validan stock y descuentan kardex)
@@ -216,11 +256,16 @@ export class CrearFacturaUseCase {
 
         // 6.c Registrar obligación de cartera B2B cuando la factura tiene pago a crédito corporativo
         if (tienePagoCredito && this.carteraRepository) {
+            const proporcionCredito = total > 0 ? Math.min(1, montoCredito / total) : 1;
+            const capitalInicial = Math.round(subtotal * proporcionCredito * 100) / 100;
+            const impuestosFactura = Math.round(iva * proporcionCredito * 100) / 100;
             await this.carteraRepository.registrarCreditoFactura({
                 facturaId: facturaGuardada.id,
                 clienteId: cliente.id,
                 sucursalId,
                 monto: montoCredito,
+                capitalInicial,
+                impuestosFactura,
                 fechaEmision: facturaGuardada.fecha,
                 plazoDias: cliente.plazoCreditoDias ?? 30,
             });

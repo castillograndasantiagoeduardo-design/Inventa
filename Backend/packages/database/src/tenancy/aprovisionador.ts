@@ -29,6 +29,11 @@ export const ARCHIVOS_ESQUEMA_EMPRESA = [
   'cambios/010-creditos-b2b.sql',
   'cambios/011-abonos-credito-b2b.sql',
   'cambios/012-avisos-pago-credito-b2b.sql',
+  'cambios/013-perfil-tributario-y-tarifas-iva.sql',
+  'cambios/014-underwriting-habeas-data-y-pagares.sql',
+  'cambios/015-facturacion-electronica-dian-radian.sql',
+  'cambios/016-cartera-mora-usura-ley2157.sql',
+  'cambios/017-correcciones-b2b-fiscal-radian-underwriting.sql',
 ];
 
 export interface DatosNuevaEmpresa {

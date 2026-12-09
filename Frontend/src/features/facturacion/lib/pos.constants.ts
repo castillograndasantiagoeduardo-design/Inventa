@@ -21,14 +21,13 @@ export const MIN_CARACTERES_BUSQUEDA_CLIENTE = 2;
 export const DEBOUNCE_BUSQUEDA_CLIENTE_MS = 280;
 
 export interface OpcionTipoDocumentoPos {
-  readonly valor: 'CC' | 'NIT' | 'RUT';
+  readonly valor: 'CC' | 'NIT';
   readonly etiqueta: string;
 }
 
 export const TIPOS_DOCUMENTO_MOSTRADOR_POS: ReadonlyArray<OpcionTipoDocumentoPos> = [
   { valor: 'CC', etiqueta: 'Cédula de Ciudadanía (CC)' },
   { valor: 'NIT', etiqueta: 'NIT (Factura de contado con NIT)' },
-  { valor: 'RUT', etiqueta: 'RUT' },
 ];
 
 export const AVISO_REGISTRO_MOSTRADOR_POS =
