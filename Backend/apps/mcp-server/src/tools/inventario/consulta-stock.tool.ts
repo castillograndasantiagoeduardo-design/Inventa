@@ -34,6 +34,9 @@ export interface DetalleStockProductoMcp {
   stockMinimo: number;
   alertaAbastecimiento: boolean;
   precioVenta?: number;
+  /** Solo presente con PERMISSIONS.MCP_HERRAMIENTAS_FINANCIERAS */
+  precioCompra?: number;
+  valorInventario?: number;
 }
 
 export interface ResultadoConsultaStockMcp {
@@ -45,6 +48,8 @@ export interface ResultadoConsultaStockMcp {
   totalUnidades: number;
   enAlerta: number;
   agotados: number;
+  /** Valor total del inventario a costo de compra; solo con PERMISSIONS.MCP_HERRAMIENTAS_FINANCIERAS */
+  valorTotalInventario?: number;
   items: DetalleStockProductoMcp[];
 }
 
@@ -119,6 +124,10 @@ export const consultaStockTool: DefinicionToolMcp<
       }
     }
 
+    const puedeVerFinanzas = sessionContext.permisos.includes(
+      PERMISSIONS.MCP_HERRAMIENTAS_FINANCIERAS,
+    );
+
     // 2. Verificar si se busca un producto específico (B11: por nombre, SKU o UUID, sin categoría)
     const tieneCriterioProducto = Boolean(
       args.producto || args.productoId || args.sku || args.nombre,
@@ -153,16 +162,24 @@ export const consultaStockTool: DefinicionToolMcp<
             return Result.fail(stockSedeRes.error);
           }
           const encontrado = stockSedeRes.value.find((row) => row.productoId === prod.id);
+          const stockActual = encontrado?.stockActual ?? 0;
+          const precioCompra = puedeVerFinanzas ? encontrado?.precioCompra : undefined;
           detalles.push({
             productoId: prod.id,
             sku: prod.sku,
             nombre: prod.nombre,
             sucursalId: sede.id,
             nombreSucursal: encontrado?.nombreSucursal ?? sede.nombre,
-            stockActual: encontrado?.stockActual ?? 0,
+            stockActual,
             stockMinimo: encontrado?.stockMinimo ?? 0,
             alertaAbastecimiento: encontrado ? encontrado.alertaAbastecimiento : true,
-            precioVenta: prod.precioVenta,
+            precioVenta: prod.precioVenta ?? encontrado?.precioVenta,
+            ...(precioCompra !== undefined
+              ? {
+                  precioCompra,
+                  valorInventario: Number((Math.max(0, stockActual) * precioCompra).toFixed(2)),
+                }
+              : {}),
           });
         } else if (container.inventario.consultarStockSucursal) {
           const stockRes = await container.inventario.consultarStockSucursal.execute({
@@ -188,6 +205,12 @@ export const consultaStockTool: DefinicionToolMcp<
       }
 
       const totalUnidades = detalles.reduce((acc, d) => acc + d.stockActual, 0);
+      const tieneValorizacion =
+        puedeVerFinanzas && detalles.some((d) => d.valorInventario !== undefined);
+      const valorTotalInventario = tieneValorizacion
+        ? Number(detalles.reduce((acc, d) => acc + (d.valorInventario ?? 0), 0).toFixed(2))
+        : undefined;
+
       return Result.ok({
         modo: 'producto',
         sucursalConsultada: sucursalUnicaResuelta,
@@ -196,6 +219,7 @@ export const consultaStockTool: DefinicionToolMcp<
         totalUnidades,
         enAlerta: detalles.filter((d) => d.alertaAbastecimiento).length,
         agotados: detalles.filter((d) => d.stockActual <= 0).length,
+        ...(valorTotalInventario !== undefined ? { valorTotalInventario } : {}),
         items: detalles,
       });
     }
@@ -268,6 +292,7 @@ export const consultaStockTool: DefinicionToolMcp<
         if (idsCategoriaPermitidos && !idsCategoriaPermitidos.has(row.productoId)) {
           continue;
         }
+        const precioCompra = puedeVerFinanzas ? row.precioCompra : undefined;
         items.push({
           productoId: row.productoId,
           sku: row.sku,
@@ -278,6 +303,13 @@ export const consultaStockTool: DefinicionToolMcp<
           stockActual: row.stockActual,
           stockMinimo: row.stockMinimo,
           alertaAbastecimiento: row.alertaAbastecimiento,
+          ...(row.precioVenta !== undefined ? { precioVenta: row.precioVenta } : {}),
+          ...(precioCompra !== undefined
+            ? {
+                precioCompra,
+                valorInventario: Number((Math.max(0, row.stockActual) * precioCompra).toFixed(2)),
+              }
+            : {}),
         });
       }
     }
@@ -286,6 +318,11 @@ export const consultaStockTool: DefinicionToolMcp<
     const totalUnidades = items.reduce((acc, d) => acc + d.stockActual, 0);
     const enAlerta = items.filter((d) => d.alertaAbastecimiento).length;
     const agotados = items.filter((d) => d.stockActual <= 0).length;
+    const tieneValorizacion =
+      puedeVerFinanzas && items.some((d) => d.valorInventario !== undefined);
+    const valorTotalInventario = tieneValorizacion
+      ? Number(items.reduce((acc, d) => acc + (d.valorInventario ?? 0), 0).toFixed(2))
+      : undefined;
     const itemsFinales = args.limite ? items.slice(0, args.limite) : items;
 
     return Result.ok({
@@ -296,6 +333,7 @@ export const consultaStockTool: DefinicionToolMcp<
       totalUnidades,
       enAlerta,
       agotados,
+      ...(valorTotalInventario !== undefined ? { valorTotalInventario } : {}),
       items: itemsFinales,
     });
   },
@@ -315,6 +353,9 @@ export const consultaStockTool: DefinicionToolMcp<
       `${encabezado}${res.categoriaConsultada ? ` — Categoría: ${res.categoriaConsultada}` : ''}\n`,
       `- **Total registros:** ${res.totalProductos} | **Unidades totales:** ${res.totalUnidades}`,
       `- **En alerta de stock:** ${res.enAlerta} | **Agotados (0 uds):** ${res.agotados}`,
+      ...(res.valorTotalInventario !== undefined
+        ? [`- **Valor total del inventario (costo):** $${res.valorTotalInventario.toLocaleString('es-CO', { minimumFractionDigits: 2 })}`]
+        : []),
       '',
     ];
 
@@ -352,6 +393,17 @@ export const consultaStockTool: DefinicionToolMcp<
       { key: 'totalUnidades', label: 'Unidades totales', valor: res.totalUnidades, format: 'numero' },
       { key: 'enAlerta', label: 'En alerta', valor: res.enAlerta, format: 'numero' },
       { key: 'agotados', label: 'Agotados', valor: res.agotados, format: 'numero' },
+      ...(res.valorTotalInventario !== undefined
+        ? [
+            {
+              key: 'valorTotalInventario',
+              label: 'Valor inventario (costo)',
+              valor: res.valorTotalInventario,
+              format: 'moneda' as const,
+              esFinanciero: true,
+            },
+          ]
+        : []),
     ],
     columnas: [
       { key: 'sku', label: 'SKU', format: 'codigo' },

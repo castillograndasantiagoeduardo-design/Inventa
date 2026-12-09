@@ -255,9 +255,8 @@ export class DrizzleMetricasAdminRepository
       .select({
         sucursalId: sucursales.id_sucursal,
         nombreSucursal: sucursales.nombre,
-        totalVentas: sql<string>`COALESCE(SUM(${factura_items.subtotal}), '0.00')`,
-        costoTotal: sql<string>`COALESCE(SUM(${factura_items.cantidad} * ${productos.precio_compra}), '0.00')`,
-        totalFacturas: sql<number>`COUNT(DISTINCT ${facturas.id_factura})`,
+        totalVentas: sql<string>`COALESCE(SUM(${facturas.total}), '0.00')`,
+        totalFacturas: sql<number>`COUNT(${facturas.id_factura})`,
       })
       .from(sucursales)
       .leftJoin(
@@ -267,17 +266,41 @@ export class DrizzleMetricasAdminRepository
           ...condicionesJoinFacturas,
         ),
       )
-      .leftJoin(
-        factura_items,
-        and(
-          eq(facturas.id_factura, factura_items.factura_id),
-          isNull(factura_items.deleted_at),
-        ),
-      )
-      .leftJoin(productos, eq(factura_items.producto_id, productos.id_producto))
       .where(and(...condicionesSucursales))
       .groupBy(sucursales.id_sucursal, sucursales.nombre)
-      .orderBy(desc(sql`SUM(${factura_items.subtotal})`));
+      .orderBy(desc(sql`SUM(${facturas.total})`));
+
+    // Costo bruto de mercancía vendida por sucursal
+    const condicionesCostoSedes: SQL[] = [
+      eq(facturas.estado, 'emitida'),
+      isNull(facturas.deleted_at),
+      isNull(factura_items.deleted_at),
+    ];
+    if (filtro.sucursalIds && filtro.sucursalIds.length > 0) {
+      condicionesCostoSedes.push(inArray(facturas.sucursal_id, filtro.sucursalIds));
+    }
+    if (filtro.desde !== undefined) {
+      condicionesCostoSedes.push(gte(facturas.fecha, filtro.desde));
+    }
+    if (filtro.hasta !== undefined) {
+      condicionesCostoSedes.push(lte(facturas.fecha, filtro.hasta));
+    }
+
+    const costoSedes = await this.db
+      .select({
+        sucursalId: facturas.sucursal_id,
+        costoTotal: sql<string>`COALESCE(SUM(${factura_items.cantidad} * ${productos.precio_compra}), '0.00')`,
+      })
+      .from(factura_items)
+      .innerJoin(facturas, eq(factura_items.factura_id, facturas.id_factura))
+      .innerJoin(productos, eq(factura_items.producto_id, productos.id_producto))
+      .where(and(...condicionesCostoSedes))
+      .groupBy(facturas.sucursal_id);
+
+    const mapaCostoSedes = new Map<number, number>();
+    for (const c of costoSedes) {
+      mapaCostoSedes.set(c.sucursalId, Number(c.costoTotal));
+    }
 
     // Devoluciones por sucursal en el período vinculadas a facturas emitidas
     const condicionesDevolucionesSedes: SQL[] = [
@@ -310,11 +333,31 @@ export class DrizzleMetricasAdminRepository
       mapaDevolucionesSedes.set(d.sucursalId, Number(d.totalDevuelto));
     }
 
+    // Costo de mercancía restituida por devoluciones con reingreso de stock por sucursal
+    const costoDevolucionesSedes = await this.db
+      .select({
+        sucursalId: facturas.sucursal_id,
+        costoDevuelto: sql<string>`COALESCE(SUM(${devoluciones_ventas.cantidad} * ${productos.precio_compra}), '0.00')`,
+      })
+      .from(devoluciones_ventas)
+      .innerJoin(facturas, eq(devoluciones_ventas.factura_id, facturas.id_factura))
+      .innerJoin(factura_items, eq(devoluciones_ventas.factura_item_id, factura_items.id_factura_item))
+      .innerJoin(productos, eq(factura_items.producto_id, productos.id_producto))
+      .where(and(...condicionesDevolucionesSedes, eq(devoluciones_ventas.reingresa_stock, 1)))
+      .groupBy(facturas.sucursal_id);
+
+    const mapaCostoDevolucionesSedes = new Map<number, number>();
+    for (const cd of costoDevolucionesSedes) {
+      mapaCostoDevolucionesSedes.set(cd.sucursalId, Number(cd.costoDevuelto));
+    }
+
     return rows.map((r) => {
       const ventasBrutas = Number(Number(r.totalVentas).toFixed(2));
       const totalDevuelto = mapaDevolucionesSedes.get(r.sucursalId) ?? 0;
       const totalVentas = Math.max(0, Number((ventasBrutas - totalDevuelto).toFixed(2)));
-      const costoTotal = Number(Number(r.costoTotal).toFixed(2));
+      const costoBruto = Number((mapaCostoSedes.get(r.sucursalId) ?? 0).toFixed(2));
+      const costoDevuelto = Number((mapaCostoDevolucionesSedes.get(r.sucursalId) ?? 0).toFixed(2));
+      const costoTotal = Math.max(0, Number((costoBruto - costoDevuelto).toFixed(2)));
       const totalFacturas = Number(r.totalFacturas);
       return {
         sucursalId: r.sucursalId,

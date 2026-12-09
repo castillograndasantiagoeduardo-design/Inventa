@@ -9,6 +9,8 @@ export interface DatosDetalleStockSucursal {
   stockActual: number;
   stockMinimo: number;
   alertaAbastecimiento: boolean;
+  precioCompra?: number;
+  precioVenta?: number;
 }
 
 /**

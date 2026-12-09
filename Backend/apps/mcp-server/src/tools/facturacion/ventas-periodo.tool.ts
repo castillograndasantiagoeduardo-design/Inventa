@@ -181,7 +181,7 @@ export const ventasPeriodoTool: DefinicionToolMcp<VentasPeriodoMcpDTO, ResumenVe
     }
 
     const resumen: ResumenVentasPeriodoMcp = {
-      periodo: args.periodo || etiqueta,
+      periodo: etiqueta,
       etiquetaRango: etiqueta,
       desglose,
       sucursalId: sucursalId ?? 'todas',
