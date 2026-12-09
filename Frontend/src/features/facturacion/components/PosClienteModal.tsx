@@ -35,7 +35,7 @@ export function PosClienteModal({
   const [modoCrear, setModoCrear] = useState<boolean>(false);
 
   // Formulario nuevo cliente
-  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT' | 'RUT'>('CC');
+  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT'>('CC');
   const [numeroDocumento, setNumeroDocumento] = useState<string>('');
   const [nombreRazonSocial, setNombreRazonSocial] = useState<string>('');
   const [tipoCliente, setTipoCliente] = useState<'B2C' | 'B2B'>('B2C');
@@ -184,12 +184,11 @@ export function PosClienteModal({
                 </label>
                 <select
                   value={tipoDocumento}
-                  onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT' | 'RUT')}
+                  onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT')}
                   className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
                 >
                   <option value="CC">Cédula de Ciudadanía (CC)</option>
                   <option value="NIT">NIT (Empresas)</option>
-                  <option value="RUT">RUT</option>
                 </select>
               </div>
 

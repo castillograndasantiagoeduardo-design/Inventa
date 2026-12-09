@@ -13,8 +13,6 @@ import { Insignia } from '@/components/Insignia';
 import type {
   ClienteDto,
   CrearClienteInput,
-  EvaluacionCreditoB2BDto,
-  PlazoCreditoDias,
   RegimenTributarioRut,
 } from '../../types';
 
@@ -25,8 +23,6 @@ interface NuevoClienteB2BModalProps {
   setCampo: <K extends keyof CrearClienteInput>(campo: K, valor: CrearClienteInput[K]) => void;
   errores: Record<string, string>;
   errorGeneral: string | null;
-  evaluacionCredito: EvaluacionCreditoB2BDto | null;
-  isSimulandoCredito: boolean;
   isGuardando: boolean;
   onGuardar: (onSuccess: (nuevo: ClienteDto) => void) => void;
   onClienteCreado: (nuevo: ClienteDto) => void;
@@ -39,17 +35,14 @@ export function NuevoClienteB2BModal({
   setCampo,
   errores,
   errorGeneral,
-  evaluacionCredito,
-  isSimulandoCredito,
   isGuardando,
   onGuardar,
   onClienteCreado,
 }: NuevoClienteB2BModalProps) {
   const validacionNit = useMemo(() => {
-    if (form.tipoDocumento !== 'NIT' && form.tipoDocumento !== 'RUT') return null;
+    if (form.tipoDocumento !== 'NIT') return null;
     if (!form.numeroDocumento || form.numeroDocumento.trim().length < 5) return null;
     return validarNitColombia(form.numeroDocumento, {
-      permitirFixturesSandbox: true,
       exigirGuionDv: true,
     });
   }, [form.tipoDocumento, form.numeroDocumento]);
@@ -79,11 +72,10 @@ export function NuevoClienteB2BModal({
             <label className="block text-text-muted font-medium mb-1">Tipo doc.</label>
             <select
               value={form.tipoDocumento}
-              onChange={(e) => setCampo('tipoDocumento', e.target.value as 'NIT' | 'RUT' | 'CC')}
+              onChange={(e) => setCampo('tipoDocumento', e.target.value as 'NIT' | 'CC')}
               className="w-full superficie-control rounded-xl px-3 py-2 text-text focus:outline-none cursor-pointer"
             >
               <option value="NIT" className="bg-bg text-text">NIT (DIAN)</option>
-              <option value="RUT" className="bg-bg text-text">RUT</option>
               <option value="CC" className="bg-bg text-text">CC</option>
             </select>
           </div>
@@ -198,7 +190,7 @@ export function NuevoClienteB2BModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-text-muted font-medium mb-1">Régimen tributario</label>
+              <label className="block text-text-muted font-medium mb-1">Régimen de renta</label>
               <select
                 value={form.regimenTributario ?? 'ordinario'}
                 onChange={(e) => setCampo('regimenTributario', e.target.value as RegimenTributarioRut)}
@@ -206,23 +198,20 @@ export function NuevoClienteB2BModal({
               >
                 <option value="ordinario" className="bg-bg text-text">Régimen Ordinario (Común)</option>
                 <option value="simple" className="bg-bg text-text">Régimen Simple (RST)</option>
-                <option value="no_responsable" className="bg-bg text-text">No responsable de IVA</option>
               </select>
             </div>
-            <div>
-              <label className="block text-text-muted font-medium mb-1">Tarifa ICA (‰ por mil)</label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-bg/50 border border-border cursor-pointer">
               <input
-                type="number"
-                step="0.01"
-                min={0}
-                max={33}
-                value={form.tarifaIcaPorMil ?? 9.66}
-                onChange={(e) =>
-                  setCampo('tarifaIcaPorMil', e.target.value === '' ? 0 : Number(e.target.value))
-                }
-                className="w-full superficie-control rounded-xl px-3 py-2 text-text tabular-nums focus:outline-none"
+                type="checkbox"
+                checked={Boolean(form.agenteRetenedorIca)}
+                onChange={(e) => setCampo('agenteRetenedorIca', e.target.checked)}
+                className="h-4 w-4 rounded accent-brand-600 cursor-pointer"
               />
-            </div>
+              <div>
+                <span className="font-medium text-text block">Agente retenedor de ICA</span>
+                <span className="text-[10px] text-text-muted">Aplica la tarifa ICA de tu empresa</span>
+              </div>
+            </label>
             <div>
               <label className="block text-text-muted font-medium mb-1">Actividad CIIU</label>
               <input
@@ -246,7 +235,7 @@ export function NuevoClienteB2BModal({
               />
               <div>
                 <span className="font-medium text-text block">Gran Contribuyente</span>
-                <span className="text-[10px] text-text-muted">Retiene 15% de IVA</span>
+                <span className="text-[10px] text-text-muted">Te retiene 15% del IVA</span>
               </div>
             </label>
 
@@ -259,7 +248,7 @@ export function NuevoClienteB2BModal({
               />
               <div>
                 <span className="font-medium text-text block">Responsable de IVA</span>
-                <span className="text-[10px] text-text-muted">Agente retenedor 2.5%</span>
+                <span className="text-[10px] text-text-muted">Cobra IVA en sus ventas</span>
               </div>
             </label>
 
@@ -278,94 +267,10 @@ export function NuevoClienteB2BModal({
           </div>
         </div>
 
-        {/* Apartado opcional de Evaluación Preliminar Clásica */}
-        <div className="p-4 rounded-xl superficie-control space-y-3">
-          <label className="flex items-center justify-between cursor-pointer">
-            <div>
-              <span className="text-xs font-semibold text-text block">
-                Pre-solicitud rápida de cupo al Super Admin (opcional)
-              </span>
-              <span className="text-[11px] text-text-muted">
-                También podrás ejecutar el Estudio Completo de Underwriting (Habeas Data + Datacrédito + Pagaré) tras crear el cliente.
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              checked={Boolean(form.solicitarCredito)}
-              onChange={(e) => setCampo('solicitarCredito', e.target.checked)}
-              className="h-4 w-4 rounded accent-brand-600 cursor-pointer ml-3 shrink-0"
-            />
-          </label>
-
-          {form.solicitarCredito && (
-            <div className="space-y-3 pt-3 border-t border-border">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-text-muted font-medium mb-1">Ganancia neta mensual (COP) *</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={100000}
-                    placeholder="Ej. 20000000"
-                    value={form.gananciaNetaMensual ?? ''}
-                    onChange={(e) =>
-                      setCampo(
-                        'gananciaNetaMensual',
-                        e.target.value === '' ? undefined : Number(e.target.value),
-                      )
-                    }
-                    className="w-full superficie-control rounded-xl px-3 py-2 text-text tabular-nums focus:outline-none"
-                  />
-                  {errores.gananciaNetaMensual && (
-                    <p className="text-red-600 dark:text-red-400 text-[11px] mt-1">{errores.gananciaNetaMensual}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-text-muted font-medium mb-1">Antigüedad (meses)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={1200}
-                    placeholder="Ej. 24"
-                    value={form.antiguedadEmpresaMeses ?? ''}
-                    onChange={(e) =>
-                      setCampo(
-                        'antiguedadEmpresaMeses',
-                        e.target.value === '' ? undefined : Number(e.target.value),
-                      )
-                    }
-                    className="w-full superficie-control rounded-xl px-3 py-2 text-text tabular-nums focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-text-muted font-medium mb-1">Plazo solicitado</label>
-                  <select
-                    value={form.plazoCreditoDias ?? 30}
-                    onChange={(e) => setCampo('plazoCreditoDias', Number(e.target.value) as PlazoCreditoDias)}
-                    className="w-full superficie-control rounded-xl px-3 py-2 text-text focus:outline-none cursor-pointer"
-                  >
-                    <option value={15} className="bg-bg text-text">15 días</option>
-                    <option value={30} className="bg-bg text-text">30 días</option>
-                    <option value={45} className="bg-bg text-text">45 días</option>
-                    <option value={60} className="bg-bg text-text">60 días</option>
-                  </select>
-                </div>
-              </div>
-
-              {isSimulandoCredito ? (
-                <p className="text-[11px] text-text-muted font-mono">Calculando cupo sugerido...</p>
-              ) : evaluacionCredito ? (
-                <div className="p-3 rounded-xl bg-bg/50 border border-border flex items-center justify-between gap-2">
-                  <span className="text-xs text-text-muted">Cupo sugerido preliminar:</span>
-                  <span className="text-sm font-titulos font-semibold tabular-nums text-text">
-                    ${evaluacionCredito.cupoSugerido.toLocaleString('es-CO')} COP
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          )}
+        {/* El cupo de crédito NO se pide aquí: el único camino es el Estudio de crédito (Underwriting). */}
+        <div className="p-3 rounded-xl bg-bg/50 border border-border text-[11px] text-text-muted">
+          ¿La empresa necesita crédito? Después de registrarla, abre <span className="font-semibold text-text">Estudio de crédito</span>:
+          ahí el representante legal autoriza el Habeas Data, se consulta la central de riesgo y se firma el pagaré.
         </div>
 
         <div className="pt-3 border-t border-border flex items-center justify-end gap-3">
