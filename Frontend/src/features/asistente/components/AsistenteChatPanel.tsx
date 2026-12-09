@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { ConfirmacionPendienteToolDTO } from '@inventa/contracts';
-import { AlertCircle, Bot, RotateCcw, SendHorizontal, Trash2 } from 'lucide-react';
+import { AlertCircle, Bot, RotateCcw, SendHorizontal, Sparkles } from 'lucide-react';
 import { Button3D, EmptyState, Spinner } from '@/components/ui';
 import { Tarjeta } from '@/features/admin-sucursal/components/Tarjeta';
 import type { MensajeAsistenteItem } from '../types/asistente.types';
@@ -18,7 +18,7 @@ interface AsistenteChatPanelProps {
   onSeleccionarCandidato?: (candidato: CandidatoAmbiguedadItem) => Promise<void>;
   onAbrirConfirmacion?: (pendiente: ConfirmacionPendienteToolDTO) => void;
   onReintentar: () => Promise<void>;
-  onLimpiar: () => void;
+  onAbrirConsultasRapidas?: () => void;
 }
 
 export function AsistenteChatPanel({
@@ -30,7 +30,7 @@ export function AsistenteChatPanel({
   onSeleccionarCandidato,
   onAbrirConfirmacion,
   onReintentar,
-  onLimpiar,
+  onAbrirConsultasRapidas,
 }: AsistenteChatPanelProps) {
   const [entrada, setEntrada] = useState('');
   const listaMensajesRef = useRef<HTMLDivElement | null>(null);
@@ -62,30 +62,28 @@ export function AsistenteChatPanel({
 
   return (
     <Tarjeta
+      estatico
       titulo="Conversación con el Asistente"
       subtitulo="Consulta inventario, ventas, sucursales, personal, activos y turnos en lenguaje natural"
       accion={
-        mensajes.length > 0 && (
-          <Button3D
+        onAbrirConsultasRapidas && (
+          <button
             type="button"
-            size="panel-sm"
-            variant="navy"
-            onClick={onLimpiar}
-            disabled={cargando}
-            title="Limpiar conversación actual"
+            onClick={onAbrirConsultasRapidas}
+            className="lg:hidden superficie-control rounded-xl px-3 py-1.5 text-xs font-medium text-text inline-flex items-center gap-1.5 hover:border-brand-500/45 cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Limpiar</span>
-          </Button3D>
+            <Sparkles className="w-3.5 h-3.5 text-brand-500" aria-hidden="true" />
+            <span>Consultas rápidas</span>
+          </button>
         )
       }
       sinRelleno
-      className="min-h-[480px]"
+      className="h-[calc(100vh-13.5rem)] min-h-[480px]"
     >
-      <div className="flex flex-col flex-1 min-h-[420px]">
+      <div className="flex flex-col flex-1 min-h-0">
         <div
           ref={listaMensajesRef}
-          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 max-h-[580px]"
+          className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-4 min-h-0"
           aria-live="polite"
         >
           {mensajes.length === 0 ? (
