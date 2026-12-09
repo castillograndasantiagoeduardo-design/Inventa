@@ -1,17 +1,35 @@
 import type { McpStructuredColumn, McpStructuredMetricItem } from '@inventa/contracts';
+import {
+  formatCOP,
+  formatNumero,
+  formatPorcentaje,
+} from '@/lib/format/moneda';
+import {
+  formatFechaCorta,
+  formatFechaHora,
+  formatRangoCorto,
+} from '@/lib/format/fecha';
 
-const formateadorMonedaCop = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  maximumFractionDigits: 0,
-});
+export {
+  formatCOP,
+  formatNumero,
+  formatPorcentaje,
+  formatFechaCorta,
+  formatFechaHora,
+  formatRangoCorto,
+};
 
-const formateadorNumero = new Intl.NumberFormat('es-CO', {
+const formateadorDecimal = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 2,
 });
 
 export function formatearMonedaCOP(valor: number): string {
-  return formateadorMonedaCop.format(valor);
+  return formatCOP(valor);
+}
+
+export function formatearNumeroCO(valor: number): string {
+  if (!Number.isFinite(valor)) return '—';
+  return Number.isInteger(valor) ? formatNumero(valor) : formateadorDecimal.format(valor);
 }
 
 export function formatearValorEstructurado(
@@ -24,36 +42,25 @@ export function formatearValorEstructurado(
 
   if (format === 'moneda') {
     const num = Number(valor);
-    return Number.isFinite(num) ? formatearMonedaCOP(num) : String(valor);
+    return Number.isFinite(num) ? formatCOP(num) : String(valor);
   }
 
   if (format === 'numero') {
     const num = Number(valor);
-    return Number.isFinite(num) ? formateadorNumero.format(num) : String(valor);
+    return Number.isFinite(num) ? formatearNumeroCO(num) : String(valor);
   }
 
   if (format === 'porcentaje') {
     const num = Number(valor);
-    return Number.isFinite(num) ? `${formateadorNumero.format(num)} %` : String(valor);
+    return Number.isFinite(num) ? formatPorcentaje(num) : String(valor);
   }
 
   if (format === 'fecha') {
     const texto = String(valor);
-    // Si viene en formato YYYY-MM-DD, conservar fecha limpia
     if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
-      return texto;
+      return formatFechaCorta(texto);
     }
-    const fecha = new Date(texto);
-    if (!Number.isNaN(fecha.getTime())) {
-      return fecha.toLocaleString('es-CO', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    }
-    return texto;
+    return formatFechaHora(texto);
   }
 
   if (typeof valor === 'object') {
@@ -72,7 +79,9 @@ export function obtenerTonoEstado(
     texto.includes('disponible') ||
     texto.includes('pagad') ||
     texto.includes('complet') ||
-    texto.includes('normal')
+    texto.includes('normal') ||
+    texto.includes('óptim') ||
+    texto.includes('optim')
   ) {
     return 'success';
   }

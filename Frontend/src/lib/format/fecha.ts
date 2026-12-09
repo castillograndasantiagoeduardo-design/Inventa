@@ -34,8 +34,27 @@ export function formatFechaHora(valor: string | Date | null | undefined): string
   return fecha ? FECHA_HORA.format(fecha) : '—';
 }
 
-const DIA_MES = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' });
-const MES_ANIO = new Intl.DateTimeFormat('es-CO', { month: 'short', year: 'numeric' });
+const DIA_MES = new Intl.DateTimeFormat('es-CO', { timeZone: ZONA, day: 'numeric', month: 'short' });
+const MES_ANIO = new Intl.DateTimeFormat('es-CO', { timeZone: ZONA, month: 'short', year: 'numeric' });
+
+/** 18 nov */
+export function formatFechaCorta(valor: string | Date | null | undefined): string {
+  const fecha = aDate(valor);
+  return fecha ? DIA_MES.format(fecha) : '—';
+}
+
+/** 18 nov – 2 dic (o "18 nov" si ambas fechas coinciden) */
+export function formatRangoCorto(
+  desde: string | Date | null | undefined,
+  hasta: string | Date | null | undefined,
+): string {
+  const fDesde = formatFechaCorta(desde);
+  const fHasta = formatFechaCorta(hasta);
+  if (fDesde === '—' && fHasta === '—') return '';
+  if (fDesde === '—') return fHasta;
+  if (fHasta === '—' || fDesde === fHasta) return fDesde;
+  return `${fDesde} – ${fHasta}`;
+}
 
 /**
  * Etiqueta corta para los periodos de /dashboard/tendencias:
