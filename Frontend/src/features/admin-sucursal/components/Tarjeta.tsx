@@ -61,8 +61,8 @@ export const Tarjeta: React.FC<TarjetaProps> = ({
           bodyClassName
             ? bodyClassName
             : sinRelleno
-            ? 'flex-1 flex flex-col'
-            : 'p-5 sm:p-6 flex-1 flex flex-col'
+            ? 'flex-1 flex flex-col min-h-0'
+            : 'p-5 sm:p-6 flex-1 flex flex-col min-h-0'
         }
       >
         {children}
