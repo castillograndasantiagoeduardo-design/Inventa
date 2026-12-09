@@ -242,3 +242,40 @@ export interface ResultadoTransferenciaMercancia {
   fecha: string | Date;
 }
 
+export type DireccionMovimientoTransferencia = 'todas' | 'enviadas' | 'recibidas';
+
+export interface MovimientoTransferenciaItem {
+  id: string;
+  productoId: string;
+  productoNombre: string;
+  productoSku: string;
+  direccion: 'enviada' | 'recibida';
+  sucursalOrigenId: number | null;
+  sucursalOrigenNombre: string;
+  sucursalDestinoId: number | null;
+  sucursalDestinoNombre: string;
+  cantidad: number;
+  observacion: string | null;
+  usuarioId: string;
+  usuarioNombre: string | null;
+  fecha: string | Date;
+}
+
+export interface FiltrosMovimientosTransferencia {
+  sucursalId: number;
+  direccion?: DireccionMovimientoTransferencia;
+  texto?: string;
+  productoId?: string;
+  desde?: string;
+  hasta?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ResultadoMovimientosTransferenciaPaginado {
+  items: MovimientoTransferenciaItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+

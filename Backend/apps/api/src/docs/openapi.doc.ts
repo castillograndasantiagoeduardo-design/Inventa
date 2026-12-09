@@ -1565,6 +1565,31 @@ Para autorizar peticiones interactivas en esta consola:
       },
     },
     '/inventario/transferencias': {
+      get: {
+        tags: ['Inventario - Movimientos & Kardex'],
+        summary: 'Listar movimientos de transferencia (enviadas y recibidas) de una sucursal',
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          { name: 'sucursalId', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } },
+          {
+            name: 'direccion',
+            in: 'query',
+            schema: { type: 'string', enum: ['todas', 'enviadas', 'recibidas'], default: 'todas' },
+          },
+          { name: 'texto', in: 'query', schema: { type: 'string' } },
+          { name: 'productoId', in: 'query', schema: { type: 'string', format: 'uuid' } },
+          { name: 'desde', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'hasta', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 15, maximum: 100 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer', default: 0, minimum: 0 } },
+        ],
+        responses: {
+          200: { description: 'Historial paginado de movimientos de transferencia de la sede' },
+          400: { description: 'Parámetros de consulta inválidos' },
+          401: { description: 'No autenticado' },
+          403: { description: 'Sin permiso o sucursal fuera de alcance' },
+        },
+      },
       post: {
         tags: ['Inventario - Movimientos & Kardex'],
         summary: 'Transferir mercadería entre sucursales',
