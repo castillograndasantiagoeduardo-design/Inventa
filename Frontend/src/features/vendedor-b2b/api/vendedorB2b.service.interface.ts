@@ -1,3 +1,4 @@
+import type { ConfiguracionFiscalPublicaDto } from '@inventa/contracts';
 import type {
   ClienteDto,
   CotizacionB2BDto,
@@ -24,6 +25,7 @@ export interface IVendedorB2bService {
   ): Promise<ProductoCatalogoB2B[]>;
   obtenerCategorias(): Promise<Array<{ id: number; nombre: string }>>;
   buscarClientes(texto?: string): Promise<ClienteDto[]>;
+  obtenerParametrosFiscales(): Promise<ConfiguracionFiscalPublicaDto>;
   validarNitColombia(nit: string): Promise<ValidacionNitDto>;
   crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto>;
   simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto>;

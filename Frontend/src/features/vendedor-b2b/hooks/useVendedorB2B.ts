@@ -19,6 +19,7 @@ import {
   type ClienteDto,
 } from '../types';
 import { ApiError } from '@/lib/api';
+import { useConfiguracionFiscalB2B } from './useConfiguracionFiscalB2B';
 
 export function useVendedorB2B(sucursalId: number | null) {
   const [productos, setProductos] = useState<ProductoCatalogoB2B[]>([]);
@@ -197,9 +198,16 @@ export function useVendedorB2B(sucursalId: number | null) {
     setErrorFactura(null);
   }, []);
 
+  const configuracionFiscal = useConfiguracionFiscalB2B();
+
   const desgloseTributario = useMemo(
-    () => calcularDesgloseTributarioPreview(itemsCotizacion, clienteSeleccionado),
-    [itemsCotizacion, clienteSeleccionado],
+    () =>
+      calcularDesgloseTributarioPreview(
+        itemsCotizacion,
+        clienteSeleccionado,
+        configuracionFiscal ?? undefined,
+      ),
+    [itemsCotizacion, clienteSeleccionado, configuracionFiscal],
   );
 
   const { subtotal, iva, total } = useMemo(
