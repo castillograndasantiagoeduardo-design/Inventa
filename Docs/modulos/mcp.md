@@ -84,10 +84,11 @@ flowchart LR
 ### 2.4 Datos Estructurados y Frontend (`Shared/contracts`, `Frontend/src/features/asistente`)
 
 - **Contratos (`@inventa/contracts`):** `McpStructuredData` (`tabla | metricas | lista | ranking | comparacion`), `ChatRespuestaDTO`, `confirmarToolMcpSchema` y `consultaRapidaMcpSchema`.
-- **Frontend (`/dashboard/asistente`):**
-  - Renderizadores por `data.tipo` ocultando columnas/métricas con `esFinanciero: true` si falta `mcp:herramientas-financieras`.
-  - Catálogo declarativo de chips (`chips.config.ts`) cubriendo consultas base y extras con selector de sucursal (`sucursalesService`) y rango rápido.
-  - Desambiguación clicable (`candidatosAmbiguedad`) y `Modal` de confirmación antes de ejecutar mutaciones.
+- **Frontend (`/dashboard/asistente` y `/admin-sucursal/asistente`):**
+  - **Layout en dos columnas (`AsistenteView`):** chat principal a la izquierda con altura acotada al viewport (scroll interno en `role="log"`) y panel lateral derecho **"Consultas rápidas"** sticky en `lg+` (reutilizado en un drawer `.vidrio-popover` en `< lg`), ambos con `<Tarjeta estatico>` (`.vidrio-estatico`).
+  - **Panel lateral y filtros (`useAsistenteFiltros` + `chips.config.ts`):** selector global de sucursal (`sucursalesService`) y rango (`Hoy | 7D | 15D | 30D` + `Personalizado`, por defecto `Todas las sedes` y `7D`), con grupos en acordeón (`Ventas`, `Inventario`, `Personal`, `Activos`, `Turnos`, `Comparativos`) y popovers mínimos para parámetros extra (`producto`, `dias_sin_movimiento`, `sucursal_comparar`).
+  - **Chat y etiquetas (`AsistenteChatPanel`, `AsistenteMessageBubble`, `tools.labels.ts`):** estado vacío con 6 chips destacados, Markdown mínimo (`font-semibold` y listas), etiquetas legibles de herramientas en lugar de nombres técnicos, insignia `"Consulta directa"` en chips e historial en memoria.
+  - **Renderizadores (`renderers/`):** `ranking` con barras proporcionales (máx. 8 filas), `metricas` con `TarjetaKpi compacta`, `tabla` con `DataTable compacta` (máx. 5 columnas, máx. 10 filas, `Copiar CSV` UTF-8 con BOM y `;`), `lista`, `comparacion` a 3 columnas, desambiguación (`candidatosAmbiguedad`), ocultamiento de `esFinanciero: true` sin `mcp:herramientas-financieras` y modales (`AsistenteResultadosModal` paginado a 15/pág y `AsistenteConfirmModal`).
 
 ---
 
@@ -98,7 +99,8 @@ flowchart LR
 cd Backend
 deno test --allow-all packages/core/tests/asistente/ packages/platform/tests/asistente/ apps/api/tests/asistente.routes.test.ts apps/mcp-server/tests/
 
-# Verificación de tipos Frontend
+# Verificación de tipos y pruebas Frontend del asistente
 cd ..\Frontend
 npx tsc --noEmit
+node -e "const { createJiti } = require('jiti'); const path = require('node:path'); const jiti = createJiti(path.resolve('package.json'), { jsx: true, alias: { '@': path.resolve('src') } }); Promise.all([jiti.import('./src/features/asistente/tests/formatters-csv.test.ts'), jiti.import('./src/features/asistente/tests/renderers.test.tsx')]);"
 ```
