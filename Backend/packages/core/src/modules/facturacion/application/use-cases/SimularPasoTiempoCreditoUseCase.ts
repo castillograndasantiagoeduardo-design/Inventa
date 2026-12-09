@@ -11,6 +11,7 @@ import {
   SimulacionSandboxNoPermitidaError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { LiquidadorMoraYUsuraColombia } from '../../domain/services/LiquidadorMoraYUsuraColombia.ts';
+import { CalendarioHabilColombia } from '../../domain/services/CalendarioHabilColombia.ts';
 import type { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
 import {
   ACCIONES_AUDITORIA,
@@ -19,6 +20,7 @@ import {
 } from '../../../auditoria/domain/entities/LogAuditoria.ts';
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
+const DIAS_HABILES_DEMO_RADIAN = 5;
 
 export interface SimularPasoTiempoCreditoRequest {
   creditoId: string;
@@ -27,6 +29,16 @@ export interface SimularPasoTiempoCreditoRequest {
   actor: ActorAuditoria;
 }
 
+/**
+ * SOLO PARA DEMOS (apagado por defecto; se activa con B2B_SANDBOX_SIMULADOR_ACTIVO=true).
+ *
+ * Adelanta un "reloj simulado" para TODAS las obligaciones del cliente a la vez, de modo que
+ * mora, bloqueo de cupo, Ley 2157 y plazos RADIAN se evalúan sobre el mismo "hoy".
+ *
+ * Lo que NO hace: no modifica fechas de facturas, abonos ni eventos RADIAN ya registrados
+ * (son inmutables). Por eso "Restaurar" vuelve el reloj a la hora real, pero un 034 que se
+ * haya registrado durante la simulación se conserva: así funciona también en la vida real.
+ */
 export class SimularPasoTiempoCreditoUseCase {
   constructor(
     private readonly carteraRepository: ICarteraRepository,
@@ -34,7 +46,7 @@ export class SimularPasoTiempoCreditoUseCase {
     private readonly auditor: IAuditor,
     private readonly facturaElectronicaRepository?: IFacturaElectronicaRepository,
     private readonly registrarEventoRadianUseCase?: RegistrarEventoRadianUseCase,
-    private readonly sandboxHabilitado: boolean = true,
+    private readonly sandboxHabilitado: boolean = false,
   ) {}
 
   public async execute(
@@ -63,39 +75,45 @@ export class SimularPasoTiempoCreditoUseCase {
     }
 
     const ahoraReal = new Date();
-    let nuevoOffset = credito.diasSimuladosOffset;
-    let radianAceptacionTacitaGenerada = false;
+    const offsetActual = credito.diasSimuladosOffset;
+    const hoySimulado = credito.fechaReferenciaEfectiva(ahoraReal);
+    let nuevoOffset = offsetActual;
 
     if (request.modo === 'restaurar') {
       nuevoOffset = 0;
     } else if (request.modo === 'avanzar_radian_5d') {
-      nuevoOffset = credito.diasSimuladosOffset + 5;
-      if (this.facturaElectronicaRepository?.desplazarFechaRecibo032Simulacion) {
-        await this.facturaElectronicaRepository.desplazarFechaRecibo032Simulacion(credito.facturaId, 5);
-      }
+      // +5 días HÁBILES reales (saltando fines de semana y festivos colombianos)
+      nuevoOffset =
+        offsetActual + CalendarioHabilColombia.diasCalendarioParaHabiles(hoySimulado, DIAS_HABILES_DEMO_RADIAN);
     } else if (request.modo === 'avanzar_dias') {
-      nuevoOffset = credito.diasSimuladosOffset + Math.max(1, request.dias ?? 35);
+      nuevoOffset = offsetActual + Math.max(1, request.dias ?? 35);
     } else {
-      // modo === 'avanzar_mora_35d':
-      // Si la factura aún no estaba vencida (p. ej. emitida hoy a 30 o 60 días), avanza hasta 35 días DESPUÉS del vencimiento
-      // para demostrar de inmediato en vivo la caída en mora (bucket 31-60 días), intereses sobre capital, bloqueo de cupo a $0 y Ley 2157.
-      // Si ya estaba en mora, suma +35 días adicionales (útil para cruzar también los 20 días calendario de la Ley 2157).
-      const diasHastaVencimiento = Math.ceil(
-        (credito.fechaVencimiento.getTime() - ahoraReal.getTime()) / MS_POR_DIA,
-      );
+      // 'avanzar_mora_35d': deja la obligación 35 días DESPUÉS de su vencimiento (rango 31-60 días de mora).
+      // Si ya estaba en mora, suma 35 días más (útil para cruzar los 20 días de la Ley 2157).
       if (credito.diasMora(ahoraReal) === 0) {
-        nuevoOffset = Math.max(35, diasHastaVencimiento + 35);
+        const diasRealesHastaVencimiento = Math.ceil(
+          (credito.fechaVencimiento.getTime() - ahoraReal.getTime()) / MS_POR_DIA,
+        );
+        nuevoOffset = Math.max(35, diasRealesHastaVencimiento + 35);
       } else {
-        nuevoOffset = credito.diasSimuladosOffset + 35;
+        nuevoOffset = offsetActual + 35;
       }
     }
 
+    // Un solo reloj por cliente: todas sus obligaciones comparten el mismo "hoy".
+    const creditosCliente = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
+    for (const c of creditosCliente) {
+      if (c.id !== credito.id && c.diasSimuladosOffset !== nuevoOffset) {
+        await this.carteraRepository.actualizarOffsetSimulacionTiempo(c.id, nuevoOffset);
+      }
+    }
     const creditoActualizado = await this.carteraRepository.actualizarOffsetSimulacionTiempo(
       credito.id,
       nuevoOffset,
     );
 
-    // Si existe recibo 032 y aún no es título valor, evaluar aceptación tácita 034 tras el paso del tiempo
+    // Si hay recibo 032 sin reclamo y ya pasaron 3 días hábiles, el VENDEDOR registra la aceptación tácita 034.
+    let radianAceptacionTacitaGenerada = false;
     if (
       request.modo !== 'restaurar' &&
       this.facturaElectronicaRepository &&
@@ -109,15 +127,15 @@ export class SimularPasoTiempoCreditoUseCase {
         const resTacita = await this.registrarEventoRadianUseCase.execute({
           facturaId: credito.facturaId,
           codigoEvento: '034',
-          observacion: 'Aceptación tácita automática por transcurso de >= 3 días hábiles desde recibo 032.',
+          observacion: 'Aceptación tácita: 3 días hábiles sin reclamo desde el recibo 032 (registrada por el vendedor).',
           actor: request.actor,
         });
         radianAceptacionTacitaGenerada = resTacita.isSuccess;
       }
     }
 
-    const creditosCliente = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
-    const moraMaxCliente = creditosCliente.reduce((max, c) => Math.max(max, c.diasMora(ahoraReal)), 0);
+    const creditosDespues = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
+    const moraMaxCliente = creditosDespues.reduce((max, c) => Math.max(max, c.diasMora(ahoraReal)), 0);
     const estadoCupo = LiquidadorMoraYUsuraColombia.calcularCupoDisponibleConBloqueoMora({
       creditoHabilitado: cliente.creditoHabilitado,
       cupoAprobado: cliente.cupoCreditoAprobado,
@@ -133,10 +151,11 @@ export class SimularPasoTiempoCreditoUseCase {
       entidad: ENTIDADES_AUDITORIA.CREDITOS_B2B,
       entidadId: credito.id,
       detalles: {
-        antes: { diasSimuladosOffset: credito.diasSimuladosOffset },
+        antes: { diasSimuladosOffset: offsetActual },
         despues: {
           modoSimulacion: request.modo,
           diasSimuladosOffset: nuevoOffset,
+          creditosDelClienteAfectados: creditosCliente.length,
           diasMoraResultantes: dto.diasMora,
           interesesMoraCausados: dto.interesesMoraCausados,
           bloqueadoPorMora: estadoCupo.bloqueadoPorMora,
@@ -146,8 +165,8 @@ export class SimularPasoTiempoCreditoUseCase {
 
     const resumenDemo =
       request.modo === 'restaurar'
-        ? 'Reloj de la obligación restaurado a tiempo real (0 días simulados).'
-        : `Reloj adelantado (+${nuevoOffset} días): la factura #${dto.facturaConsecutivo} registra ${dto.diasMora} día(s) de mora, intereses causados sobre capital de $${(dto.interesesMoraCausados ?? 0).toLocaleString('es-CO')} COP y cupo disponible bloqueado en $${estadoCupo.cupoDisponibleEfectivo.toLocaleString('es-CO')} COP.`;
+        ? 'Reloj del cliente restaurado a la hora real (0 días simulados). Los eventos RADIAN ya registrados se conservan porque son inmutables.'
+        : `Reloj del cliente adelantado a +${nuevoOffset} días: la factura #${dto.facturaConsecutivo} registra ${dto.diasMora} día(s) de mora, intereses causados sobre capital de $${(dto.interesesMoraCausados ?? 0).toLocaleString('es-CO')} COP y cupo disponible efectivo de $${estadoCupo.cupoDisponibleEfectivo.toLocaleString('es-CO')} COP.`;
 
     return Result.ok({
       credito: dto,

@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
 /** Códigos oficiales de eventos en el registro RADIAN (Resolución DIAN 000085 de 2022). */
-export const CODIGOS_EVENTO_RADIAN = ['030', '032', '033', '034'] as const;
+export const CODIGOS_EVENTO_RADIAN = ['030', '031', '032', '033', '034'] as const;
 export type CodigoEventoRadian = (typeof CODIGOS_EVENTO_RADIAN)[number];
 
 export const DESCRIPCION_EVENTO_RADIAN: Record<CodigoEventoRadian, string> = {
   '030': 'Acuse de recibo de la Factura Electrónica de Venta',
+  '031': 'Reclamo de la Factura Electrónica de Venta (rechazo del comprador)',
   '032': 'Recibo del bien o prestación del servicio',
   '033': 'Aceptación expresa de la Factura Electrónica de Venta',
   '034': 'Aceptación tácita (3 días hábiles sin reclamo tras recibo 032)',
@@ -19,7 +20,7 @@ export type AmbienteDian = (typeof AMBIENTES_DIAN)[number];
 
 export const registrarEventoRadianSchema = z.object({
   codigoEvento: z.enum(CODIGOS_EVENTO_RADIAN, {
-    message: 'El código de evento RADIAN debe ser 030, 032, 033 o 034.',
+    message: 'El código de evento RADIAN debe ser 030, 031, 032, 033 o 034.',
   }),
   observacion: z
     .string()

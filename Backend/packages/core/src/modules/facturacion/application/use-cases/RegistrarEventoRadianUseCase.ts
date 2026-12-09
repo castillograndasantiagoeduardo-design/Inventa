@@ -7,6 +7,7 @@ import type { IFacturacionElectronicaGateway } from '../ports/IFacturacionElectr
 import {
   FacturaElectronicaNoEncontradaError,
   FacturaNoEncontradaError,
+  TransicionRadianInvalidaError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { MaquinaEstadosRadian } from '../../domain/services/MaquinaEstadosRadian.ts';
 import type { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
@@ -40,6 +41,14 @@ export class RegistrarEventoRadianUseCase {
   public async execute(
     request: RegistrarEventoRadianRequest,
   ): Promise<Result<RegistrarEventoRadianResultado, DomainError>> {
+    if (request.codigoEvento === '031' && (request.observacion?.trim().length ?? 0) < 10) {
+      return Result.fail(
+        new TransicionRadianInvalidaError(
+          'El Reclamo (031) exige el motivo del comprador (mínimo 10 caracteres), p. ej. mercancía incompleta o precio distinto.',
+        ),
+      );
+    }
+
     const factura = await this.facturaRepository.findById(request.facturaId);
     if (!factura) {
       return Result.fail(new FacturaNoEncontradaError());
@@ -84,7 +93,9 @@ export class RegistrarEventoRadianUseCase {
     }
 
     const transicion = validacion.value;
-    const fechaEvento = new Date();
+    // Fecha del evento = reloj efectivo de la obligación. En producción es la hora real; solo cuando el
+    // simulador de demo está activo incluye los días simulados. Los eventos NUNCA se reescriben después.
+    const fechaEvento = fechaReferencia;
 
     const cude = await this.dianGateway.generarCudeEventoRadian({
       numeroDocumentoDian: docDian.numeroDocumentoDian,

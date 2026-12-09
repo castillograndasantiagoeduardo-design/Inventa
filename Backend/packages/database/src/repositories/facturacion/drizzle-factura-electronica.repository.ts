@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type {
   AmbienteDian,
   CodigoEventoRadian,
@@ -53,8 +53,10 @@ export function mapFacturaElectronicaDianRow(
     ? MaquinaEstadosRadian.contarDiasHabilesTranscurridos(evento032.fecha_evento, fechaReferencia)
     : null;
 
+  const tieneReclamo031 = eventosOrdenados.some((e) => e.codigo_evento === '031');
   const elegibleAceptacionTacita034 =
     !yaEsTitulo &&
+    !tieneReclamo031 &&
     diasHabilesDesdeRecibo032 !== null &&
     diasHabilesDesdeRecibo032 >= MaquinaEstadosRadian.DIAS_HABILES_ACEPTACION_TACITA;
 
@@ -250,24 +252,5 @@ export class DrizzleFacturaElectronicaRepository implements IFacturaElectronicaR
     }
 
     return { evento, documentoActualizado };
-  }
-
-  public async desplazarFechaRecibo032Simulacion(
-    facturaId: string,
-    diasHaciaAtras: number,
-  ): Promise<boolean> {
-    const segundos = Math.max(1, Math.trunc(diasHaciaAtras)) * 86_400;
-    const [res] = await this.db
-      .update(eventos_radian)
-      .set({
-        fecha_evento: sql`DATE_SUB(${eventos_radian.fecha_evento}, INTERVAL ${segundos} SECOND)`,
-      })
-      .where(
-        and(
-          eq(eventos_radian.factura_id, facturaId),
-          inArray(eventos_radian.codigo_evento, ['030', '032']),
-        ),
-      );
-    return Number(res.affectedRows) > 0;
   }
 }

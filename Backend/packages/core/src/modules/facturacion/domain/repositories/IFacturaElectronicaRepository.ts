@@ -52,5 +52,4 @@ export interface IFacturaElectronicaRepository {
     evento: EventoRadianDto;
     documentoActualizado: FacturaElectronicaDianDto;
   }>;
-  desplazarFechaRecibo032Simulacion?(facturaId: string, diasHaciaAtras: number): Promise<boolean>;
 }
