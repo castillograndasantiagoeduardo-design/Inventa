@@ -10,6 +10,7 @@
  *   6. Devuelve un objeto con todos los casos de uso listos para usar.
  */
 
+import { EMISOR_FISCAL_DEFAULT, PARAMETROS_FISCALES_DEFAULT } from '@inventa/contracts';
 import {
   crearDatabaseEnrutada,
   ejecutarConEmpresa,
@@ -95,6 +96,7 @@ import {
   ObtenerMarcaEmpresaUseCase,
   type ITokenCuentaService,
   type IAprovisionadorEmpresas,
+  type ConfiguracionFiscalB2B,
 } from '@inventa/core';
 import { Argon2PasswordHasher } from '../../platform/src/hashing/argon2-password-hasher.ts';
 import { TotpService } from '../../platform/src/totp/totp-service.ts';
@@ -165,7 +167,6 @@ import {
   ObtenerEmpresaB2BDetalleUseCase,
   ListarCarteraUseCase,
   ListarEmpresasEnMoraUseCase,
-  SolicitarCreditoB2BUseCase,
   RegistrarAbonoCreditoUseCase,
   AvisarPagoCreditoUseCase,
   ResolverAvisoPagoUseCase,
@@ -398,7 +399,6 @@ export interface AppContainer {
     obtenerEmpresaB2BDetalle: ObtenerEmpresaB2BDetalleUseCase;
     listarCartera: ListarCarteraUseCase;
     listarEmpresasEnMora: ListarEmpresasEnMoraUseCase;
-    solicitarCreditoB2B: SolicitarCreditoB2BUseCase;
     registrarAbonoCredito: RegistrarAbonoCreditoUseCase;
     avisarPagoCredito: AvisarPagoCreditoUseCase;
     resolverAvisoPago: ResolverAvisoPagoUseCase;
@@ -410,6 +410,8 @@ export interface AppContainer {
     registrarEventoRadian: RegistrarEventoRadianUseCase;
     enviarAvisoPrevioLey2157: EnviarAvisoPrevioLey2157UseCase;
     simularPasoTiempoCredito: SimularPasoTiempoCreditoUseCase;
+    /** Perfil fiscal del emisor + parámetros vigentes (UVT, IBC) y si el simulador de demo está activo. */
+    configuracionFiscal: ConfiguracionFiscalB2B & { simuladorTiempoActivo: boolean };
   };
   logistica: {
     crearCategoriaActivo: CrearCategoriaActivoUseCase;
@@ -503,6 +505,41 @@ function leerEnteroPositivo(
 export function createContainer(_env?: Record<string, string>): AppContainer {
   const getEnv = (key: string): string | undefined => _env?.[key] ?? Deno.env.get(key);
 
+  // ─── Configuración fiscal B2B (perfil del EMISOR + parámetros con vigencia) ───
+  // Nada de esto se fija en el dominio: cambia por empresa (perfil RUT, tarifa ICA del municipio)
+  // y por periodo (UVT anual, IBC mensual certificado por la Superfinanciera).
+  const leerNumero = (clave: string, defecto: number): number => {
+    const crudo = getEnv(clave);
+    const n = crudo !== undefined && crudo.trim() !== '' ? Number(crudo) : NaN;
+    return Number.isFinite(n) && n >= 0 ? n : defecto;
+  };
+  const leerBool = (clave: string, defecto: boolean): boolean => {
+    const crudo = getEnv(clave)?.trim().toLowerCase();
+    if (crudo === 'true' || crudo === '1') return true;
+    if (crudo === 'false' || crudo === '0') return false;
+    return defecto;
+  };
+  const configuracionFiscalB2B: ConfiguracionFiscalB2B = {
+    emisor: {
+      nit: getEnv('DIAN_NIT_EMISOR') ?? EMISOR_FISCAL_DEFAULT.nit,
+      razonSocial: getEnv('DIAN_RAZON_SOCIAL_EMISOR') ?? EMISOR_FISCAL_DEFAULT.razonSocial,
+      granContribuyente: leerBool('EMISOR_GRAN_CONTRIBUYENTE', EMISOR_FISCAL_DEFAULT.granContribuyente),
+      responsableIva: leerBool('EMISOR_RESPONSABLE_IVA', EMISOR_FISCAL_DEFAULT.responsableIva),
+      autorretenedor: leerBool('EMISOR_AUTORRETENEDOR', EMISOR_FISCAL_DEFAULT.autorretenedor),
+      regimenTributario: getEnv('EMISOR_REGIMEN_TRIBUTARIO') === 'simple' ? 'simple' : 'ordinario',
+      tarifaIcaPorMil: leerNumero('EMISOR_TARIFA_ICA_POR_MIL', EMISOR_FISCAL_DEFAULT.tarifaIcaPorMil),
+      municipioIca: getEnv('EMISOR_MUNICIPIO_ICA') ?? EMISOR_FISCAL_DEFAULT.municipioIca,
+    },
+    parametros: {
+      uvtCop: leerNumero('B2B_UVT_COP', PARAMETROS_FISCALES_DEFAULT.uvtCop),
+      uvtVigenciaAnio: leerNumero('B2B_UVT_ANIO', PARAMETROS_FISCALES_DEFAULT.uvtVigenciaAnio),
+      ibcEaPct: leerNumero('B2B_IBC_EA_PCT', PARAMETROS_FISCALES_DEFAULT.ibcEaPct),
+      ibcVigencia: getEnv('B2B_IBC_VIGENCIA') ?? PARAMETROS_FISCALES_DEFAULT.ibcVigencia,
+    },
+  };
+  // El simulador de tiempo es SOLO para demos: apagado salvo que se active explícitamente.
+  const sandboxDemoActivo = leerBool('B2B_SANDBOX_SIMULADOR_ACTIVO', false);
+
   const politicaBloqueo: PoliticaBloqueoLogin = {
     maxIntentosCuenta: leerEnteroPositivo(getEnv('LOGIN_MAX_INTENTOS_CUENTA'), 5, 'LOGIN_MAX_INTENTOS_CUENTA'),
     ventanaCuentaMinutos: leerEnteroPositivo(getEnv('LOGIN_VENTANA_CUENTA_MIN'), 5, 'LOGIN_VENTANA_CUENTA_MIN'),
@@ -549,7 +586,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
   const sucursalOperadorRepository = new DrizzleSucursalOperadorRepository(db);
   const facturaRepository = new DrizzleFacturaRepository(db);
   const cotizacionB2BRepository = new DrizzleCotizacionB2BRepository(db);
-  const carteraRepository = new DrizzleCarteraRepository(db);
+  const carteraRepository = new DrizzleCarteraRepository(db, configuracionFiscalB2B.parametros.ibcEaPct);
   const solicitudCreditoB2BRepository = new DrizzleSolicitudCreditoB2BRepository(db);
   const facturaElectronicaRepository = new DrizzleFacturaElectronicaRepository(db);
   const devolucionVentaRepository = new DrizzleDevolucionVentaRepository(db);
@@ -781,6 +818,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     auditoriaRepository,
     carteraRepository,
     productoRepository,
+    configuracionFiscalB2B,
   );
   const listarFacturasUseCase = new ListarFacturasUseCase(
     facturaRepository,
@@ -1037,6 +1075,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
   const decidirCreditoClienteB2BUseCase = new DecidirCreditoClienteB2BUseCase(
     clienteRepository,
     auditoriaRepository,
+    solicitudCreditoB2BRepository,
   );
   const listarCreditosPendientesUseCase = new ListarCreditosPendientesUseCase(clienteRepository);
 
@@ -1048,6 +1087,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     alertaAdminRepository,
     carteraRepository,
     productoRepository,
+    configuracionFiscalB2B,
   );
   const listarCotizacionesB2BUseCase = new ListarCotizacionesB2BUseCase(
     cotizacionB2BRepository,
@@ -1061,6 +1101,8 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     cotizacionB2BRepository,
     resolverAlcanceSucursalUseCase,
     auditoriaRepository,
+    clienteRepository,
+    carteraRepository,
   );
 
   const centralRiesgoGateway = new MockCentralRiesgoAdapter();
@@ -1112,7 +1154,6 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     clienteRepository,
     auditoriaRepository,
   );
-  const sandboxDemoActivo = getEnv('B2B_SANDBOX_SIMULADOR_ACTIVO') !== 'false';
   const simularPasoTiempoCreditoUseCase = new SimularPasoTiempoCreditoUseCase(
     carteraRepository,
     clienteRepository,
@@ -1155,13 +1196,6 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     clienteRepository,
     carteraRepository,
     sucursalOperadorRepository,
-  );
-  const solicitarCreditoB2BUseCase = new SolicitarCreditoB2BUseCase(
-    clienteRepository,
-    auditoriaRepository,
-    alertaAdminRepository,
-    sucursalOperadorRepository,
-    topeCreditoB2B,
   );
   const registrarAbonoCreditoUseCase = new RegistrarAbonoCreditoUseCase(
     carteraRepository,
@@ -1350,7 +1384,6 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       obtenerEmpresaB2BDetalle: obtenerEmpresaB2BDetalleUseCase,
       listarCartera: listarCarteraUseCase,
       listarEmpresasEnMora: listarEmpresasEnMoraUseCase,
-      solicitarCreditoB2B: solicitarCreditoB2BUseCase,
       registrarAbonoCredito: registrarAbonoCreditoUseCase,
       avisarPagoCredito: avisarPagoCreditoUseCase,
       resolverAvisoPago: resolverAvisoPagoUseCase,
@@ -1362,6 +1395,7 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       registrarEventoRadian: registrarEventoRadianUseCase,
       enviarAvisoPrevioLey2157: enviarAvisoPrevioLey2157UseCase,
       simularPasoTiempoCredito: simularPasoTiempoCreditoUseCase,
+      configuracionFiscal: { ...configuracionFiscalB2B, simuladorTiempoActivo: sandboxDemoActivo },
     },  
     logistica: {
       crearCategoriaActivo: crearCategoriaActivoUseCase,

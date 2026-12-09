@@ -38,7 +38,14 @@ const revisorUsuarios = alias(usuarios, 'revisor_usuarios');
 const revisorEmpleados = alias(empleados, 'revisor_empleados');
 
 export class DrizzleCarteraRepository implements ICarteraRepository {
-  constructor(private readonly db: Database) {}
+  /**
+   * @param tasaIbcEaVigente IBC efectivo anual vigente (certificado por la Superfinanciera) que queda
+   *   congelado en cada obligación al originarla; la usura y la mora se calculan con ese valor.
+   */
+  constructor(
+    private readonly db: Database,
+    private readonly tasaIbcEaVigente: number = 19,
+  ) {}
 
   public async obtenerCreditoPorId(creditoId: string): Promise<CreditoB2B | null> {
     const [row] = await this.db
@@ -413,7 +420,7 @@ export class DrizzleCarteraRepository implements ICarteraRepository {
       saldo_capital: capitalFijo.toFixed(2),
       retenciones_aplicadas: '0.00',
       intereses_mora_pagados: '0.00',
-      tasa_ibc_ea_referencia: '19.50',
+      tasa_ibc_ea_referencia: this.tasaIbcEaVigente.toFixed(3),
       aviso_ley2157_fecha: null,
       aviso_ley2157_estado: 'sin_aviso',
       dias_simulados_offset: 0,

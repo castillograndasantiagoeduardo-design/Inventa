@@ -16,10 +16,16 @@ export function validarNitColombiaController() {
       return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
     }
     const resultado = validarNitColombia(parsed.data.nit, {
-      permitirFixturesSandbox: true,
       exigirGuionDv: true,
     });
     return c.json(resultado, 200);
+  });
+}
+
+/** Perfil fiscal del emisor y parámetros vigentes: el frontend los usa para la vista previa de impuestos. */
+export function obtenerParametrosFiscalesController(container: AppContainer) {
+  return safeHandler((c) => {
+    return Promise.resolve(c.json(container.facturacion.configuracionFiscal, 200));
   });
 }
 
