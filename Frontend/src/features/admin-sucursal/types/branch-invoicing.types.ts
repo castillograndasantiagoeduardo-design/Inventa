@@ -61,6 +61,10 @@ export interface FacturaSede {
   iva: number;
   total: number;
   totalFormateado: string;
+  totalDevuelto: number;
+  totalDevueltoFormateado: string;
+  totalNeto: number;
+  totalNetoFormateado: string;
   estado: EstadoFacturaSede;
   fecha: string;
   fechaFormateada: string;

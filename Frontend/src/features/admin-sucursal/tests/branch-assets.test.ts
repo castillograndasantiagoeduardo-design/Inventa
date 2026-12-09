@@ -8,6 +8,12 @@ import {
 } from '../../../../../Shared/contracts/src/logistica/activo.schema.ts';
 import { filtrosMantenimientosSchema } from '../../../../../Shared/contracts/src/logistica/mantenimiento.schema.ts';
 import {
+  crearCategoriaActivoSchema,
+  editarCategoriaActivoSchema,
+  cambiarEstadoCategoriaActivoSchema,
+  filtrosCategoriasActivosSchema,
+} from '../../../../../Shared/contracts/src/logistica/categoria-activo.schema.ts';
+import {
   ASSETS_SECTION_TABS,
   BRANCH_NAV_ITEMS,
   isBranchRouteActive,
@@ -124,6 +130,39 @@ describe('branch-assets — Navegación, esquemas y validaciones de Activos', ()
       if (res.success) {
         assert.equal(res.data.tipo, 'preventivo');
         assert.equal(res.data.estado, 'en_curso');
+      }
+    });
+
+    it('crearCategoriaActivoSchema valida nombre obligatorio y longitud mínima', () => {
+      assert.equal(crearCategoriaActivoSchema.safeParse({ nombre: 'Mobiliario' }).success, true);
+      assert.equal(crearCategoriaActivoSchema.safeParse({ nombre: 'M' }).success, false);
+      assert.equal(crearCategoriaActivoSchema.safeParse({ nombre: '   ' }).success, false);
+    });
+
+    it('editarCategoriaActivoSchema valida nombre', () => {
+      assert.equal(editarCategoriaActivoSchema.safeParse({ nombre: 'Tecnología y Redes' }).success, true);
+      assert.equal(editarCategoriaActivoSchema.safeParse({ nombre: '' }).success, false);
+    });
+
+    it('cambiarEstadoCategoriaActivoSchema valida booleano isActive', () => {
+      assert.equal(cambiarEstadoCategoriaActivoSchema.safeParse({ isActive: true }).success, true);
+      assert.equal(cambiarEstadoCategoriaActivoSchema.safeParse({ isActive: false }).success, true);
+      assert.equal(cambiarEstadoCategoriaActivoSchema.safeParse({ isActive: 'no-bool' }).success, false);
+    });
+
+    it('filtrosCategoriasActivosSchema aplica paginación por defecto y transforma isActive', () => {
+      const q1 = filtrosCategoriasActivosSchema.safeParse({});
+      assert.equal(q1.success, true);
+      if (q1.success) {
+        assert.equal(q1.data.page, 1);
+        assert.equal(q1.data.limit, 10);
+      }
+
+      const q2 = filtrosCategoriasActivosSchema.safeParse({ isActive: 'true', busqueda: '  equipos  ' });
+      assert.equal(q2.success, true);
+      if (q2.success) {
+        assert.equal(q2.data.isActive, true);
+        assert.equal(q2.data.busqueda, 'equipos');
       }
     });
   });

@@ -20,6 +20,7 @@ export function presentResult<T>(c: Context, result: Result<T, DomainError>, suc
     case 'PERMISO_DENEGADO':
     case 'SUCURSAL_FUERA_DE_ALCANCE':
     case 'SIMULACION_SANDBOX_NO_PERMITIDA':
+    case 'ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B':
       status = 403; // Forbidden
       break;
     case 'CATEGORIA_NO_ENCONTRADA':

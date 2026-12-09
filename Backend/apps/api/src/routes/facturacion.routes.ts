@@ -71,7 +71,7 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.get('/clientes', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), buscarClientesController(container));
     api.get('/parametros-fiscales', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerParametrosFiscalesController(container));
     api.post('/clientes/validar-nit', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), validarNitColombiaController());
-    api.post('/clientes/simular-credito', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), simularCreditoB2BController(container));
+    api.post('/clientes/simular-credito', authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B), simularCreditoB2BController(container));
     api.get('/clientes/creditos-pendientes', authMiddleware(container, PERMISSIONS.FACTURACION_APROBAR_CREDITO_B2B), listarCreditosPendientesController(container));
     api.get('/clientes/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerClientePorIdController(container));
     // Registro y actualización de clientes (RF-FMC-B4, B5, B7, D10)
@@ -80,8 +80,9 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     // Decisión de cupo de crédito B2B (exclusivo Super Admin)
     api.put('/clientes/:id/credito', authMiddleware(container, PERMISSIONS.FACTURACION_APROBAR_CREDITO_B2B), decidirCreditoClienteB2BController(container));
     // Flujo de Underwriting B2B (Habeas Data + Central de Riesgo + Scoring Ponderado + Pagaré Electrónico)
-    api.post('/clientes/:id/underwriting', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), evaluarUnderwritingController(container));
-    api.post('/solicitudes-credito/:id/firmar-pagare', authMiddleware(container, PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES), firmarPagareElectronicoController(container));
+    // Estudio de crédito B2B: exige facturacion:vender-b2b (el cajero de mostrador no lo tiene).
+    api.post('/clientes/:id/underwriting', authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B), evaluarUnderwritingController(container));
+    api.post('/solicitudes-credito/:id/firmar-pagare', authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B), firmarPagareElectronicoController(container));
 
     // Cartera corporativa B2B ("Mis empresas", cartera activa, mora y avisos de pago)
     api.get('/empresas-b2b', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarEmpresasB2BController(container));
@@ -114,9 +115,16 @@ export function createFacturacionRoutes(container: AppContainer): Hono {
     api.get('/turnos/historial', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarHistorialTurnosController(container));
     api.get('/turnos/:id/corte', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerCorteTurnoController(container));
 
-    // Facturación mostrador y B2B directa (restringida a roles con `facturacion:facturar`; el vendedor B2B factura vía cotización avalada)
+    // Facturación mostrador y B2B directa:
+    // - /facturas (mostrador): requiere `facturacion:facturar`
+    // - /facturas/b2b (corporativa directa): requiere `facturacion:facturar` + `facturacion:vender-b2b` (Admin Sucursal / Super Admin; Vendedor B2B factura vía cotización avalada y Cajero solo factura mostrador)
     api.post('/facturas', authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR), crearFacturaController(container, false));
-    api.post('/facturas/b2b', authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR), crearFacturaController(container, true));
+    api.post(
+        '/facturas/b2b',
+        authMiddleware(container, PERMISSIONS.FACTURACION_FACTURAR),
+        authMiddleware(container, PERMISSIONS.FACTURACION_VENDER_B2B),
+        crearFacturaController(container, true),
+    );
     api.get('/facturas', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), listarFacturasController(container));
     api.get('/facturas/:id', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerFacturaPorIdController(container));
     api.get('/facturas/:id/dian', authMiddleware(container, PERMISSIONS.FACTURACION_CONSULTAR), obtenerFacturaDianController(container));

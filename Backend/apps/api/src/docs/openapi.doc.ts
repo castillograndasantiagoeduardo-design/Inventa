@@ -1523,7 +1523,73 @@ Para autorizar peticiones interactivas en esta consola:
         responses: { 201: { description: 'Ajuste de stock aplicado' } },
       },
     },
+    '/inventario/transferencias/destinos': {
+      get: {
+        tags: ['Inventario - Movimientos & Kardex'],
+        summary: 'Listar sucursales activas elegibles como destino de transferencia',
+        description:
+          'Retorna solo sucursales activas en formato liviano [{ id, nombre }], excluyendo la sucursal origen indicada. Requiere permiso inventario:registrar-movimiento.',
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          {
+            name: 'sucursalOrigenId',
+            in: 'query',
+            required: true,
+            schema: { type: 'integer', minimum: 1 },
+            description: 'ID de la sucursal de origen que se excluirá del listado',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Listado liviano de sucursales destino activas',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'integer', example: 2 },
+                      nombre: { type: 'string', example: 'Sucursal Norte' },
+                    },
+                    required: ['id', 'nombre'],
+                  },
+                },
+              },
+            },
+          },
+          400: { description: 'Query param sucursalOrigenId faltante o inválido' },
+          401: { description: 'No autenticado' },
+          403: { description: 'Sin permiso inventario:registrar-movimiento' },
+        },
+      },
+    },
     '/inventario/transferencias': {
+      get: {
+        tags: ['Inventario - Movimientos & Kardex'],
+        summary: 'Listar movimientos de transferencia (enviadas y recibidas) de una sucursal',
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        parameters: [
+          { name: 'sucursalId', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } },
+          {
+            name: 'direccion',
+            in: 'query',
+            schema: { type: 'string', enum: ['todas', 'enviadas', 'recibidas'], default: 'todas' },
+          },
+          { name: 'texto', in: 'query', schema: { type: 'string' } },
+          { name: 'productoId', in: 'query', schema: { type: 'string', format: 'uuid' } },
+          { name: 'desde', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'hasta', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', default: 15, maximum: 100 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer', default: 0, minimum: 0 } },
+        ],
+        responses: {
+          200: { description: 'Historial paginado de movimientos de transferencia de la sede' },
+          400: { description: 'Parámetros de consulta inválidos' },
+          401: { description: 'No autenticado' },
+          403: { description: 'Sin permiso o sucursal fuera de alcance' },
+        },
+      },
       post: {
         tags: ['Inventario - Movimientos & Kardex'],
         summary: 'Transferir mercadería entre sucursales',

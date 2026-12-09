@@ -1,307 +1,409 @@
 'use client';
 
 /**
- * PosTurnoModal.tsx — Modal para apertura y arqueo/cierre de turnos de caja en el POS.
+ * PosTurnoModal.tsx — Modal para Apertura y Cierre (Arqueo) del Turno de Caja en POS.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import {
+  KeyRound,
+  Lock,
+  Building2,
+  AlertTriangle,
+  CheckCircle2,
+  ArrowRight,
+} from 'lucide-react';
+import { Button3D } from '@/components/ui/Button3D';
 import type { TurnoCajaDto } from '../types/pos.types';
+import { MONTOS_RAPIDOS_APERTURA } from '../lib/pos.constants';
+import { formatoCOP } from '../lib/pos.format';
+import { PosModalShell } from './PosModalShell';
+import { PosCampo } from './PosCampo';
 
 interface PosTurnoModalProps {
   isOpen: boolean;
   onClose: () => void;
-  turno: TurnoCajaDto | null;
+  turnoActivo: TurnoCajaDto | null;
+  sucursalNombre: string;
+  ventasEfectivo: number;
+  ventasOtros: number;
+  cantidadFacturas: number;
+  efectivoEsperado: number;
+  isSubmitting: boolean;
+  error: string | null;
   onAbrirTurno: (fondoInicial: number) => Promise<TurnoCajaDto>;
   onCerrarTurno: (fondoFinal: number) => Promise<TurnoCajaDto>;
+  esObligatorioAbrir?: boolean;
 }
 
 export function PosTurnoModal({
   isOpen,
   onClose,
-  turno,
+  turnoActivo,
+  sucursalNombre,
+  ventasEfectivo,
+  ventasOtros,
+  cantidadFacturas,
+  efectivoEsperado,
+  isSubmitting,
+  error,
   onAbrirTurno,
   onCerrarTurno,
+  esObligatorioAbrir = false,
 }: PosTurnoModalProps) {
-  const estaAbierto = Boolean(turno && (turno.estaAbierto === true || turno.fechaCierre === null));
+  const [montoInput, setMontoInput] = useState<string>('100000');
+  const [resumenCierre, setResumenCierre] = useState<TurnoCajaDto | null>(null);
 
-  // Estados locales
-  const [fondoInicial, setFondoInicial] = useState<string>('');
-  const [fondoFinal, setFondoFinal] = useState<string>('');
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [errorLocal, setErrorLocal] = useState<string | null>(null);
-  // Resultado del cierre (diferencia calculada por el trigger de BD) para mostrar el cuadre
-  const [turnoCerrado, setTurnoCerrado] = useState<TurnoCajaDto | null>(null);
+  const esModoApertura = !turnoActivo;
 
-  if (!isOpen) return null;
-
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
-
-  const handleApertura = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const monto = parseFloat(fondoInicial);
-    if (isNaN(monto) || monto < 0) {
-      setErrorLocal('El fondo inicial debe ser un número igual o mayor a 0.');
-      return;
+  useEffect(() => {
+    if (isOpen) {
+      setResumenCierre(null);
+      if (esModoApertura) {
+        setMontoInput('100000');
+      } else {
+        setMontoInput(String(efectivoEsperado));
+      }
     }
+  }, [isOpen, esModoApertura, efectivoEsperado]);
 
-    setIsSubmitting(true);
-    setErrorLocal(null);
+  const handleAbrir = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const valor = parseFloat(montoInput) || 0;
     try {
-      await onAbrirTurno(monto);
+      await onAbrirTurno(valor);
       onClose();
-    } catch (err: unknown) {
-      setErrorLocal(err instanceof Error ? err.message : 'Error al abrir el turno de caja.');
-    } finally {
-      setIsSubmitting(false);
+    } catch {
+      // El hook usePosTurno ya normaliza y almacena el mensaje de error
     }
   };
 
-  const handleCierre = async (e: React.FormEvent) => {
+  const handleCerrar = async (e: React.FormEvent) => {
     e.preventDefault();
-    const monto = parseFloat(fondoFinal);
-    if (isNaN(monto) || monto < 0) {
-      setErrorLocal('El fondo final en efectivo contado debe ser igual o mayor a 0.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setErrorLocal(null);
+    const valor = parseFloat(montoInput) || 0;
     try {
-      const cerrado = await onCerrarTurno(monto);
-      setFondoFinal('');
-      setTurnoCerrado(cerrado);
-    } catch (err: unknown) {
-      setErrorLocal(err instanceof Error ? err.message : 'Error al cerrar el turno de caja.');
-    } finally {
-      setIsSubmitting(false);
+      const resultado = await onCerrarTurno(valor);
+      setResumenCierre(resultado);
+    } catch {
+      // El hook usePosTurno ya normaliza y almacena el mensaje de error
     }
   };
+
+  const valorNumerico = parseFloat(montoInput) || 0;
+  const diferenciaArqueo = valorNumerico - efectivoEsperado;
+
+  if (resumenCierre) {
+    const diferenciaFinal = (resumenCierre.fondoFinal ?? 0) - efectivoEsperado;
+    return (
+      <PosModalShell
+        isOpen={isOpen}
+        onClose={() => {
+          setResumenCierre(null);
+          onClose();
+        }}
+        maxWidthClass="max-w-md"
+        titulo="Turno Cerrado con Éxito"
+        subtitulo={`Arqueo registrado en ${sucursalNombre} · ${cantidadFacturas} factura(s)`}
+        iconeSlot={<CheckCircle2 className="w-5 h-5" />}
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              setResumenCierre(null);
+              onClose();
+            }}
+            className="btn-3d btn-3d-panel w-full py-2.5 px-4 text-xs font-semibold cursor-pointer"
+          >
+            Finalizar y Continuar
+          </button>
+        }
+      >
+        <div className="space-y-4">
+          <div className="vidrio rounded-xl p-4 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Fondo Inicial:</span>
+              <span className="font-mono font-semibold text-text tabular-nums">
+                {formatoCOP(resumenCierre.fondoInicial)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Ventas en Efectivo:</span>
+              <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                +{formatoCOP(ventasEfectivo)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-text-muted">Efectivo Esperado:</span>
+              <span className="font-mono font-semibold text-text tabular-nums">
+                {formatoCOP(efectivoEsperado)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-2.5 border-t border-border">
+              <span className="font-semibold text-text">Fondo Final Declarado:</span>
+              <span className="font-titulos font-bold text-base text-brand-600 dark:text-brand-300 tabular-nums">
+                {formatoCOP(resumenCierre.fondoFinal ?? 0)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="text-text-muted">Diferencia de Arqueo:</span>
+              <span
+                className={`font-mono font-semibold tabular-nums ${
+                  diferenciaFinal === 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : diferenciaFinal > 0
+                      ? 'text-brand-600 dark:text-brand-300'
+                      : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {diferenciaFinal === 0
+                  ? 'Caja cuadrada ($ 0)'
+                  : diferenciaFinal > 0
+                    ? `Sobrante +${formatoCOP(diferenciaFinal)}`
+                    : `Faltante -${formatoCOP(Math.abs(diferenciaFinal))}`}
+              </span>
+            </div>
+          </div>
+        </div>
+      </PosModalShell>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-[#0f1b3d] border border-white/10 rounded-2xl p-6 shadow-2xl relative">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 text-white/40 hover:text-white text-lg cursor-pointer"
-        >
-          &times;
-        </button>
-
-        {turnoCerrado ? (
-          /* ========================================================
-             RESUMEN DEL CIERRE (cuadre de caja)
-             ======================================================== */
-          <div>
-            <h3 className="font-[family-name:var(--font-anton)] text-xl text-white tracking-wide uppercase mb-1">
-              Turno cerrado
-            </h3>
-            <p className="text-xs text-white/60 mb-4">Cuadre calculado por el sistema contra las ventas en efectivo del turno.</p>
-            <div className="p-3 rounded-xl bg-[#0a1124] border border-white/10 mb-4 space-y-1.5 text-xs tabular-nums">
-              <div className="flex justify-between text-white/60">
-                <span>Fondo inicial:</span>
-                <span className="text-white">{formatoCOP(turnoCerrado.fondoInicial)}</span>
-              </div>
-              <div className="flex justify-between text-white/60">
-                <span>Efectivo contado:</span>
-                <span className="text-white">{formatoCOP(turnoCerrado.fondoFinal ?? 0)}</span>
-              </div>
-              <div className="flex justify-between font-semibold pt-1 border-t border-white/10">
-                <span className="text-white/80">Diferencia:</span>
-                <span
-                  className={
-                    (turnoCerrado.diferencia ?? 0) === 0
-                      ? 'text-emerald-300'
-                      : (turnoCerrado.diferencia ?? 0) > 0
-                        ? 'text-amber-300'
-                        : 'text-rose-300'
-                  }
-                >
-                  {turnoCerrado.diferencia === null || turnoCerrado.diferencia === undefined
-                    ? '—'
-                    : `${formatoCOP(turnoCerrado.diferencia)} · ${
-                        turnoCerrado.diferencia === 0
-                          ? 'Cuadrado'
-                          : turnoCerrado.diferencia > 0
-                            ? 'Sobrante'
-                            : 'Faltante'
-                      }`}
-                </span>
-              </div>
-            </div>
+    <PosModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      bloqueado={isSubmitting || esObligatorioAbrir}
+      maxWidthClass="max-w-md"
+      titulo={esModoApertura ? 'Apertura de Turno de Caja' : 'Cierre y Arqueo de Turno'}
+      subtitulo={
+        esModoApertura
+          ? 'Registra la base de efectivo inicial para habilitar la facturación'
+          : 'Verifica el efectivo físico en gaveta antes de cerrar tu sesión'
+      }
+      iconeSlot={
+        esModoApertura ? <KeyRound className="w-5 h-5" /> : <Lock className="w-5 h-5" />
+      }
+      headerRight={
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg superficie-control text-[11px] font-medium text-text-muted">
+          <Building2 className="w-3.5 h-3.5 text-brand-500" />
+          <span className="truncate max-w-[110px]">{sucursalNombre}</span>
+        </span>
+      }
+      footer={
+        esModoApertura ? (
+          <>
+            {!esObligatorioAbrir && (
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="btn-3d btn-3d-neutro px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+            )}
+            <button
+              type="submit"
+              form="pos-turno-apertura-form"
+              disabled={isSubmitting}
+              className="btn-3d btn-3d-panel px-5 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+            >
+              <span>{isSubmitting ? 'Abriendo Turno...' : 'Abrir Turno de Caja'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </>
+        ) : (
+          <>
             <button
               type="button"
-              onClick={() => {
-                setTurnoCerrado(null);
-                onClose();
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#e3b341] hover:bg-[#e9b949] text-black text-xs font-bold uppercase cursor-pointer"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="btn-3d btn-3d-neutro px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              Entendido
+              Cancelar
             </button>
-          </div>
-        ) : !estaAbierto ? (
-          /* ========================================================
-             MODAL: APERTURA DE TURNO
-             ======================================================== */
-          <form onSubmit={handleApertura}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#e3b341]/20 border border-[#e3b341]/40 flex items-center justify-center text-[#e3b341] text-xl">
-                🔑
-              </div>
-              <div>
-                <h3 className="font-[family-name:var(--font-anton)] text-[#e3b341] text-xl tracking-wide uppercase">
-                  Apertura de Turno de Caja
-                </h3>
-                <p className="text-xs text-white/60">Declara el fondo inicial en efectivo para iniciar operaciones</p>
-              </div>
+            <Button3D
+              type="submit"
+              form="pos-turno-cierre-form"
+              variant="danger"
+              size="panel"
+              disabled={isSubmitting}
+              className="text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>{isSubmitting ? 'Cerrando Turno...' : 'Confirmar Arqueo y Cerrar'}</span>
+            </Button3D>
+          </>
+        )
+      }
+    >
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {esModoApertura ? (
+        <form id="pos-turno-apertura-form" onSubmit={handleAbrir} className="space-y-4">
+          <PosCampo
+            etiqueta="Fondo Inicial / Base de Caja (COP)"
+            htmlFor="pos-fondo-inicial"
+            requerido
+            ayuda="Efectivo disponible en gaveta para dar cambio al iniciar la jornada."
+          >
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-base pointer-events-none">
+                $
+              </span>
+              <input
+                id="pos-fondo-inicial"
+                type="number"
+                min={0}
+                step={1000}
+                value={montoInput}
+                onChange={(e) => setMontoInput(e.target.value)}
+                required
+                autoFocus
+                className="panel-input pl-9 pr-4 py-3 font-titulos text-2xl font-bold tracking-tight tabular-nums text-text"
+              />
             </div>
+          </PosCampo>
 
-            {errorLocal && (
-              <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
-                {errorLocal}
-              </div>
-            )}
-
-            <div className="mb-4">
-              <label className="block text-xs font-semibold text-white/80 mb-2 uppercase tracking-wider font-[family-name:var(--font-ui)]">
-                Fondo Inicial en Efectivo (COP)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-sm">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="1000"
-                  value={fondoInicial}
-                  onChange={(e) => setFondoInicial(e.target.value)}
-                  placeholder="50000"
-                  required
-                  autoFocus
-                  className="w-full pl-8 pr-4 py-3 rounded-xl bg-[#0a1124] border border-white/20 text-white font-[family-name:var(--font-anton)] text-2xl tracking-wider focus:outline-none focus:border-[#e3b341] transition-colors"
-                />
-              </div>
-
-              {/* Atajos rápidos de billetes comunes */}
-              <div className="grid grid-cols-4 gap-2 mt-3">
-                {[20000, 50000, 100000, 200000].map((valor) => (
+          <div className="space-y-1.5">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+              Montos Rápidos de Apertura
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {MONTOS_RAPIDOS_APERTURA.map((val) => {
+                const activo = valorNumerico === val;
+                return (
                   <button
-                    key={valor}
+                    key={val}
                     type="button"
-                    onClick={() => setFondoInicial(String(valor))}
-                    className="py-1.5 px-2 rounded-lg bg-[#14213D] hover:bg-[#1a2b50] border border-white/10 text-white/80 hover:text-[#e3b341] text-[11px] font-[family-name:var(--font-ui)] transition-colors cursor-pointer"
+                    onClick={() => setMontoInput(String(val))}
+                    className={`py-2 px-2.5 rounded-xl text-xs font-semibold tabular-nums transition-all cursor-pointer ${
+                      activo
+                        ? 'bg-brand-500/15 border border-brand-500/35 text-brand-600 dark:text-brand-300'
+                        : 'superficie-control text-text-muted hover:text-text'
+                    }`}
                   >
-                    {formatoCOP(valor)}
+                    {formatoCOP(val)}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
+          </div>
+        </form>
+      ) : (
+        <form id="pos-turno-cierre-form" onSubmit={handleCerrar} className="space-y-4">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="vidrio rounded-xl p-3">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">
+                Base Inicial
+              </span>
+              <span className="text-sm font-bold text-text font-mono tabular-nums mt-0.5 block">
+                {formatoCOP(turnoActivo?.fondoInicial ?? 0)}
+              </span>
+            </div>
+            <div className="vidrio rounded-xl p-3">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">
+                Ventas Efectivo ({cantidadFacturas})
+              </span>
+              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums mt-0.5 block">
+                +{formatoCOP(ventasEfectivo)}
+              </span>
+            </div>
+            <div className="vidrio rounded-xl p-3">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">
+                Otras Formas Pago
+              </span>
+              <span className="text-sm font-bold text-text font-mono tabular-nums mt-0.5 block">
+                {formatoCOP(ventasOtros)}
+              </span>
+            </div>
+            <div className="vidrio rounded-xl p-3 border border-brand-500/30 bg-brand-500/10">
+              <span className="text-[10px] uppercase tracking-wider text-brand-600 dark:text-brand-300 font-semibold block">
+                Efectivo Esperado
+              </span>
+              <span className="text-sm font-bold text-brand-600 dark:text-brand-300 font-mono tabular-nums mt-0.5 block">
+                {formatoCOP(efectivoEsperado)}
+              </span>
+            </div>
+          </div>
 
-            <div className="flex items-center gap-3 mt-6">
+          <PosCampo
+            etiqueta="Efectivo Físico Contado en Caja (COP)"
+            htmlFor="pos-fondo-final"
+            requerido
+            accionDerecha={
               <button
                 type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="w-1/3 py-2.5 rounded-xl border border-white/10 text-white/60 hover:text-white text-xs font-[family-name:var(--font-ui)] uppercase cursor-pointer"
+                onClick={() => setMontoInput(String(efectivoEsperado))}
+                className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 hover:underline cursor-pointer"
               >
-                Cancelar
+                Usar monto esperado
               </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-2/3 py-2.5 rounded-xl bg-[#e3b341] hover:bg-[#e9b949] text-black font-[family-name:var(--font-ui)] text-xs font-bold uppercase cursor-pointer shadow-[0_3px_0_#b88a1f] active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-2"
-              >
-                {isSubmitting ? 'Iniciando...' : 'Iniciar Turno de Caja'}
-              </button>
+            }
+          >
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-base pointer-events-none">
+                $
+              </span>
+              <input
+                id="pos-fondo-final"
+                type="number"
+                min={0}
+                step={500}
+                value={montoInput}
+                onChange={(e) => setMontoInput(e.target.value)}
+                required
+                autoFocus
+                className="panel-input pl-9 pr-4 py-3 font-titulos text-2xl font-bold tracking-tight tabular-nums text-text"
+              />
             </div>
-          </form>
-        ) : (
-          /* ========================================================
-             MODAL: ARQUEO Y CIERRE DE TURNO
-             ======================================================== */
-          <form onSubmit={handleCierre}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-300 text-xl">
-                🔒
-              </div>
+          </PosCampo>
+
+          {/* Indicador semántico en vivo de diferencia de arqueo */}
+          <div
+            className={`p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+              diferenciaArqueo === 0
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
+                : diferenciaArqueo > 0
+                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-600 dark:text-brand-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-300'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {diferenciaArqueo === 0 ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              )}
               <div>
-                <h3 className="font-[family-name:var(--font-anton)] text-white text-xl tracking-wide uppercase">
-                  Arqueo y Cierre de Caja
-                </h3>
-                <p className="text-xs text-white/60">Cuenta el efectivo físico en gaveta y confirma el balance</p>
-              </div>
-            </div>
-
-            {errorLocal && (
-              <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
-                {errorLocal}
-              </div>
-            )}
-
-            {/* Ficha informativa del turno */}
-            <div className="p-3 rounded-xl bg-[#0a1124] border border-white/10 mb-4 space-y-1.5 text-xs">
-              <div className="flex justify-between text-white/60">
-                <span>Fondo Inicial Declarado:</span>
-                <span className="text-white font-medium">{formatoCOP(turno?.fondoInicial || 0)}</span>
-              </div>
-              <div className="flex justify-between text-white/60">
-                <span>Apertura del Turno:</span>
-                <span className="text-white">
-                  {turno?.fechaApertura
-                    ? new Date(turno.fechaApertura).toLocaleTimeString('es-CO')
-                    : '—'}
+                <span className="font-semibold block">
+                  {diferenciaArqueo === 0
+                    ? 'Caja cuadrada'
+                    : diferenciaArqueo > 0
+                      ? 'Sobrante en caja'
+                      : 'Faltante en caja'}
+                </span>
+                <span className="text-[11px] opacity-85">
+                  {diferenciaArqueo === 0
+                    ? 'El conteo físico coincide exactamente con el esperado'
+                    : diferenciaArqueo > 0
+                      ? 'El efectivo contado supera el saldo esperado del turno'
+                      : 'Verifica billetes y monedas antes de confirmar el cierre'}
                 </span>
               </div>
             </div>
-
-            <div className="mb-4">
-              <label className="block text-xs font-semibold text-white/80 mb-2 uppercase tracking-wider font-[family-name:var(--font-ui)]">
-                Efectivo Físico Contado en Gaveta (COP)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-sm">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="500"
-                  value={fondoFinal}
-                  onChange={(e) => setFondoFinal(e.target.value)}
-                  placeholder="0"
-                  required
-                  autoFocus
-                  className="w-full pl-8 pr-4 py-3 rounded-xl bg-[#0a1124] border border-white/20 text-white font-[family-name:var(--font-anton)] text-2xl tracking-wider focus:outline-none focus:border-red-400 transition-colors"
-                />
-              </div>
-              <p className="text-[11px] text-white/50 mt-1">
-                El sistema contrastará automáticamente este valor contra las ventas registradas.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 mt-6">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="w-1/3 py-2.5 rounded-xl border border-white/10 text-white/60 hover:text-white text-xs font-[family-name:var(--font-ui)] uppercase cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-2/3 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-[family-name:var(--font-ui)] text-xs font-bold uppercase cursor-pointer shadow-[0_3px_0_#7f1d1d] active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-2"
-              >
-                {isSubmitting ? 'Cerrando...' : 'Confirmar Cierre de Caja'}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+            <span className="font-titulos font-bold text-sm tabular-nums shrink-0">
+              {diferenciaArqueo > 0 ? '+' : diferenciaArqueo < 0 ? '-' : ''}
+              {formatoCOP(Math.abs(diferenciaArqueo))}
+            </span>
+          </div>
+        </form>
+      )}
+    </PosModalShell>
   );
 }

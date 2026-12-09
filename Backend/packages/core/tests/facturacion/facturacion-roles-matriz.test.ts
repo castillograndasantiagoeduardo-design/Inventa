@@ -3,7 +3,10 @@ import { createFacturacionRoutes } from '../../../../apps/api/src/routes/factura
 import { AppContainer } from '@inventa/composition';
 import { Result } from '@inventa/shared-kernel';
 import { PermisoDenegadoError } from '../../src/modules/autenticacion/domain/errors/AutenticacionErrors.ts';
-import { FacturacionSinTurnoAbiertoError } from '../../src/modules/facturacion/domain/errors/FacturacionErrors.ts';
+import {
+    FacturacionSinTurnoAbiertoError,
+    RolNoAutorizadoCrearClienteB2BError,
+} from '../../src/modules/facturacion/domain/errors/FacturacionErrors.ts';
 import { TurnoCaja } from '../../src/modules/facturacion/domain/entities/TurnoCaja.ts';
 import { Factura } from '../../src/modules/facturacion/domain/entities/Factura.ts';
 import { PERMISSIONS } from '@inventa/contracts';
@@ -15,7 +18,6 @@ const ROLES_PERMISOS = {
         PERMISSIONS.FACTURACION_FACTURAR,
         PERMISSIONS.FACTURACION_GESTIONAR_CLIENTES,
         PERMISSIONS.FACTURACION_ABRIR_TURNO,
-        PERMISSIONS.FACTURACION_VENDER_B2B,
         PERMISSIONS.FACTURACION_ALERTAR_ADMIN,
         PERMISSIONS.MCP_CONSULTAR,
     ],
@@ -129,7 +131,18 @@ function crearMockContainer(cajeroTieneTurno = true): AppContainer {
             },
             buscarClientes: { execute: () => Promise.resolve(Result.ok([])) },
             obtenerClientePorId: { execute: () => Promise.resolve(Result.ok({} as any)) },
-            registrarCliente: { execute: () => Promise.resolve(Result.ok({ cliente: {} as any, yaExistia: false })) },
+            registrarCliente: {
+                execute: (req: { tipoCliente?: string; actor?: { permisos?: string[] } }) => {
+                    if (
+                        req.tipoCliente === 'B2B' &&
+                        Array.isArray(req.actor?.permisos) &&
+                        !req.actor.permisos.includes(PERMISSIONS.FACTURACION_VENDER_B2B)
+                    ) {
+                        return Promise.resolve(Result.fail(new RolNoAutorizadoCrearClienteB2BError()));
+                    }
+                    return Promise.resolve(Result.ok({ cliente: {} as any, yaExistia: false }));
+                },
+            },
             actualizarCliente: { execute: () => Promise.resolve(Result.ok({} as any)) },
             crearFactura: {
                 execute: (req: { actor: { usuarioId: string }; esB2B?: boolean }) => {
@@ -157,12 +170,8 @@ function crearMockContainer(cajeroTieneTurno = true): AppContainer {
             decidirCreditoClienteB2B: {
                 execute: () => Promise.resolve(Result.ok({ id: 'cli-1', creditoHabilitado: true } as any)),
             },
-            solicitarCreditoB2B: {
-                execute: () => Promise.resolve(Result.ok({
-                    cliente: { toJSON: () => ({ id: 'cli-1', estadoCredito: 'pendiente_aprobacion' }) },
-                    evaluacionCredito: { cupoSugerido: 4_500_000, nivelRiesgo: 'medio', viable: true },
-                    alertaSuperAdminEnviada: true,
-                } as any)),
+            evaluarUnderwritingCreditoB2B: {
+                execute: () => Promise.resolve(Result.ok({ solicitud: { id: 'sol-1' }, cliente: { id: 'cli-1' }, creditoOperativoInmediato: false } as any)),
             },
             avisarPagoCredito: {
                 execute: () => Promise.resolve(Result.ok({ id: 'aviso-1', estado: 'pendiente', monto: 200_000 } as any)),
@@ -218,14 +227,36 @@ Deno.test('Matriz Cajero: 400 sin turno abierto en facturar mostrador', async ()
     assertEquals(data.error, 'FACTURACION_SIN_TURNO_ABIERTO');
 });
 
-Deno.test('Matriz Cajero: 201 en vender B2B', async () => {
-    const app = createFacturacionRoutes(crearMockContainer(false)); // Aunque no tenga turno, B2B pasa
-    const res = await app.request('/facturas/b2b', {
+Deno.test('Matriz Cajero: 403 Forbidden al intentar facturar B2B o crear empresa B2B', async () => {
+    const app = createFacturacionRoutes(crearMockContainer(true));
+    const resFacturaB2B = await app.request('/facturas/b2b', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer token-cajero', 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadFacturaValida),
     });
-    assertEquals(res.status, 201);
+    assertEquals(resFacturaB2B.status, 403);
+
+    const resCrearEmpresaB2B = await app.request('/clientes', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer token-cajero', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            tipoDocumento: 'NIT',
+            numeroDocumento: '900111222-1', // DV real Módulo 11
+            nombreRazonSocial: 'Empresa Corporativa SAS',
+            tipoCliente: 'B2B',
+            telefono: '3101112233',
+            direccion: 'Cra 10 # 20-30',
+        }),
+    });
+    assertEquals(resCrearEmpresaB2B.status, 403);
+
+    // El único camino al crédito es el estudio (underwriting); el cajero no puede iniciarlo.
+    const resEstudioCredito = await app.request('/clientes/cli-1/underwriting', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer token-cajero', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gananciaNetaMensual: 15_000_000, antiguedadEmpresaMeses: 24, plazoSolicitadoDias: 30 }),
+    });
+    assertEquals(resEstudioCredito.status, 403);
 });
 
 Deno.test('Matriz Cajero: 200 al cerrar su turno', async () => {

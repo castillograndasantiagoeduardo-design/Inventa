@@ -48,11 +48,11 @@ Deno.test('Seed de Autenticación: especificación de roles y permisos en códig
     'facturacion:facturar',
     'facturacion:gestionar-clientes',
     'facturacion:abrir-turno',
-    'facturacion:vender-b2b',
     'facturacion:alertar-admin',
     'mcp:consultar',
   ].sort();
   assertEquals([...ASIGNACIONES['cajero']].sort(), esperadoCajero);
+  assertEquals(ASIGNACIONES['cajero'].includes('facturacion:vender-b2b'), false);
   assertEquals(ASIGNACIONES['cajero'].includes('logistica:leer'), false);
 
   const esperadoVendedorB2b = [
@@ -188,11 +188,11 @@ Deno.test('Seed de Autenticación: matriz rol -> permisos exacta en base de dato
       'facturacion:facturar',
       'facturacion:gestionar-clientes',
       'facturacion:abrir-turno',
-      'facturacion:vender-b2b',
       'facturacion:alertar-admin',
       'mcp:consultar',
     ].sort();
     assertEquals(permisosCajero, esperadoCajero);
+    assertEquals(permisosCajero.includes('facturacion:vender-b2b'), false);
     assertEquals(permisosCajero.includes('logistica:leer'), false);
 
     const permisosVendedorB2b = permisosPorRol('vendedor-b2b');

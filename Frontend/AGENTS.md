@@ -41,6 +41,14 @@ El módulo del Vendedor B2B (`/vendedor-b2b`) se rige bajo el estándar visual d
   - `empresas/`, `cotizaciones/`, `historial/`, `shared/`: vistas y modales de gestión de cartera.
 - **Separación de funciones en `/admin-sucursal/clientes`:** `AvisosPagoTab.tsx` y `AbonoCreditoDirectoModal.tsx` (incluye cruce de `ReteFuente`, `ReteIVA` y `ReteICA` practicadas por el adquirente).
 
+## Módulo Admin de Sucursal — Transferencias de Mercancía (`src/features/admin-sucursal`)
+- **Ruta:** `/admin-sucursal/transferencias` (acceso desde el ítem **Transferencias** en la categoría `OPERACIONES` del `BranchSidebar`, protegido por `inventario:registrar-movimiento`).
+- **Servicio y hooks:** `BranchInventoryService.listarDestinosTransferencia` (`GET /inventario/transferencias/destinos?sucursalOrigenId=N`), `BranchInventoryService.transferirMercancia` (`POST /inventario/transferencias`), `BranchInventoryService.listarMovimientosTransferencia` (`GET /inventario/transferencias`), junto con los hooks `useTransferenciaMercancia` y `useMovimientosTransferencia`.
+- **Componentes en `src/features/admin-sucursal/components/transfers/`:**
+  - `TransferForm.tsx`: sucursal origen de solo lectura, selector de sucursal destino activa, buscador/selector de productos activos con stock > 0, validación cliente de cantidad entera positiva y motivo opcional (máx. 255 caracteres), más vista previa del saldo resultante en origen.
+  - `TransferResultCard.tsx`: tarjeta de confirmación con `stockRestanteOrigen`, `stockResultanteDestino` y enlace directo a `/admin-sucursal/inventario/movimientos?productoId=<id>`.
+  - `TransferMovementsSection.tsx`: apartado dedicado de control histórico de transferencias con filtros rápidos (`Todos` | `Enviados` | `Recibidos`), rango de fechas (`Todo`, `Hoy`, `7 días`, `30 días`), búsqueda por producto/SKU, paginación y refresco automático al confirmar una transferencia.
+
 ### Reglas de Diseño Obligatorias
 - Cero colores hexadecimales sueltos: usar siempre tokens de Tailwind (`bg-bg`, `text-text`, `text-text-muted`, `border-border`, etc.).
 - Tipografía: títulos en `font-titulos`, cuerpo en `font-sans`, códigos/SKU/consecutivos en `font-mono`. Pesos limitados a `font-normal`, `font-medium` y `font-semibold` (prohibido `font-bold`).

@@ -70,18 +70,44 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                       {fac.tipoVenta || 'POS'}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-brand-600 dark:text-brand-400">
-                    {fac.totalFormateado}
+                  <td className="py-3 px-4 text-right">
+                    {fac.totalDevuelto > 0 ? (
+                      <div>
+                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 block">
+                          {fac.totalNetoFormateado}
+                        </span>
+                        <span
+                          className="font-mono text-[10px] text-text-muted line-through block"
+                          title="Importe original antes de devoluciones"
+                        >
+                          {fac.totalFormateado}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="font-mono font-bold text-text">
+                        {fac.totalFormateado}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4 text-center">
                     <span
                       className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono border ${
                         esAnulada
                           ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                          : fac.totalDevuelto > 0
+                            ? fac.totalNeto === 0
+                              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                              : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                       }`}
                     >
-                      {esAnulada ? 'Anulada' : 'Emitida'}
+                      {esAnulada
+                        ? 'Anulada'
+                        : fac.totalDevuelto > 0
+                          ? fac.totalNeto === 0
+                            ? 'Dev. Total'
+                            : 'Dev. Parcial'
+                          : 'Emitida'}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -134,10 +160,20 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider font-mono border ${
                       esAnulada
                         ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                        : fac.totalDevuelto > 0
+                          ? fac.totalNeto === 0
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                            : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
+                          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                     }`}
                   >
-                    {esAnulada ? 'Anulada' : 'Emitida'}
+                    {esAnulada
+                      ? 'Anulada'
+                      : fac.totalDevuelto > 0
+                        ? fac.totalNeto === 0
+                          ? 'Dev. Total'
+                          : 'Dev. Parcial'
+                        : 'Emitida'}
                   </span>
                 </div>
               </div>
@@ -159,10 +195,23 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
 
               <div className="flex items-center justify-between pt-2 border-t border-border">
                 <div>
-                  <span className="text-[10px] text-text-muted font-mono block">Total</span>
-                  <span className="font-mono font-bold text-brand-600 dark:text-brand-400 text-base">
-                    {fac.totalFormateado}
+                  <span className="text-[10px] text-text-muted font-mono block">
+                    {fac.totalDevuelto > 0 ? 'Total neto efectivo' : 'Total'}
                   </span>
+                  {fac.totalDevuelto > 0 ? (
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-base">
+                        {fac.totalNetoFormateado}
+                      </span>
+                      <span className="font-mono text-xs text-text-muted line-through">
+                        {fac.totalFormateado}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="font-mono font-bold text-text text-base">
+                      {fac.totalFormateado}
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"

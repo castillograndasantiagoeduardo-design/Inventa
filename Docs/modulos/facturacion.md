@@ -166,7 +166,7 @@ Representa al comprador final o corporativo:
 
 - **Campos:**
   - `id: string` (UUID CHAR(36) generado por BD)
-  - `tipoDocumento: 'CC' | 'NIT' | 'RUT'`
+  - `tipoDocumento: 'CC' | 'NIT'`
   - `numeroDocumento: string`
   - `nombreRazonSocial: string` (nombre o razón social)
   - `tipoCliente: 'B2C' | 'B2B'`
@@ -360,7 +360,7 @@ Representa una jornada de facturación de un cajero:
 
 - **`clientes`**: `id_cliente` (char 36 PK UUID default UUID()), `tipo_cliente`
   (varchar 10 def 'B2C'), `nombre_razon_social` (varchar 200), `tipo_documento`
-  (varchar 10 'CC','NIT','RUT'), `numero_documento` (`varcharBin(30)`),
+  (varchar 10 'CC','NIT'), `numero_documento` (`varcharBin(30)`),
   `direccion` (varchar 255), `telefono` (varchar 30), `email` (varchar 150),
   `credito_habilitado` (tinyint def 0), `deleted_at`.
   - Índice único: `uq_clientes_documento` (`tipo_documento`,
@@ -491,7 +491,7 @@ _Nota sobre códigos de respuesta en clientes:_
 
   export interface ClienteDto {
     id: string;
-    tipoDocumento: "CC" | "NIT" | "RUT";
+    tipoDocumento: "CC" | "NIT";
     numeroDocumento: string;
     nombreRazonSocial: string;
     tipoCliente: "B2C" | "B2B";
@@ -561,6 +561,7 @@ _Nota sobre códigos de respuesta en clientes:_
   - Asignado a: `super-admin`, `admin-sucursal`, `cajero`, `vendedor-b2b`.
 - `facturacion:gestionar-clientes`: Crear y actualizar directorio de clientes.
   - Asignado a: `super-admin`, `admin-sucursal`, `cajero`, `vendedor-b2b`.
+  - **Regla de segregación de funciones (B2C vs. B2B):** El rol `cajero` solo puede registrar clientes de mostrador (`tipoCliente: 'B2C'`, identificables con `CC`, `NIT` o `RUT` para facturas de contado). Si un actor sin permiso comercial B2B (`facturacion:vender-b2b`, `facturacion:cotizar-b2b` o `facturacion:aprobar-credito-b2b`) intenta crear una empresa `B2B`, `RegistrarClienteUseCase` rechaza la operación con `ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B` (`403 Forbidden`).
 - `facturacion:facturar`: Emitir facturas y cobrar (ya no incluye abrir turno).
   - Asignado a: `super-admin`, `admin-sucursal`, `cajero`, `vendedor-b2b`.
 - `facturacion:abrir-turno`: Apertura de turno de caja y asignación de fondo
@@ -568,8 +569,8 @@ _Nota sobre códigos de respuesta en clientes:_
   - Asignado a: `super-admin`, `admin-sucursal`, `cajero`. Denegado
     estrictamente a: `vendedor-b2b`.
 - `facturacion:vender-b2b`: Emitir facturas y cotizaciones dirigidas a clientes
-  corporativos B2B.
-  - Asignado a: `super-admin`, `admin-sucursal`, `cajero`, `vendedor-b2b`.
+  corporativos B2B y vincular empresas corporativas B2B.
+  - Asignado a: `super-admin`, `admin-sucursal`, `vendedor-b2b`. Denegado estrictamente a: `cajero`.
 - `facturacion:alertar-admin`: Emisión de alertas directas hacia la
   administración.
   - Asignado a: `super-admin`, `admin-sucursal`, `cajero`, `vendedor-b2b`.
@@ -735,3 +736,24 @@ El archivo [Http/26-cotizaciones-b2b-y-credito.http](../../Http/26-cotizaciones-
 - `AVISO_NO_ENCONTRADO`: El aviso de pago no existe.
 - `AVISO_YA_RESUELTO`: El aviso ya fue confirmado o rechazado previamente.
 - `MOTIVO_RECHAZO_REQUERIDO`: El rechazo de un aviso requiere un motivo descriptivo.
+
+---
+
+## 15. Frontend — Terminal POS Unificada (`/pos`, `features/facturacion`)
+
+La vista del Cajero (`/pos`, `rolId: 3`) está 100% homologada en diseño y arquitectura con los paneles principales (`/admin-sucursal` y `/super-admin`), utilizando exclusivamente los tokens del sistema (`vidrio-fuerte`, `vidrio`, `superficie-control`, `panel-input`, `btn-3d btn-3d-panel`, `btn-3d btn-3d-neutro`, `text-text`, `text-text-muted`, `border-border` y `brand-*`) sin colores amarillos/dorados ni navy hardcodeados.
+
+### 15.1 Estructura de la Feature (`Frontend/src/features/facturacion/`)
+- **`lib/`**:
+  - `pos.constants.ts`: `MONTOS_RAPIDOS_APERTURA`, `DENOMINACIONES_EFECTIVO`, `MIN_CARACTERES_BUSQUEDA_CLIENTE = 2`, `DEBOUNCE_BUSQUEDA_CLIENTE_MS = 280` y `OPCIONES_ALERTA_POS`.
+  - `pos.format.ts`: Formateador único `formatoCOP(monto: number): string` para toda la feature.
+  - `pos.errors.ts`: Normalizador `extraerMensajeError(err: unknown, fallback: string): string`.
+- **`hooks/`**:
+  - `usePosTurno(service: IPosService = posService)`: Ciclo de apertura/cierre de turno con inyección de dependencias, `limpiarError()` y callbacks memorizados.
+  - `usePosClientes(service: IPosService = posService)`: Búsqueda con debounce, protección contra respuestas fuera de orden (`requestIdRef`), banderas `terminoValido` y `busquedaRealizada`, `error` y `limpiarError()`.
+  - `usePosCobro(service: IPosService = posService)`: Liquidación de pagos con `calcularCambio`, `calcularFaltante`, `esPagoValido`, `limpiarError()` y validación previa a la emisión.
+  - `usePosVenta()`: Gestión pura del carrito con callbacks memorizados y totales derivados en un único `useMemo`.
+- **`components/`**:
+  - **Primitivas reutilizables:** `PosModalShell` (diálogo modal con `vidrio-fuerte`, `role="dialog"`, `aria-modal="true"`, cierre con `ESC` y clic en overlay), `PosDrawerShell` (panel lateral derecho con `vidrio-fuerte`), `PosCampo` (etiqueta, ayuda y error) y `PosEstadoVacio` (estado vacío con ícono Lucide).
+  - **Vistas y modales POS:** `PosHeader` (incluye `SelectorPaleta` con slider de transparencia, toggle Claro/Oscuro, `AvatarMarca`, estado de turno con hora de apertura y acciones `[F8]` / `[F9]`), `PosCatalogo` (con banner cuando no hay turno abierto, filtros de categoría con tokens `brand` y verificación de producto activo), `PosCarrito` (controles `+/-` de 32px, etiqueta de modalidad de contado y botón de cobro contextual), `PosTurnoModal` (apertura con chips rápidos y cierre/arqueo con indicador semántico en vivo de diferencia: cuadrada/sobrante/faltante), `PosCobroModal`, `PosClienteModal` (registro ágil exclusivo de clientes de mostrador `B2C` con `CC`, `NIT` o `RUT` de contado, y búsqueda en directorio para facturar de contado a clientes existentes), `PosAlertModal`, `PosHistorialDrawer`, `PosShortcutsBar` y `PosTicketModal` (que conserva el comprobante térmico `#pos-ticket-print` en papel blanco y tinta negra de 80 mm para impresión).
+

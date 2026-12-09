@@ -110,6 +110,8 @@ export interface FacturaDto {
   reteIca?: number;
   totalRetenciones?: number;
   netoAPagar?: number;
+  totalDevuelto?: number;
+  totalNeto?: number;
   estado: EstadoFactura;
   fecha: string;
   items: FacturaItemDto[];
