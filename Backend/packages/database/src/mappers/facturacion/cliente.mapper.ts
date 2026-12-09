@@ -43,9 +43,7 @@ export function clienteFromRow(
         row.responsable_iva === 1,
         row.autorretenedor === 1,
         (row.regimen_tributario as RegimenTributarioRut | null) ?? 'ordinario',
-        row.tarifa_ica_por_mil !== null && row.tarifa_ica_por_mil !== undefined
-            ? Number(row.tarifa_ica_por_mil)
-            : 9.66,
+        row.agente_retenedor_ica === 1,
         row.actividad_ciiu ?? null,
         diasMoraActivaMax,
     );

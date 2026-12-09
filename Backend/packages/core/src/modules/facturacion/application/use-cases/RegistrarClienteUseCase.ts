@@ -30,7 +30,7 @@ export interface RegistrarClienteRequest {
     responsableIva?: boolean;
     autorretenedor?: boolean;
     regimenTributario?: RegimenTributarioRut;
-    tarifaIcaPorMil?: number;
+    agenteRetenedorIca?: boolean;
     actividadCiiu?: string;
     validarDvEstricto?: boolean;
     solicitarCredito?: boolean;
@@ -82,15 +82,14 @@ export class RegistrarClienteUseCase {
             return Result.fail(new DatosClienteB2BIncompletosError());
         }
 
-        // Validación tributaria Módulo 11 DIAN cuando el cliente B2B registra NIT o RUT
+        // Validación tributaria Módulo 11 DIAN cuando el cliente B2B registra NIT
         let digitoVerificacion: string | null = null;
-        if (request.tipoCliente === 'B2B' && (request.tipoDocumento === 'NIT' || request.tipoDocumento === 'RUT')) {
+        if (request.tipoCliente === 'B2B' && request.tipoDocumento === 'NIT') {
             const exigirEstricto = request.validarDvEstricto ?? this.validarNitModulo11PorDefecto;
             const valNit = ValidadorNitDian.validarDocumentoClienteB2B(
                 request.tipoDocumento,
                 numeroDocumento,
                 {
-                    permitirFixturesSandbox: true,
                     exigirGuionDv: exigirEstricto || numeroDocumento.includes('-'),
                 },
             );
@@ -138,7 +137,7 @@ export class RegistrarClienteUseCase {
                     responsableIva: request.responsableIva ?? true,
                     autorretenedor: request.autorretenedor ?? false,
                     regimenTributario: request.regimenTributario ?? 'ordinario',
-                    tarifaIcaPorMil: request.tarifaIcaPorMil ?? 9.66,
+                    agenteRetenedorIca: request.agenteRetenedorIca ?? false,
                     actividadCiiu: request.actividadCiiu?.trim() || null,
                 }
                 : {}),

@@ -10,7 +10,7 @@ const baseParams = {
   fechaEmision: new Date('2026-11-15T14:30:00.000Z'),
   adquirente: {
     tipoDocumento: 'NIT',
-    numeroDocumento: '900111111-1',
+    numeroDocumento: '900111111-0',
     razonSocial: 'Grupo Industrial Triple A Colombia S.A.S.',
     direccion: 'Av. El Dorado # 68C-61',
     telefono: '6017458900',
@@ -20,7 +20,7 @@ const baseParams = {
       responsableIva: true,
       autorretenedor: false,
       regimenTributario: 'ordinario' as const,
-      tarifaIcaPorMil: 11.04,
+      agenteRetenedorIca: true,
       actividadCiiu: '4659',
     },
   },
@@ -73,7 +73,7 @@ Deno.test('MockCentralRiesgoAdapter & MockPagareElectronicoAdapter: retornan sco
   const pagare = new MockPagareElectronicoAdapter();
 
   const r1 = await central.consultarHistorialCrediticio({
-    nitCompleto: '900111111-1',
+    nitCompleto: '900111111-0',
     nitBase: '900111111',
     razonSocial: 'AAA',
   });
@@ -81,14 +81,14 @@ Deno.test('MockCentralRiesgoAdapter & MockPagareElectronicoAdapter: retornan sco
   assertEquals(r1.diasMoraActiva, 0);
 
   const r2 = await central.consultarHistorialCrediticio({
-    nitCompleto: '900222222-2',
+    nitCompleto: '900222222-6',
     nitBase: '900222222',
     razonSocial: 'Medio',
   });
   assertEquals(r2.score, 640);
 
   const r3 = await central.consultarHistorialCrediticio({
-    nitCompleto: '900333333-3',
+    nitCompleto: '900333333-1',
     nitBase: '900333333',
     razonSocial: 'Reportado',
   });
@@ -97,7 +97,7 @@ Deno.test('MockCentralRiesgoAdapter & MockPagareElectronicoAdapter: retornan sco
 
   const firma = await pagare.firmarPagareConOtp({
     numeroPagare: 'PAG-B2B-2026-123456',
-    clienteDocumento: '900111111-1',
+    clienteDocumento: '900111111-0',
     cupoOtorgado: 30_000_000,
     firmanteNombre: 'Carlos Mendoza',
     firmanteDocumento: '79845120',

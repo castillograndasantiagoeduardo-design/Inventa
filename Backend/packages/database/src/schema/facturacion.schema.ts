@@ -39,7 +39,7 @@ export const clientes = mysqlTable('clientes', {
     responsable_iva: tinyint('responsable_iva').notNull().default(0),
     autorretenedor: tinyint('autorretenedor').notNull().default(0),
     regimen_tributario: varchar('regimen_tributario', { length: 25 }).notNull().default('ordinario'),
-    tarifa_ica_por_mil: decimal('tarifa_ica_por_mil', { precision: 6, scale: 3 }).notNull().default('9.660'),
+    agente_retenedor_ica: tinyint('agente_retenedor_ica').notNull().default(0),
     actividad_ciiu: varchar('actividad_ciiu', { length: 10 }),
     ganancia_neta_mensual: decimal('ganancia_neta_mensual', { precision: 14, scale: 2 }),
     antiguedad_empresa_meses: int('antiguedad_empresa_meses'),
@@ -61,7 +61,7 @@ export const clientes = mysqlTable('clientes', {
     uniqueIndex('uq_clientes_documento').on(table.tipo_documento, table.numero_documento),
     index('idx_clientes_estado_credito').on(table.estado_credito),
     check('chk_clientes_tipo', sql`${table.tipo_cliente} IN ('B2C','B2B')`),
-    check('chk_clientes_tipo_documento', sql`${table.tipo_documento} IN ('CC','NIT','RUT')`),
+    check('chk_clientes_tipo_documento', sql`${table.tipo_documento} IN ('CC','NIT')`),
     check(
         'chk_clientes_datos_b2b',
         sql`${table.tipo_cliente} <> 'B2B' OR (${table.direccion} IS NOT NULL AND ${table.telefono} IS NOT NULL)`,

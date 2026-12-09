@@ -8,9 +8,9 @@ import type {
  * Adaptador Sandbox/Mock de Central de Riesgo Financiero (Datacrédito Experian / TransUnion).
  *
  * Incluye los 3 NITs semilla oficiales para demostración en vivo:
- * - 900111111-1: Triple A (Score 890, 0 mora) -> Aprobación automática cupo 100%, 60 días
- * - 900222222-2: Riesgo Medio (Score 640, mora histórica leve) -> Aprobación condicionada 50% cupo, 30 días
- * - 900333333-3: Reportado (Score 380, mora activa > 60 días) -> Knock-out automático, solo contado
+ * - 900111111-0: Triple A (Score 890, 0 mora) -> Aprobación automática cupo 100%, 60 días
+ * - 900222222-6: Riesgo Medio (Score 640, mora histórica leve) -> Aprobación condicionada 50% cupo, 30 días
+ * - 900333333-1: Reportado (Score 380, mora activa > 60 días) -> Knock-out automático, solo contado
  */
 export class MockCentralRiesgoAdapter implements ICentralRiesgoGateway {
   public readonly nombreProveedor = 'Datacrédito Experian / TransUnion (Sandbox Mock)';
@@ -22,10 +22,10 @@ export class MockCentralRiesgoAdapter implements ICentralRiesgoGateway {
     const base = params.nitBase.trim().replace(/\D/g, '');
     const fechaConsulta = new Date().toISOString();
 
-    // Semilla 1: Triple A (900111111-1)
-    if (limpio === '900111111-1' || base === '900111111') {
+    // Semilla 1: Triple A (900111111-0)
+    if (limpio === '900111111-0' || base === '900111111') {
       return Promise.resolve({
-        nitConsultado: limpio || '900111111-1',
+        nitConsultado: limpio || '900111111-0',
         nitBase: '900111111',
         central: this.nombreProveedor,
         score: 890,
@@ -42,10 +42,10 @@ export class MockCentralRiesgoAdapter implements ICentralRiesgoGateway {
       });
     }
 
-    // Semilla 2: Riesgo Medio (900222222-2)
-    if (limpio === '900222222-2' || base === '900222222') {
+    // Semilla 2: Riesgo Medio (900222222-6)
+    if (limpio === '900222222-6' || base === '900222222') {
       return Promise.resolve({
-        nitConsultado: limpio || '900222222-2',
+        nitConsultado: limpio || '900222222-6',
         nitBase: '900222222',
         central: this.nombreProveedor,
         score: 640,
@@ -62,10 +62,10 @@ export class MockCentralRiesgoAdapter implements ICentralRiesgoGateway {
       });
     }
 
-    // Semilla 3: Reportado / Knock-out (900333333-3)
-    if (limpio === '900333333-3' || base === '900333333') {
+    // Semilla 3: Reportado / Knock-out (900333333-1)
+    if (limpio === '900333333-1' || base === '900333333') {
       return Promise.resolve({
-        nitConsultado: limpio || '900333333-3',
+        nitConsultado: limpio || '900333333-1',
         nitBase: '900333333',
         central: this.nombreProveedor,
         score: 380,

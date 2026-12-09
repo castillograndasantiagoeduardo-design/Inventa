@@ -25,6 +25,7 @@ export * from './inventario/exportacion.schema.ts';
 
 // ─── Módulo: facturacion ───────────────────────────────────────
 export * from './facturacion/tributario-colombia.schema.ts';
+export * from './facturacion/motor-tributario-colombia.ts';
 export * from './facturacion/underwriting-b2b.schema.ts';
 export * from './facturacion/dian-radian.schema.ts';
 export * from './facturacion/cliente.schema.ts';

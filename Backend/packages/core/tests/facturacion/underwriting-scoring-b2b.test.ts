@@ -1,10 +1,10 @@
 import { assert, assertEquals } from 'jsr:@std/assert@^1';
 import { MotorScoringUnderwritingB2B } from '../../src/modules/facturacion/domain/services/MotorScoringUnderwritingB2B.ts';
 
-Deno.test('MotorScoringUnderwritingB2B: Escenario 1 (900111111-1 Score 890, 0 mora) aprueba 100% cupo y 60 días', () => {
+Deno.test('MotorScoringUnderwritingB2B: Escenario 1 (900111111-0 Score 890, 0 mora) aprueba 100% cupo y 60 días', () => {
   const res = MotorScoringUnderwritingB2B.evaluar({
     reporteCentral: {
-      nitConsultado: '900111111-1',
+      nitConsultado: '900111111-0',
       nitBase: '900111111',
       central: 'Datacrédito Sandbox',
       score: 890,
@@ -37,10 +37,10 @@ Deno.test('MotorScoringUnderwritingB2B: Escenario 1 (900111111-1 Score 890, 0 mo
   assert(res.scoring.scorePonderadoFinal >= 80);
 });
 
-Deno.test('MotorScoringUnderwritingB2B: Escenario 2 (900222222-2 Score 640, mora histórica leve) aprueba condicionado 50% y 30 días', () => {
+Deno.test('MotorScoringUnderwritingB2B: Escenario 2 (900222222-6 Score 640, mora histórica leve) aprueba condicionado 50% y 30 días', () => {
   const res = MotorScoringUnderwritingB2B.evaluar({
     reporteCentral: {
-      nitConsultado: '900222222-2',
+      nitConsultado: '900222222-6',
       nitBase: '900222222',
       central: 'TransUnion Sandbox',
       score: 640,
@@ -72,10 +72,10 @@ Deno.test('MotorScoringUnderwritingB2B: Escenario 2 (900222222-2 Score 640, mora
   assert(res.cupoOtorgado > 0);
 });
 
-Deno.test('MotorScoringUnderwritingB2B: Escenario 3 (900333333-3 Score 380, mora activa > 60d) dispara Knock-out automático', () => {
+Deno.test('MotorScoringUnderwritingB2B: Escenario 3 (900333333-1 Score 380, mora activa > 60d) dispara Knock-out automático', () => {
   const res = MotorScoringUnderwritingB2B.evaluar({
     reporteCentral: {
-      nitConsultado: '900333333-3',
+      nitConsultado: '900333333-1',
       nitBase: '900333333',
       central: 'Datacrédito Sandbox',
       score: 380,

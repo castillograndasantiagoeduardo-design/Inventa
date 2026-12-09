@@ -320,7 +320,7 @@ async function asegurarClientes(db: Database): Promise<string[]> {
         responsable_iva: 'responsableIva' in c && c.responsableIva === false ? 0 : (c.tipo === 'B2B' ? 1 : 0),
         autorretenedor: 'autorretenedor' in c && c.autorretenedor ? 1 : 0,
         regimen_tributario: 'regimenTributario' in c && c.regimenTributario ? c.regimenTributario : 'ordinario',
-        tarifa_ica_por_mil: dinero('tarifaIcaPorMil' in c && typeof c.tarifaIcaPorMil === 'number' ? c.tarifaIcaPorMil : 9.66),
+        agente_retenedor_ica: 'agenteRetenedorIca' in c && c.agenteRetenedorIca ? 1 : 0,
         credito_habilitado: conCredito ? 1 : 0,
         cupo_credito_aprobado: dinero(cupoAprobado),
         plazo_credito_dias: 'plazoDias' in c && typeof c.plazoDias === 'number' ? c.plazoDias : 30,

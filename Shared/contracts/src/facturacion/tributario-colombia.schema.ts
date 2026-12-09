@@ -4,24 +4,22 @@ import { z } from 'zod';
 export const TARIFAS_IVA_COLOMBIA = [0, 5, 19] as const;
 export type TarifaIvaColombia = (typeof TARIFAS_IVA_COLOMBIA)[number];
 
-/** Regímenes tributarios del RUT en Colombia. */
-export const REGIMENES_TRIBUTARIOS_RUT = [
-  'ordinario',
-  'simple',
-  'no_responsable',
-] as const;
+/**
+ * Régimen del impuesto de renta según el RUT (ordinario o Régimen Simple de Tributación).
+ * La responsabilidad frente al IVA es un dato independiente (`responsableIva`), no un régimen.
+ */
+export const REGIMENES_TRIBUTARIOS_RUT = ['ordinario', 'simple'] as const;
 export type RegimenTributarioRut = (typeof REGIMENES_TRIBUTARIOS_RUT)[number];
 
 /**
- * NITs semilla oficiales de demostración Sandbox B2B (Central de Riesgo / Underwriting).
- * Nota técnica: se reconocen explícitamente como fixtures de Sandbox cuando el modo demo está activo;
- * cualquier otro NIT debe superar estrictamente el algoritmo Módulo 11 de la DIAN.
+ * NITs semilla de demostración para la Central de Riesgo simulada (Underwriting).
+ * Todos tienen su dígito de verificación REAL según Módulo 11 de la DIAN, así que la
+ * validación no tiene ninguna excepción:
+ * - 900111111-0 → perfil Triple A
+ * - 900222222-6 → riesgo medio
+ * - 900333333-1 → reportado con mora > 60 días (knock-out)
  */
-export const NITS_SANDBOX_DEMO = [
-  '900111111-1',
-  '900222222-2',
-  '900333333-3',
-] as const;
+export const NITS_SANDBOX_DEMO = ['900111111-0', '900222222-6', '900333333-1'] as const;
 
 /** Vector oficial de primos Módulo 11 DIAN (aplicado de derecha a izquierda sobre el NIT sin DV). */
 export const PESOS_MODULO_11_DIAN = [
@@ -35,7 +33,6 @@ export interface ValidacionNitDto {
   digitoVerificacionCalculado: string | null;
   nitFormateado: string | null;
   valido: boolean;
-  esFixtureSandbox: boolean;
   mensaje: string;
 }
 
@@ -63,29 +60,14 @@ export function calcularDigitoVerificacionNitDian(nitBase: string): number | nul
 
 /**
  * Valida un NIT colombiano en formato `<base>-<dv>` aplicando Módulo 11 de la DIAN.
+ * No existen excepciones: todo NIT (incluidos los de demostración) debe tener su DV real.
  */
 export function validarNitColombia(
   nitRaw: string,
-  opciones: { permitirFixturesSandbox?: boolean; exigirGuionDv?: boolean } = {},
+  opciones: { exigirGuionDv?: boolean } = {},
 ): ValidacionNitDto {
-  const permitirSandbox = opciones.permitirFixturesSandbox ?? true;
   const exigirGuion = opciones.exigirGuionDv ?? true;
   const limpio = nitRaw.trim().replace(/[\s.]/g, '');
-
-  if ((NITS_SANDBOX_DEMO as readonly string[]).includes(limpio) && permitirSandbox) {
-    const [base, dv] = limpio.split('-');
-    const dvReal = calcularDigitoVerificacionNitDian(base);
-    return {
-      nitOriginal: nitRaw,
-      nitBase: base,
-      digitoVerificacionIngresado: dv,
-      digitoVerificacionCalculado: dvReal !== null ? String(dvReal) : dv,
-      nitFormateado: limpio,
-      valido: true,
-      esFixtureSandbox: true,
-      mensaje: `NIT semilla de demostración Sandbox validado (${limpio}).`,
-    };
-  }
 
   const matchConGuion = /^(\d{5,15})-(\d)$/.exec(limpio);
   if (matchConGuion) {
@@ -99,7 +81,6 @@ export function validarNitColombia(
         digitoVerificacionCalculado: null,
         nitFormateado: null,
         valido: false,
-        esFixtureSandbox: false,
         mensaje: 'El número base del NIT debe contener entre 5 y 15 dígitos numéricos.',
       };
     }
@@ -112,7 +93,6 @@ export function validarNitColombia(
       digitoVerificacionCalculado: String(dvCalculado),
       nitFormateado: `${base}-${dvCalculado}`,
       valido: coincide,
-      esFixtureSandbox: false,
       mensaje: coincide
         ? `NIT válido según Módulo 11 DIAN (${base}-${dvCalculado}).`
         : `Dígito de verificación inválido para el NIT ${base}: se ingresó ${dvIngresado}, pero el Módulo 11 DIAN exige ${dvCalculado} (${base}-${dvCalculado}).`,
@@ -132,7 +112,6 @@ export function validarNitColombia(
         digitoVerificacionCalculado: String(dvCalculado),
         nitFormateado: sugerido,
         valido: true,
-        esFixtureSandbox: false,
         mensaje: `Dígito de verificación calculado: ${dvCalculado} (${sugerido}).`,
       };
     }
@@ -143,7 +122,6 @@ export function validarNitColombia(
       digitoVerificacionCalculado: dvCalculado !== null ? String(dvCalculado) : null,
       nitFormateado: sugerido,
       valido: false,
-      esFixtureSandbox: false,
       mensaje:
         dvCalculado !== null
           ? `Falta el dígito de verificación del NIT. Formato esperado: ${sugerido}.`
@@ -158,8 +136,8 @@ export function validarNitColombia(
     digitoVerificacionCalculado: null,
     nitFormateado: null,
     valido: false,
-    esFixtureSandbox: false,
-    mensaje: 'Formato de NIT inválido. Ingresa los dígitos seguidos de guion y dígito de verificación (ej. 900123456-8).',
+    mensaje:
+      'Formato de NIT inválido. Ingresa los dígitos seguidos de guion y dígito de verificación (ej. 900123456-8).',
   };
 }
 
@@ -174,11 +152,7 @@ export const perfilFiscalClienteSchema = z.object({
   responsableIva: z.boolean().default(true),
   autorretenedor: z.boolean().default(false),
   regimenTributario: z.enum(REGIMENES_TRIBUTARIOS_RUT).default('ordinario'),
-  tarifaIcaPorMil: z.coerce
-    .number()
-    .min(0, { message: 'La tarifa ICA no puede ser negativa.' })
-    .max(33, { message: 'La tarifa ICA por mil no puede superar 33‰.' })
-    .default(9.66),
+  agenteRetenedorIca: z.boolean().default(false),
   actividadCiiu: z
     .string()
     .trim()
@@ -189,13 +163,43 @@ export const perfilFiscalClienteSchema = z.object({
 
 export type PerfilFiscalClienteInput = z.infer<typeof perfilFiscalClienteSchema>;
 
+/** Perfil fiscal del COMPRADOR (cliente B2B). */
 export interface PerfilFiscalClienteDto {
   granContribuyente: boolean;
   responsableIva: boolean;
   autorretenedor: boolean;
   regimenTributario: RegimenTributarioRut;
-  tarifaIcaPorMil: number;
+  /** El comprador está designado como agente retenedor de ICA en su municipio. */
+  agenteRetenedorIca: boolean;
   actividadCiiu: string | null;
+}
+
+/**
+ * Perfil fiscal del EMISOR (la empresa que usa Inventa y vende).
+ * La tarifa de ICA depende de la actividad del vendedor y del municipio donde opera,
+ * por eso vive aquí y no en el cliente.
+ */
+export interface PerfilFiscalEmisorDto {
+  nit: string;
+  razonSocial: string;
+  granContribuyente: boolean;
+  responsableIva: boolean;
+  autorretenedor: boolean;
+  regimenTributario: RegimenTributarioRut;
+  tarifaIcaPorMil: number;
+  municipioIca: string;
+}
+
+/**
+ * Parámetros fiscales con vigencia: cambian por año o por mes, por eso NO se fijan en el código.
+ * - UVT: la fija la DIAN cada año.
+ * - IBC: Interés Bancario Corriente certificado por la Superfinanciera cada mes (usura = 1,5 × IBC).
+ */
+export interface ParametrosFiscalesVigentesDto {
+  uvtCop: number;
+  uvtVigenciaAnio: number;
+  ibcEaPct: number;
+  ibcVigencia: string;
 }
 
 export const validarNitRequestSchema = z.object({

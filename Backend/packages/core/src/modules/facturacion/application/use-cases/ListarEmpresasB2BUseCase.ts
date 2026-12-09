@@ -170,7 +170,7 @@ export class ListarEmpresasB2BUseCase {
         responsableIva: cliente.responsableIva,
         autorretenedor: cliente.autorretenedor,
         regimenTributario: cliente.regimenTributario,
-        tarifaIcaPorMil: cliente.tarifaIcaPorMil,
+        agenteRetenedorIca: cliente.agenteRetenedorIca,
         actividadCiiu: cliente.actividadCiiu,
         ultimoScoreExterno: ultimaSol?.reporteCentral.score ?? null,
         pagareEstado: ultimaSol?.pagare.estado ?? null,

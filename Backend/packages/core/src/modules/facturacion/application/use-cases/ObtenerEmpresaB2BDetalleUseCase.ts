@@ -151,7 +151,7 @@ export class ObtenerEmpresaB2BDetalleUseCase {
       responsableIva: cliente.responsableIva,
       autorretenedor: cliente.autorretenedor,
       regimenTributario: cliente.regimenTributario,
-      tarifaIcaPorMil: cliente.tarifaIcaPorMil,
+      agenteRetenedorIca: cliente.agenteRetenedorIca,
       actividadCiiu: cliente.actividadCiiu,
       ultimoScoreExterno: ultimaSolicitud?.reporteCentral.score ?? null,
       pagareEstado: ultimaSolicitud?.pagare.estado ?? null,

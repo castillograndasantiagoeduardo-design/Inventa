@@ -257,7 +257,7 @@ export class DrizzleClienteRepository implements IClienteRepository {
                 responsable_iva: datos.responsableIva ? 1 : 0,
                 autorretenedor: datos.autorretenedor ? 1 : 0,
                 regimen_tributario: datos.regimenTributario ?? 'ordinario',
-                tarifa_ica_por_mil: (datos.tarifaIcaPorMil ?? 9.66).toFixed(2),
+                agente_retenedor_ica: datos.agenteRetenedorIca ? 1 : 0,
                 actividad_ciiu: datos.actividadCiiu ?? null,
                 credito_habilitado: 0,
                 ganancia_neta_mensual:
@@ -352,8 +352,8 @@ export class DrizzleClienteRepository implements IClienteRepository {
         if (datos.regimenTributario !== undefined) {
             valores.regimen_tributario = datos.regimenTributario;
         }
-        if (datos.tarifaIcaPorMil !== undefined) {
-            valores.tarifa_ica_por_mil = datos.tarifaIcaPorMil.toFixed(2);
+        if (datos.agenteRetenedorIca !== undefined) {
+            valores.agente_retenedor_ica = datos.agenteRetenedorIca ? 1 : 0;
         }
         if (datos.actividadCiiu !== undefined) {
             valores.actividad_ciiu = datos.actividadCiiu;

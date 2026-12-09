@@ -164,31 +164,31 @@ export const CLIENTES_DEMO = [
   {
     tipoDocumento: 'NIT', numero: '900123456-8', dv: '8', nombre: 'Restaurante El Fogón S.A.S.', tipo: 'B2B' as const,
     telefono: '601 222 3344', direccion: 'Av 19 # 104-30, Bogotá', email: 'compras@elfogon.local',
-    creditoHabilitado: true, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
+    creditoHabilitado: true, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, agenteRetenedorIca: false,
   },
   {
     tipoDocumento: 'NIT', numero: '901654321-7', dv: '7', nombre: 'Supermercado La Esquina B2B S.A.S.', tipo: 'B2B' as const,
     telefono: '601 555 8899', direccion: 'Cra 7 # 45-12, Bogotá', email: 'gerencia@laesquinab2b.local',
-    creditoHabilitado: false, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
+    creditoHabilitado: false, granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, agenteRetenedorIca: false,
   },
-  // 3 NITs Semilla Oficiales para Demostración en Vivo (Central de Riesgo / Underwriting B2B)
+  // 3 NITs de demostración (DV real Módulo 11) para la Central de Riesgo simulada (Central de Riesgo / Underwriting B2B)
   {
-    tipoDocumento: 'NIT', numero: '900111111-1', dv: '1', nombre: 'Grupo Industrial Triple A Colombia S.A.S.', tipo: 'B2B' as const,
+    tipoDocumento: 'NIT', numero: '900111111-0', dv: '0', nombre: 'Grupo Industrial Triple A Colombia S.A.S.', tipo: 'B2B' as const,
     telefono: '601 745 8900', direccion: 'Av. El Dorado # 68C-61 Of. 504, Bogotá', email: 'tesoreria@triplea.demo.co',
     creditoHabilitado: true, cupoAprobado: 35000000, plazoDias: 60, nivelRiesgo: 'bajo' as const, estadoCredito: 'aprobado' as const,
-    granContribuyente: true, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 11.04,
+    granContribuyente: true, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, agenteRetenedorIca: true,
   },
   {
-    tipoDocumento: 'NIT', numero: '900222222-2', dv: '2', nombre: 'Comercializadora Andina del Centro Ltda.', tipo: 'B2B' as const,
+    tipoDocumento: 'NIT', numero: '900222222-6', dv: '6', nombre: 'Comercializadora Andina del Centro Ltda.', tipo: 'B2B' as const,
     telefono: '601 612 4400', direccion: 'Cra 30 # 72-18 Bodega 2, Bogotá', email: 'compras@andinacentro.demo.co',
     creditoHabilitado: false, cupoAprobado: 0, plazoDias: 30, nivelRiesgo: 'medio' as const, estadoCredito: 'sin_solicitud' as const,
-    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, tarifaIcaPorMil: 9.66,
+    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'ordinario' as const, agenteRetenedorIca: false,
   },
   {
-    tipoDocumento: 'NIT', numero: '900333333-3', dv: '3', nombre: 'Inversiones del Sur en Reestructuración S.A.S.', tipo: 'B2B' as const,
+    tipoDocumento: 'NIT', numero: '900333333-1', dv: '1', nombre: 'Inversiones del Sur en Reestructuración S.A.S.', tipo: 'B2B' as const,
     telefono: '601 489 1120', direccion: 'Calle 13 # 38-45, Bogotá', email: 'contabilidad@inversionessur.demo.co',
     creditoHabilitado: false, cupoAprobado: 0, plazoDias: 15, nivelRiesgo: 'alto' as const, estadoCredito: 'sin_solicitud' as const,
-    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'simple' as const, tarifaIcaPorMil: 6.9,
+    granContribuyente: false, responsableIva: true, autorretenedor: false, regimenTributario: 'simple' as const, agenteRetenedorIca: false,
   },
 ];
 

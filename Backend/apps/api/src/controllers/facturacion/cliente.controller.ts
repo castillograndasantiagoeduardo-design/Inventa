@@ -27,7 +27,7 @@ function toClienteDto(cliente: Cliente): ClienteDto {
         responsableIva: cliente.responsableIva,
         autorretenedor: cliente.autorretenedor,
         regimenTributario: cliente.regimenTributario,
-        tarifaIcaPorMil: cliente.tarifaIcaPorMil,
+        agenteRetenedorIca: cliente.agenteRetenedorIca,
         actividadCiiu: cliente.actividadCiiu,
         creditoHabilitado: cliente.creditoHabilitado,
         bloqueadoPorMora: cliente.bloqueadoPorMora,

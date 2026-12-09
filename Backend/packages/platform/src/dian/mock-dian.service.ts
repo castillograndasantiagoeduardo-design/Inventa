@@ -83,9 +83,8 @@ export class MockDianService implements IFacturacionElectronicaGateway {
     const docRaw = params.adquirente.numeroDocumento.trim();
     let nitAdqBase = docRaw.split('-')[0].replace(/\D/g, '') || docRaw;
 
-    if (tipoDoc === 'NIT' || tipoDoc === 'RUT') {
+    if (tipoDoc === 'NIT') {
       const valNit = validarNitColombia(docRaw, {
-        permitirFixturesSandbox: true,
         exigirGuionDv: docRaw.includes('-'),
       });
       if (!valNit.valido) {
