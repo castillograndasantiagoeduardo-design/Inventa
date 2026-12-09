@@ -1,7 +1,10 @@
 'use client';
 
 import React from 'react';
-import type { ConfirmacionPendienteToolDTO } from '@inventa/contracts';
+import type {
+  ConfirmacionPendienteToolDTO,
+  McpStructuredData,
+} from '@inventa/contracts';
 import { ShieldAlert, Sparkles } from 'lucide-react';
 import { Insignia } from '@/features/admin-sucursal/components/Insignia';
 import { Button3D } from '@/components/ui';
@@ -17,12 +20,14 @@ interface AsistenteMessageBubbleProps {
   mensaje: MensajeAsistenteItem;
   onSeleccionarCandidato?: (candidato: CandidatoAmbiguedadItem) => void;
   onAbrirConfirmacion?: (pendiente: ConfirmacionPendienteToolDTO) => void;
+  onVerTodasFilas?: (data: McpStructuredData) => void;
 }
 
 export function AsistenteMessageBubble({
   mensaje,
   onSeleccionarCandidato,
   onAbrirConfirmacion,
+  onVerTodasFilas,
 }: AsistenteMessageBubbleProps) {
   const esUsuario = mensaje.rol === 'user';
 
@@ -63,6 +68,7 @@ export function AsistenteMessageBubble({
               key={`${resultado.tool}-${idx}`}
               data={resultado.data}
               onSeleccionarCandidato={onSeleccionarCandidato}
+              onVerTodasFilas={onVerTodasFilas}
             />
           ))}
 
