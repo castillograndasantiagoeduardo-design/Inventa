@@ -3,6 +3,7 @@
 import React from 'react';
 import type { McpStructuredMetricItem } from '@inventa/contracts';
 import { EmptyState } from '@/components/ui';
+import { TarjetaKpi } from '@/features/admin-sucursal/components/TarjetaKpi';
 import { formatearValorEstructurado } from './formatters';
 
 interface StructuredMetricsRendererProps {
@@ -27,24 +28,16 @@ export function StructuredMetricsRenderer({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
       {visibles.map((item) => (
-        <div
+        <TarjetaKpi
           key={item.key}
-          className="superficie-control rounded-xl border border-border px-3.5 py-3 flex flex-col gap-1"
-        >
-          <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted">
-            {item.label}
-          </span>
-          <span className="font-titulos font-semibold text-lg text-text tabular-nums tracking-normal">
-            {formatearValorEstructurado(item.valor, item.format)}
-          </span>
-          {item.detalle && (
-            <span className="text-[11px] font-normal text-text-muted">
-              {item.detalle}
-            </span>
-          )}
-        </div>
+          compacta
+          titulo={item.label}
+          valor={formatearValorEstructurado(item.valor, item.format)}
+          badgeTexto={item.detalle}
+          badgeVariante="neutral"
+        />
       ))}
     </div>
   );
