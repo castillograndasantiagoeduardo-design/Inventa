@@ -33,6 +33,20 @@ Content-Type: {{contentType}}
 @tokenAdmin = {{loginAdmin.response.body.accessToken}}
 
 ### ------------------------------------------------------------------------------
+### PASO 0.1: Consultar Sucursales Destino Activas (excluyendo Sucursal 1)
+### Esperado: 200 OK con [{ id, nombre }] de sedes activas distintas a 1
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias/destinos?sucursalOrigenId=1
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
+### CASO ERROR 0.2: Consultar Destinos sin sucursalOrigenId válido
+### Esperado: 400 Bad Request (VALIDATION_ERROR)
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias/destinos?sucursalOrigenId=0
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
 ### PASO 1: Crear Producto de Prueba para la Transferencia
 ### Esperado: 201 Created
 ### ------------------------------------------------------------------------------
@@ -148,7 +162,18 @@ GET {{baseUrl}}/inventario/kardex?productoId={{productoId}}&sucursalId=2
 Authorization: Bearer {{tokenAdmin}}
 
 ### ------------------------------------------------------------------------------
-### PASO 5: Consultar Logs de Auditoría (RNF-ADM-02)
+### PASO 5: Consultar Historial de Movimientos de Transferencia (Origen y Destino)
+### Esperado: 200 OK con dirección ('enviada' / 'recibida') y nombres reales de sucursal
+### ------------------------------------------------------------------------------
+GET {{baseUrl}}/inventario/transferencias?sucursalId=1&direccion=enviadas
+Authorization: Bearer {{tokenAdmin}}
+
+###
+GET {{baseUrl}}/inventario/transferencias?sucursalId=2&direccion=recibidas
+Authorization: Bearer {{tokenAdmin}}
+
+### ------------------------------------------------------------------------------
+### PASO 6: Consultar Logs de Auditoría (RNF-ADM-02)
 ### Esperado: 200 OK, debe registrar la acción 'transferir_mercancia'
 ### ------------------------------------------------------------------------------
 GET {{baseUrl}}/auditoria?entidad=inventario_sucursal

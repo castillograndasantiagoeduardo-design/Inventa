@@ -191,4 +191,74 @@ describe('branch-reports — Navegación, utilidades de fecha y contratos de Rep
       });
     });
   });
+
+  describe('Conciliación y desglose de tarjetas de Reportes de Ventas', () => {
+    it('concilia total vendido neto, ticket promedio, anuladas y devoluciones sin duplicar anulaciones', () => {
+      const facturasMock = [
+        {
+          id: 'fac-1',
+          consecutivo: 1,
+          estado: 'anulada' as const,
+          total: 2550000,
+          totalDevuelto: 2550000,
+          totalNeto: 0,
+          devoluciones: [
+            { id: 'dev-1', montoReembolso: 1500000, cantidad: 3 },
+            { id: 'dev-2', montoReembolso: 1050000, cantidad: 3 },
+          ],
+        },
+        {
+          id: 'fac-2',
+          consecutivo: 2,
+          estado: 'emitida' as const,
+          total: 3400000,
+          totalDevuelto: 2550000,
+          totalNeto: 850000,
+          devoluciones: [
+            { id: 'dev-3', montoReembolso: 500000, cantidad: 1 },
+            { id: 'dev-4', montoReembolso: 700000, cantidad: 2 },
+            { id: 'dev-5', montoReembolso: 350000, cantidad: 1 },
+            { id: 'dev-6', montoReembolso: 1000000, cantidad: 2 },
+          ],
+        },
+        {
+          id: 'fac-3',
+          consecutivo: 3,
+          estado: 'emitida' as const,
+          total: 1000000,
+          totalDevuelto: 0,
+          totalNeto: 1000000,
+          devoluciones: [],
+        },
+        {
+          id: 'fac-4',
+          consecutivo: 4,
+          estado: 'emitida' as const,
+          total: 1000000,
+          totalDevuelto: 0,
+          totalNeto: 1000000,
+          devoluciones: [],
+        },
+      ];
+
+      const emitidas = facturasMock.filter((f) => f.estado === 'emitida');
+      const anuladas = facturasMock.filter((f) => f.estado === 'anulada');
+
+      const totalBrutoEmitidas = emitidas.reduce((acc, f) => acc + f.total, 0);
+      const devolucionesVigentes = emitidas.flatMap((f) => f.devoluciones);
+      const montoDevoluciones = devolucionesVigentes.reduce((acc, d) => acc + d.montoReembolso, 0);
+      const totalVendidoNeto = totalBrutoEmitidas - montoDevoluciones;
+      const ticketPromedioNeto = Math.round(totalVendidoNeto / emitidas.length);
+      const montoAnuladas = anuladas.reduce((acc, f) => acc + f.total, 0);
+
+      assert.equal(emitidas.length, 3);
+      assert.equal(totalBrutoEmitidas, 5400000);
+      assert.equal(devolucionesVigentes.length, 4);
+      assert.equal(montoDevoluciones, 2550000);
+      assert.equal(totalVendidoNeto, 2850000);
+      assert.equal(ticketPromedioNeto, 950000);
+      assert.equal(anuladas.length, 1);
+      assert.equal(montoAnuladas, 2550000);
+    });
+  });
 });

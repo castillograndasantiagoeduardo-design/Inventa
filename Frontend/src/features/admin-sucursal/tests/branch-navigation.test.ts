@@ -13,8 +13,8 @@ describe('branch-navigation.config — Navegación de Admin de Sucursal', () => 
     assert.deepEqual(BRANCH_NAV_CATEGORIES, ['MENÚ', 'OPERACIONES', 'SISTEMA']);
   });
 
-  it('define los 9 ítems del sidebar (incluido el acceso al POS)', () => {
-    assert.equal(BRANCH_NAV_ITEMS.length, 9);
+  it('define los 10 ítems del sidebar con rutas reales (incluidos POS y transferencias)', () => {
+    assert.equal(BRANCH_NAV_ITEMS.length, 10);
     const hrefs = BRANCH_NAV_ITEMS.map((item) => item.href);
     assert.deepEqual(hrefs, [
       '/admin-sucursal',
@@ -24,9 +24,20 @@ describe('branch-navigation.config — Navegación de Admin de Sucursal', () => 
       '/admin-sucursal/clientes',
       '/admin-sucursal/personal',
       '/admin-sucursal/activos',
+      '/admin-sucursal/transferencias',
       '/admin-sucursal/reportes',
       '/admin-sucursal/configuracion',
     ]);
+
+    const transferItem = BRANCH_NAV_ITEMS.find((i) => i.id === 'transferencias');
+    assert.ok(transferItem);
+    assert.equal(transferItem.categoria, 'OPERACIONES');
+    assert.equal(transferItem.icon, 'transferencias');
+    assert.equal(transferItem.permiso, 'inventario:registrar-movimiento');
+    assert.equal(
+      isBranchRouteActive('/admin-sucursal/transferencias', transferItem.href, transferItem.exact),
+      true,
+    );
   });
 
   it('marca Dashboard como activo únicamente en la ruta exacta /admin-sucursal', () => {

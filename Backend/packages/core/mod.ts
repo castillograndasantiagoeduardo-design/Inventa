@@ -160,6 +160,8 @@ export * from './src/modules/inventario/application/use-cases/ObtenerEntradaInve
 export * from './src/modules/inventario/application/use-cases/AnularEntradaInventarioUseCase.ts';
 export * from './src/modules/inventario/application/use-cases/AjustarInventarioUseCase.ts';
 export * from './src/modules/inventario/application/use-cases/TransferirMercanciaUseCase.ts';
+export * from './src/modules/inventario/application/use-cases/ListarSucursalesDestinoTransferenciaUseCase.ts';
+export * from './src/modules/inventario/application/use-cases/ListarMovimientosTransferenciaUseCase.ts';
 export * from './src/modules/inventario/domain/entities/InventarioSucursal.ts';
 export * from './src/modules/inventario/domain/repositories/IInventarioSucursalRepository.ts';
 export * from './src/modules/inventario/domain/repositories/IConsultaStockSucursalRepository.ts';

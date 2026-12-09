@@ -14,6 +14,7 @@ import {
   ClienteRequeridoParaVentaB2BError,
   DecisionCreditoInvalidaError,
   HabeasDataRequeridoError,
+  RolNoAutorizadoCrearClienteB2BError,
   SoportesCreditoIncompletosError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { ValidadorNitDian } from '../../domain/services/ValidadorNitDian.ts';
@@ -57,6 +58,20 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
   public async execute(
     request: EvaluarUnderwritingCreditoRequest,
   ): Promise<Result<ResultadoUnderwritingB2BDto, DomainError>> {
+    // El cajero de mostrador no puede pedir estudios de crédito corporativo (regla traída de main).
+    if (
+      Array.isArray(request.actor.permisos) &&
+      !request.actor.permisos.includes('facturacion:vender-b2b') &&
+      !request.actor.permisos.includes('facturacion:cotizar-b2b') &&
+      !request.actor.permisos.includes('facturacion:aprobar-credito-b2b')
+    ) {
+      return Result.fail(
+        new RolNoAutorizadoCrearClienteB2BError(
+          'El rol de cajero de mostrador no está autorizado para solicitar estudios de crédito corporativo B2B.',
+        ),
+      );
+    }
+
     if (!request.habeasDataAceptado) {
       return Result.fail(new HabeasDataRequeridoError());
     }

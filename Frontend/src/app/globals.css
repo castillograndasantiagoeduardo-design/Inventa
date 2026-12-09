@@ -770,48 +770,52 @@ body {
   filter: invert(1) brightness(0.3) drop-shadow(0 4px 12px rgba(15, 23, 42, 0.1));
 }
 
-/* Controles de entrada de los paneles (inputs, selects y buscadores). */
-.panel-input {
-  width: 100%;
-  min-height: 40px;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--text);
-  background-color: var(--superficie-ctrl-bg);
-  border: 1px solid var(--superficie-ctrl-borde);
-  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
-}
+/* Controles de entrada de los paneles (inputs, selects y buscadores).
+   Definido en @layer components para que utilidades de Tailwind v4 (ej. pl-10, pl-9, py-3, text-2xl)
+   sobrescriban limpiamente el padding y tamaño base cuando hay íconos o prefijos laterales. */
+@layer components {
+  .panel-input {
+    width: 100%;
+    min-height: 40px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--text);
+    background-color: var(--superficie-ctrl-bg);
+    border: 1px solid var(--superficie-ctrl-borde);
+    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+  }
 
-.panel-input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.75;
-}
+  .panel-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.75;
+  }
 
-.panel-input:hover:not(:disabled) {
-  border-color: var(--border-hover);
-}
+  .panel-input:hover:not(:disabled) {
+    border-color: var(--border-hover);
+  }
 
-.panel-input:focus {
-  outline: none;
-  border-color: var(--p-500, #3b6cf2);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-500, #3b6cf2) 25%, transparent);
-}
+  .panel-input:focus {
+    outline: none;
+    border-color: var(--p-500, #3b6cf2);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-500, #3b6cf2) 25%, transparent);
+  }
 
-.panel-input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
+  .panel-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 
-.panel-input option {
-  background-color: var(--p-base, #0b111e);
-  color: #f1f5f9;
-}
+  .panel-input option {
+    background-color: var(--p-base, #0b111e);
+    color: #f1f5f9;
+  }
 
-.light .panel-input option {
-  background-color: #ffffff;
-  color: #0f172a;
+  .light .panel-input option {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
 }
 
 @keyframes skeleton-shimmer {

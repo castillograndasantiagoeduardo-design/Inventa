@@ -1,410 +1,390 @@
 'use client';
 
 /**
- * PosCatalogo.tsx — Catálogo interactivo de productos y búsqueda rápida para el POS.
+ * PosCatalogo.tsx — Buscador de productos, lector de código de barras (Enter) y grilla de stock POS.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { posService } from '../api';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  Search,
+  AlertTriangle,
+  Package,
+  KeyRound,
+  X,
+} from 'lucide-react';
+import { posService } from '../api/pos.service';
 import type { ProductoPos } from '../types/pos.types';
-
-/** Intervalo de revalidación automática en segundo plano (25 segundos). */
-const INTERVALO_POLLING_MS = 25_000;
+import { formatoCOP } from '../lib/pos.format';
+import { extraerMensajeError } from '../lib/pos.errors';
+import { PosEstadoVacio } from './PosEstadoVacio';
 
 interface PosCatalogoProps {
-  onAgregarProducto: (producto: ProductoPos) => void;
-  /** Invocado cuando se detecta que un producto fue inactivado (para retirarlo también del carrito si estaba allí). */
-  onProductoInactivado?: (productoId: string, nombreProducto: string) => void;
-  /** Invocado tras cada sincronización completa del catálogo con los IDs activos. */
-  onCatalogoSincronizado?: (idsActivos: Set<string>) => void;
-  inputBuscarRef?: React.RefObject<HTMLInputElement | null>;
-  /** Sede de la sesión: el stock mostrado es el de esta sucursal. */
   sucursalId: number;
-  /** Cambia tras cada venta para recargar las existencias. */
-  versionStock?: number;
+  onSeleccionarProducto: (producto: ProductoPos) => void;
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  tieneTurnoAbierto?: boolean;
+  onAbrirModalTurno?: () => void;
 }
 
 export function PosCatalogo({
-  onAgregarProducto,
-  onProductoInactivado,
-  onCatalogoSincronizado,
-  inputBuscarRef,
   sucursalId,
-  versionStock = 0,
+  onSeleccionarProducto,
+  searchInputRef,
+  tieneTurnoAbierto = true,
+  onAbrirModalTurno,
 }: PosCatalogoProps) {
-  const [query, setQuery] = useState<string>('');
   const [productos, setProductos] = useState<ProductoPos[]>([]);
+  const [busqueda, setBusqueda] = useState<string>('');
+  const [categoriaActiva, setCategoriaActiva] = useState<string>('TODAS');
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [errorCarga, setErrorCarga] = useState<string | null>(null);
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('todas');
+  const [error, setError] = useState<string | null>(null);
+  const [alertaProductoInactivo, setAlertaProductoInactivo] = useState<string | null>(null);
   const [verificandoId, setVerificandoId] = useState<string | null>(null);
-  const [alertaInactivo, setAlertaInactivo] = useState<string | null>(null);
 
-  const localInputRef = useRef<HTMLInputElement | null>(null);
-  const searchRef = inputBuscarRef || localInputRef;
-  const queryRef = useRef<string>(query);
-  const onCatalogoSincronizadoRef = useRef(onCatalogoSincronizado);
-
-  useEffect(() => {
-    queryRef.current = query;
-  }, [query]);
-
-  useEffect(() => {
-    onCatalogoSincronizadoRef.current = onCatalogoSincronizado;
-  }, [onCatalogoSincronizado]);
-
-  // Auto-ocultar banner de producto inactivado tras 6 segundos
-  useEffect(() => {
-    if (!alertaInactivo) return;
-    const t = setTimeout(() => setAlertaInactivo(null), 6000);
-    return () => clearTimeout(t);
-  }, [alertaInactivo]);
-
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
-
-  /**
-   * Revalidación silenciosa en segundo plano:
-   * - No muestra spinner de carga ni bloquea la cuadrícula.
-   * - 100% tolerante a microcortes de Wi-Fi: si la red falla temporalmente, conserva los productos actuales.
-   */
-  const revalidarEnSegundoPlano = useCallback(async () => {
-    try {
-      const terminoActual = queryRef.current;
-      const data = await posService.buscarProductos(terminoActual, sucursalId);
-      setProductos(data);
-      setErrorCarga(null);
-      if (!terminoActual.trim() && onCatalogoSincronizadoRef.current) {
-        onCatalogoSincronizadoRef.current(new Set(data.map((p) => p.id)));
-      }
-    } catch {
-      // Tolerancia a microcortes: mantenemos el catálogo en memoria sin interrumpir al cajero
-    }
-  }, [sucursalId]);
-
-  // 1. Carga inicial y búsqueda con debounce
-  useEffect(() => {
-    let cancelado = false;
-    const timer = setTimeout(async () => {
-      setIsLoading((prev) => (productos.length === 0 ? true : prev));
-      setErrorCarga(null);
+  const cargarCatalogo = useCallback(
+    async (queryTexto?: string) => {
+      if (!sucursalId) return;
+      setIsLoading(true);
+      setError(null);
       try {
-        const data = await posService.buscarProductos(query, sucursalId);
-        if (!cancelado) {
-          setProductos(data);
-          if (!query.trim() && onCatalogoSincronizadoRef.current) {
-            onCatalogoSincronizadoRef.current(new Set(data.map((p) => p.id)));
-          }
-        }
+        const lista = await posService.buscarProductos(queryTexto, sucursalId);
+        setProductos(lista);
       } catch (err: unknown) {
-        if (!cancelado && productos.length === 0) {
-          setProductos([]);
-          setErrorCarga(err instanceof Error ? err.message : 'No se pudo consultar el catálogo.');
-        }
+        setError(extraerMensajeError(err, 'No se pudo cargar el catálogo de productos.'));
       } finally {
-        if (!cancelado) setIsLoading(false);
+        setIsLoading(false);
       }
-    }, 220);
+    },
+    [sucursalId],
+  );
 
-    return () => {
-      cancelado = true;
-      clearTimeout(timer);
-    };
-  }, [query, sucursalId, versionStock]);
-
-  // 2. Polling automático cada 25 segundos en segundo plano
+  // Carga inicial del catálogo de la sucursal
   useEffect(() => {
-    const intervalo = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
-        return;
-      }
-      void revalidarEnSegundoPlano();
-    }, INTERVALO_POLLING_MS);
+    void cargarCatalogo();
+  }, [cargarCatalogo]);
 
-    return () => clearInterval(intervalo);
-  }, [revalidarEnSegundoPlano]);
+  /**
+   * Extrae las categorías dinámicas presentes en el catálogo para filtrado rápido.
+   */
+  const categoriasDisponibles = useMemo(() => {
+    const mapa = new Map<string, number>();
+    let sinCategoriaCount = 0;
 
-  // 3. Revalidación al enfocar la ventana / volver a la pestaña + sincronización entre pestañas
-  useEffect(() => {
-    const handleFocus = () => {
-      void revalidarEnSegundoPlano();
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void revalidarEnSegundoPlano();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    let bc: BroadcastChannel | null = null;
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      try {
-        bc = new BroadcastChannel('warengine:catalogo-sync');
-        bc.onmessage = () => {
-          void revalidarEnSegundoPlano();
-        };
-      } catch {
-        bc = null;
+    for (const p of productos) {
+      const nombreCat = p.categoriaNombre?.trim();
+      if (nombreCat) {
+        mapa.set(nombreCat, (mapa.get(nombreCat) ?? 0) + 1);
+      } else {
+        sinCategoriaCount += 1;
       }
     }
 
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (bc) bc.close();
-    };
-  }, [revalidarEnSegundoPlano]);
+    const lista = Array.from(mapa.entries())
+      .map(([nombre, total]) => ({ nombre, total }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    return { lista, sinCategoriaCount };
+  }, [productos]);
 
   /**
-   * 4. Verificación inmediata (Just-in-Time) al hacer clic o escanear un producto:
-   * Comprueba que el producto siga activo antes de agregarlo al carrito.
-   * Si fue inactivado, lo retira inmediatamente del catálogo (y del carrito) y avisa al cajero.
+   * Filtra en tiempo real por SKU, nombre o categoría seleccionada.
    */
-  const handleSeleccionarProducto = useCallback(
-    async (prod: ProductoPos) => {
-      if (prod.stockActual <= 0 || verificandoId === prod.id) return;
+  const productosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
 
-      setVerificandoId(prod.id);
+    return productos.filter((p) => {
+      if (categoriaActiva === 'SIN_CATEGORIA') {
+        if (p.categoriaNombre?.trim()) return false;
+      } else if (categoriaActiva !== 'TODAS') {
+        if ((p.categoriaNombre?.trim() ?? '') !== categoriaActiva) return false;
+      }
+
+      if (!q) return true;
+      return (
+        p.nombre.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.categoriaNombre ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [productos, busqueda, categoriaActiva]);
+
+  /**
+   * Verifica en tiempo real contra el servidor si el producto sigue activo
+   * antes de agregarlo al carrito. Si fue desactivado por el administrador,
+   * muestra un aviso inmediato y lo retira del catálogo local.
+   */
+  const handleIntentarSeleccionarProducto = useCallback(
+    async (producto: ProductoPos) => {
+      if (producto.stockActual <= 0 || verificandoId === producto.id) return;
+
+      setVerificandoId(producto.id);
+      setAlertaProductoInactivo(null);
+
       try {
-        const verificacion = await posService.verificarProductoActivo(prod.id);
-        if (!verificacion.activo) {
-          setProductos((prev) => prev.filter((p) => p.id !== prod.id));
-          onProductoInactivado?.(prod.id, prod.nombre);
-          setAlertaInactivo(
-            `El producto "${prod.nombre}" (${prod.sku}) fue inactivado en inventario y ya no está disponible para la venta.`,
+        const estadoServidor = await posService.verificarProductoActivo(producto.id);
+        if (!estadoServidor.activo) {
+          setAlertaProductoInactivo(
+            `El producto "${producto.nombre}" (${producto.sku}) fue desactivado en el catálogo y ya no está disponible para la venta.`,
           );
-          void revalidarEnSegundoPlano();
+          setProductos((prev) => prev.filter((item) => item.id !== producto.id));
           return;
         }
 
-        setAlertaInactivo(null);
-        onAgregarProducto(
-          verificacion.precioVenta !== undefined && verificacion.precioVenta > 0
-            ? { ...prod, precioVenta: verificacion.precioVenta }
-            : prod,
-        );
+        const productoActualizado: ProductoPos = {
+          ...producto,
+          precioVenta:
+            typeof estadoServidor.precioVenta === 'number' && estadoServidor.precioVenta > 0
+              ? estadoServidor.precioVenta
+              : producto.precioVenta,
+        };
+
+        onSeleccionarProducto(productoActualizado);
+      } catch {
+        onSeleccionarProducto(producto);
       } finally {
         setVerificandoId(null);
       }
     },
-    [verificandoId, onAgregarProducto, onProductoInactivado, revalidarEnSegundoPlano],
+    [onSeleccionarProducto, verificandoId],
   );
 
-  // Lista de categorías únicas extraídas de los productos
-  const categorias = React.useMemo(() => {
-    const cats = new Set<string>();
-    productos.forEach((p) => {
-      if (p.categoriaNombre) cats.add(p.categoriaNombre);
-    });
-    return Array.from(cats).sort((a, b) => a.localeCompare(b));
-  }, [productos]);
-
-  const tieneSinCategoria = React.useMemo(() => {
-    return productos.some((p) => !p.categoriaNombre);
-  }, [productos]);
-
-  // Filtrado por categoría
-  const productosFiltrados = React.useMemo(() => {
-    if (categoriaSeleccionada === 'todas') return productos;
-    if (categoriaSeleccionada === 'sin-categoria') {
-      return productos.filter((p) => !p.categoriaNombre);
-    }
-    return productos.filter((p) => p.categoriaNombre === categoriaSeleccionada);
-  }, [productos, categoriaSeleccionada]);
-
-  // Manejo de lector de código de barras o Enter en el buscador
+  /**
+   * Soporte para lector de código de barras:
+   * Al presionar Enter en el buscador, si hay match exacto de SKU o un único resultado con stock, lo agrega al carrito.
+   */
   const handleKeyDownBusqueda = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && busqueda.trim()) {
       e.preventDefault();
-      const limpio = query.trim().toLowerCase();
-      if (!limpio) return;
-
-      // Buscar coincidencia exacta por SKU primero (código de barras)
-      const coincidenciaSku = productos.find(
-        (p) => p.sku.toLowerCase() === limpio,
-      );
-      if (coincidenciaSku && coincidenciaSku.stockActual > 0) {
-        void handleSeleccionarProducto(coincidenciaSku);
-        setQuery('');
+      const q = busqueda.trim().toLowerCase();
+      const exacto = productos.find((p) => p.sku.toLowerCase() === q);
+      if (exacto) {
+        void handleIntentarSeleccionarProducto(exacto);
+        setBusqueda('');
         return;
       }
-
-      // O si hay solo 1 resultado visible, añadirlo
-      if (productosFiltrados.length === 1 && productosFiltrados[0].stockActual > 0) {
-        void handleSeleccionarProducto(productosFiltrados[0]);
-        setQuery('');
+      if (productosFiltrados.length === 1) {
+        void handleIntentarSeleccionarProducto(productosFiltrados[0]);
+        setBusqueda('');
       }
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden p-4">
-      {/* Banner de aviso si el cajero seleccionó un producto que acaba de ser inactivado */}
-      {alertaInactivo && (
-        <div
-          role="alert"
-          className="mb-3 px-4 py-2.5 rounded-xl bg-red-500/12 border border-red-500/35 text-red-700 dark:text-rose-200 text-xs flex items-center justify-between gap-3 animate-in fade-in duration-150"
-        >
-          <span>⚠️ {alertaInactivo}</span>
+    <section className="flex flex-col h-full min-h-0 select-none">
+      {/* Banner informativo sutil cuando no hay turno abierto */}
+      {!tieneTurnoAbierto && (
+        <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-text text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <KeyRound className="w-4 h-4 text-brand-600 dark:text-brand-300 shrink-0" />
+            <span className="font-medium truncate">
+              Abre tu turno para comenzar a vender y habilitar la emisión de facturas.
+            </span>
+          </div>
+          {onAbrirModalTurno && (
+            <button
+              type="button"
+              onClick={onAbrirModalTurno}
+              className="btn-3d btn-3d-panel px-3 py-1 text-[11px] font-semibold shrink-0 cursor-pointer"
+            >
+              Abrir Turno
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Aviso si un producto fue desactivado en tiempo real */}
+      {alertaProductoInactivo && (
+        <div className="mb-2.5 px-3.5 py-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span className="font-medium">{alertaProductoInactivo}</span>
+          </div>
           <button
             type="button"
-            onClick={() => setAlertaInactivo(null)}
-            className="text-red-700/70 hover:text-red-900 dark:text-rose-200/70 dark:hover:text-white font-bold cursor-pointer"
-            aria-label="Cerrar alerta"
+            onClick={() => setAlertaProductoInactivo(null)}
+            aria-label="Cerrar aviso"
+            className="text-red-600 dark:text-red-300 hover:text-text font-bold px-1.5 cursor-pointer shrink-0"
           >
-            &times;
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
-      {/* Barra de Búsqueda y Filtro de Categorías */}
-      <div className="mb-3 space-y-2">
-        <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-sm">
-            🔍
-          </span>
-          <input
-            ref={searchRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDownBusqueda}
-            placeholder="Buscar por nombre o escanear código de barras / SKU (F2)..."
-            className="panel-input pl-10 pr-16 py-2.5 text-sm"
-          />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded superficie-control text-[10px] text-text-muted font-mono">
-            F2
-          </span>
+
+      {/* Barra de Búsqueda / Escáner */}
+      <div className="flex flex-col gap-2.5 mb-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              onKeyDown={handleKeyDownBusqueda}
+              placeholder="Escanear código de barras / SKU o escribir nombre del producto... [F2]"
+              className="panel-input pl-10 pr-20 py-2.5 rounded-xl text-sm"
+            />
+            {busqueda && (
+              <button
+                type="button"
+                onClick={() => setBusqueda('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-text-muted hover:text-text cursor-pointer"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void cargarCatalogo()}
+            className="px-3.5 py-2.5 rounded-xl superficie-control text-xs font-medium text-text transition-colors cursor-pointer shrink-0"
+          >
+            Actualizar Stock
+          </button>
         </div>
 
-        {/* Chips de categorías */}
-        {categorias.length > 0 && (
+        {/* Barra de Filtros por Categoría */}
+        {!isLoading && productos.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             <button
               type="button"
-              onClick={() => setCategoriaSeleccionada('todas')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium uppercase whitespace-nowrap cursor-pointer transition-all ${
-                categoriaSeleccionada === 'todas'
-                  ? 'bg-brand-600 text-btn-primario-texto font-semibold shadow-sm'
+              onClick={() => setCategoriaActiva('TODAS')}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                categoriaActiva === 'TODAS'
+                  ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                   : 'superficie-control text-text-muted hover:text-text'
               }`}
             >
-              Todos ({productos.length})
+              Todas ({productos.length})
             </button>
-            {categorias.map((cat) => (
+
+            {categoriasDisponibles.lista.map((cat) => (
               <button
+                key={cat.nombre}
                 type="button"
-                key={cat}
-                onClick={() => setCategoriaSeleccionada(cat)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium uppercase whitespace-nowrap cursor-pointer transition-all ${
-                  categoriaSeleccionada === cat
-                    ? 'bg-brand-600 text-btn-primario-texto font-semibold shadow-sm'
+                onClick={() => setCategoriaActiva(cat.nombre)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                  categoriaActiva === cat.nombre
+                    ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                     : 'superficie-control text-text-muted hover:text-text'
                 }`}
               >
-                {cat}
+                {cat.nombre} ({cat.total})
               </button>
             ))}
-            {tieneSinCategoria && (
+
+            {categoriasDisponibles.sinCategoriaCount > 0 && (
               <button
                 type="button"
-                onClick={() => setCategoriaSeleccionada('sin-categoria')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium uppercase whitespace-nowrap cursor-pointer transition-all ${
-                  categoriaSeleccionada === 'sin-categoria'
-                    ? 'bg-amber-500 text-slate-950 font-semibold shadow-sm'
-                    : 'superficie-control text-amber-600 dark:text-amber-300 border-amber-500/25'
+                onClick={() => setCategoriaActiva('SIN_CATEGORIA')}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                  categoriaActiva === 'SIN_CATEGORIA'
+                    ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
+                    : 'superficie-control text-text-muted hover:text-text'
                 }`}
               >
-                Sin Categoría
+                Sin Categoría ({categoriasDisponibles.sinCategoriaCount})
               </button>
             )}
           </div>
         )}
       </div>
 
-      {/* Grid de productos */}
+      {/* Estado de Error */}
+      {error && (
+        <div className="mb-3 p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void cargarCatalogo()}
+            className="underline font-semibold cursor-pointer"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {/* Grilla de Productos */}
       <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
         {isLoading ? (
-          <div className="h-64 flex flex-col items-center justify-center text-text-muted gap-2">
-            <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs">Consultando catálogo...</span>
-          </div>
-        ) : errorCarga ? (
-          <div className="h-64 vidrio flex flex-col items-center justify-center text-red-600 dark:text-rose-200 border-red-500/30 p-6 text-center">
-            <p className="text-sm font-medium">No se pudo cargar el catálogo</p>
-            <p className="text-xs opacity-80 mt-1">{errorCarga}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-32 rounded-2xl vidrio animate-pulse p-3.5" />
+            ))}
           </div>
         ) : productosFiltrados.length === 0 ? (
-          <div className="h-64 vidrio flex flex-col items-center justify-center text-text-muted p-6 text-center">
-            <span className="text-3xl mb-2">📦</span>
-            <p className="text-sm font-medium text-text">No se encontraron productos</p>
-            <p className="text-xs text-text-muted mt-1">Intenta con otro término de búsqueda o SKU.</p>
+          <div className="h-64 rounded-2xl vidrio flex items-center justify-center">
+            <PosEstadoVacio
+              icono={<Package className="w-5 h-5" />}
+              titulo="No se encontraron productos disponibles"
+              descripcion="Intenta buscar con otro SKU o nombre, o cambia el filtro de categoría."
+            />
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
             {productosFiltrados.map((prod) => {
-              const agotado = prod.stockActual <= 0;
-              const estaVerificando = verificandoId === prod.id;
+              const sinStock = prod.stockActual <= 0;
+              const stockBajo = prod.stockActual > 0 && prod.stockActual <= 5;
+
               return (
-                <div
+                <button
                   key={prod.id}
-                  onClick={() => !agotado && !estaVerificando && void handleSeleccionarProducto(prod)}
-                  aria-disabled={agotado || estaVerificando}
-                  title={agotado ? 'Sin existencias en esta sede' : undefined}
-                  className={`group vidrio p-3 flex flex-col justify-between select-none ${
-                    agotado
-                      ? 'opacity-45 cursor-not-allowed hover:translate-y-0'
-                      : estaVerificando
-                        ? 'opacity-75 cursor-wait hover:translate-y-0'
-                        : 'hover:border-brand-500/50 cursor-pointer active:scale-[0.98]'
+                  type="button"
+                  disabled={sinStock || verificandoId === prod.id}
+                  onClick={() => void handleIntentarSeleccionarProducto(prod)}
+                  className={`group text-left p-3.5 rounded-2xl vidrio transition-all flex flex-col justify-between min-h-[128px] relative overflow-hidden ${
+                    sinStock
+                      ? 'opacity-45 cursor-not-allowed'
+                      : 'hover:border-brand-500/50 hover:-translate-y-0.5 cursor-pointer active:translate-y-0'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded superficie-control text-text-muted tracking-wider">
+                    <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-md superficie-control text-text-muted truncate max-w-[110px]">
                         {prod.sku}
                       </span>
-                      {prod.categoriaNombre && (
-                        <span className="text-[10px] font-medium text-brand-600 dark:text-brand-300 truncate max-w-[90px]">
-                          {prod.categoriaNombre}
-                        </span>
-                      )}
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          sinStock
+                            ? 'bg-red-500/15 text-red-600 dark:text-red-300 border border-red-500/30'
+                            : stockBajo
+                              ? 'bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/30'
+                              : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                        }`}
+                      >
+                        {sinStock ? 'Agotado' : `${prod.stockActual} uds`}
+                      </span>
                     </div>
-                    <h4 className="text-xs font-semibold text-text group-hover:text-brand-600 dark:group-hover:text-brand-300 line-clamp-2 leading-snug transition-colors">
+
+                    <h4 className="text-xs sm:text-sm font-semibold text-text line-clamp-2 group-hover:text-brand-600 dark:group-hover:text-brand-300 transition-colors leading-snug">
                       {prod.nombre}
                     </h4>
-                    <span className={`mt-1 block text-[10px] tabular-nums ${agotado ? 'text-red-600 dark:text-rose-300 font-medium' : 'text-text-muted'}`}>
-                      {agotado ? 'Agotado en esta sede' : `Stock: ${prod.stockActual}`}
+
+                    <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded font-medium bg-brand-500/10 text-brand-600 dark:text-brand-300">
+                      {prod.categoriaNombre?.trim() || 'Sin Categoría'}
                     </span>
                   </div>
 
                   <div className="mt-3 pt-2 border-t border-border flex items-baseline justify-between">
-                    <div>
-                      <span className="text-[10px] text-text-muted block leading-none">Precio</span>
-                      <span className="font-titulos font-bold text-brand-600 dark:text-brand-300 text-base tabular-nums">
-                        {formatoCOP(prod.precioVenta)}
+                    <span className="font-titulos font-bold text-base sm:text-lg text-brand-600 dark:text-brand-300 tracking-tight tabular-nums">
+                      {formatoCOP(prod.precioVenta)}
+                    </span>
+                    {!sinStock && (
+                      <span className="text-[11px] text-text-muted group-hover:text-brand-600 dark:group-hover:text-brand-300 font-medium transition-colors">
+                        + Agregar
                       </span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={agotado}
-                      className="w-7 h-7 rounded-xl bg-brand-500/15 group-hover:bg-brand-600 text-brand-600 dark:text-brand-300 group-hover:text-btn-primario-texto flex items-center justify-center font-bold text-sm transition-colors shadow-xs"
-                      title="Añadir al carrito"
-                    >
-                      +
-                    </button>
+                    )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

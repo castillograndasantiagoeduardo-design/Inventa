@@ -7,7 +7,10 @@ import type {
 import { Cliente, TipoCliente, TipoDocumentoCliente } from '../../domain/entities/Cliente.ts';
 import { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
-import { DatosClienteB2BIncompletosError } from '../../domain/errors/FacturacionErrors.ts';
+import {
+    DatosClienteB2BIncompletosError,
+    RolNoAutorizadoCrearClienteB2BError,
+} from '../../domain/errors/FacturacionErrors.ts';
 import { EvaluadorCreditoB2B } from '../../domain/services/EvaluadorCreditoB2B.ts';
 import { ValidadorNitDian } from '../../domain/services/ValidadorNitDian.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
@@ -73,6 +76,18 @@ export class RegistrarClienteUseCase {
         );
         if (existente) {
             return Result.ok({ cliente: existente, yaExistia: true });
+        }
+
+        // Regla de segregación de funciones: un operador sin permiso comercial/corporativo
+        // (ej. Cajero de mostrador) solo puede registrar clientes de contado B2C.
+        if (
+            request.tipoCliente === 'B2B' &&
+            Array.isArray(request.actor.permisos) &&
+            !request.actor.permisos.includes('facturacion:vender-b2b') &&
+            !request.actor.permisos.includes('facturacion:cotizar-b2b') &&
+            !request.actor.permisos.includes('facturacion:aprobar-credito-b2b')
+        ) {
+            return Result.fail(new RolNoAutorizadoCrearClienteB2BError());
         }
 
         // RF-FMC-B5: el CHECK de la BD deja pasar cadenas vacías, así que se valida aquí también.
