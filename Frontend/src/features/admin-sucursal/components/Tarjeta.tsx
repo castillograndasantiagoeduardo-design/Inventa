@@ -16,6 +16,7 @@ export interface TarjetaProps extends React.HTMLAttributes<HTMLDivElement> {
   subtitulo?: React.ReactNode;
   accion?: React.ReactNode;
   sinRelleno?: boolean;
+  estatico?: boolean;
   children: React.ReactNode;
   bodyClassName?: string;
 }
@@ -25,6 +26,7 @@ export const Tarjeta: React.FC<TarjetaProps> = ({
   subtitulo,
   accion,
   sinRelleno = false,
+  estatico = false,
   className = '',
   bodyClassName,
   children,
@@ -34,7 +36,7 @@ export const Tarjeta: React.FC<TarjetaProps> = ({
 
   return (
     <div
-      className={`vidrio flex flex-col overflow-hidden ${className}`}
+      className={`vidrio ${estatico ? 'vidrio-estatico ' : ''}flex flex-col overflow-hidden ${className}`}
       {...props}
     >
       {tieneCabecera && (
