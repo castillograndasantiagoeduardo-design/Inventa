@@ -5,7 +5,26 @@
  */
 
 import React, { useState } from 'react';
+import {
+  Users,
+  UserPlus,
+  ArrowLeft,
+  Search,
+  AlertTriangle,
+  ArrowRight,
+  Loader2,
+  Info,
+} from 'lucide-react';
 import type { ClienteDto, CrearClienteInput } from '../types/pos.types';
+import {
+  MIN_CARACTERES_BUSQUEDA_CLIENTE,
+  TIPOS_DOCUMENTO_MOSTRADOR_POS,
+  AVISO_REGISTRO_MOSTRADOR_POS,
+} from '../lib/pos.constants';
+import { extraerMensajeError } from '../lib/pos.errors';
+import { PosModalShell } from './PosModalShell';
+import { PosCampo } from './PosCampo';
+import { PosEstadoVacio } from './PosEstadoVacio';
 
 interface PosClienteModalProps {
   isOpen: boolean;
@@ -16,6 +35,9 @@ interface PosClienteModalProps {
   clientesEncontrados: ClienteDto[];
   terminoBusqueda: string;
   onCambiarTerminoBusqueda: (termino: string) => void;
+  terminoValido?: boolean;
+  busquedaRealizada?: boolean;
+  errorBusqueda?: string | null;
   isBuscando: boolean;
   isCreando: boolean;
 }
@@ -29,22 +51,29 @@ export function PosClienteModal({
   clientesEncontrados,
   terminoBusqueda,
   onCambiarTerminoBusqueda,
+  terminoValido,
+  busquedaRealizada,
+  errorBusqueda,
   isBuscando,
   isCreando,
 }: PosClienteModalProps) {
   const [modoCrear, setModoCrear] = useState<boolean>(false);
 
-  // Formulario nuevo cliente
-  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT' | 'RUT'>('CC');
+  // Formulario nuevo cliente de mostrador (siempre B2C en terminal POS)
+  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT'>('CC');
   const [numeroDocumento, setNumeroDocumento] = useState<string>('');
   const [nombreRazonSocial, setNombreRazonSocial] = useState<string>('');
-  const [tipoCliente, setTipoCliente] = useState<'B2C' | 'B2B'>('B2C');
   const [email, setEmail] = useState<string>('');
   const [telefono, setTelefono] = useState<string>('');
   const [direccion, setDireccion] = useState<string>('');
   const [errorCrear, setErrorCrear] = useState<string | null>(null);
 
-  if (!isOpen) return null;
+  const esTerminoValido =
+    typeof terminoValido === 'boolean'
+      ? terminoValido
+      : terminoBusqueda.trim().length >= MIN_CARACTERES_BUSQUEDA_CLIENTE;
+  const yaBusco =
+    typeof busquedaRealizada === 'boolean' ? busquedaRealizada : esTerminoValido && !isBuscando;
 
   const handleSubmitNuevoCliente = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,17 +84,12 @@ export function PosClienteModal({
       return;
     }
 
-    if (tipoCliente === 'B2B' && (!telefono.trim() || !direccion.trim())) {
-      setErrorCrear('Para clientes corporativos B2B, teléfono y dirección son obligatorios por ley fiscal.');
-      return;
-    }
-
     try {
       await onCrearCliente({
         tipoDocumento,
         numeroDocumento: numeroDocumento.trim(),
         nombreRazonSocial: nombreRazonSocial.trim(),
-        tipoCliente,
+        tipoCliente: 'B2C',
         email: email.trim() || undefined,
         telefono: telefono.trim() || undefined,
         direccion: direccion.trim() || undefined,
@@ -73,233 +97,265 @@ export function PosClienteModal({
       setModoCrear(false);
       onClose();
     } catch (err: unknown) {
-      setErrorCrear(err instanceof Error ? err.message : 'Error al guardar el cliente.');
+      setErrorCrear(extraerMensajeError(err, 'Error al guardar el cliente.'));
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-[#0f1b3d] border border-white/10 rounded-2xl p-6 shadow-2xl relative">
+    <PosModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      bloqueado={isCreando}
+      maxWidthClass="max-w-lg"
+      titulo={modoCrear ? 'Nuevo Cliente de Mostrador' : 'Directorio de Clientes'}
+      subtitulo={
+        modoCrear
+          ? 'Registra datos del comprador (CC, NIT o RUT) para su factura de contado'
+          : 'Busca clientes existentes por CC / NIT / nombre o registra un comprador de mostrador'
+      }
+      iconeSlot={modoCrear ? <UserPlus className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+      headerRight={
         <button
           type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 text-white/40 hover:text-white text-lg cursor-pointer"
+          onClick={() => {
+            setErrorCrear(null);
+            setModoCrear(!modoCrear);
+          }}
+          className="px-3 py-1.5 rounded-xl superficie-control hover:border-brand-500/35 text-xs font-semibold text-brand-600 dark:text-brand-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
-          &times;
+          {modoCrear ? (
+            <>
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Buscar Existente</span>
+            </>
+          ) : (
+            <>
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Registrar Nuevo</span>
+            </>
+          )}
         </button>
-
-        <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
-          <div>
-            <h3 className="font-[family-name:var(--font-anton)] text-[#e3b341] text-xl tracking-wide uppercase">
-              {modoCrear ? 'Nuevo Cliente' : 'Directorio de Clientes'}
-            </h3>
-            <p className="text-xs text-white/60">
-              {modoCrear
-                ? 'Registra datos del cliente para su factura'
-                : 'Busca por CC / NIT o nombre, o registra un cliente nuevo'}
-            </p>
+      }
+      footer={
+        modoCrear ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setModoCrear(false)}
+              disabled={isCreando}
+              className="btn-3d btn-3d-neutro px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"
+            >
+              Volver
+            </button>
+            <button
+              type="submit"
+              form="pos-crear-cliente-form"
+              disabled={isCreando}
+              className="btn-3d btn-3d-panel px-5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"
+            >
+              {isCreando ? 'Guardando...' : 'Guardar y Asignar'}
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      {!modoCrear ? (
+        /* ========================================================
+           BUSCAR CLIENTE
+           ======================================================== */
+        <div className="space-y-4">
+          <div className="relative">
+            <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={terminoBusqueda}
+              onChange={(e) => onCambiarTerminoBusqueda(e.target.value)}
+              placeholder="Buscar por cédula, NIT, nombre o razón social..."
+              autoFocus
+              className="panel-input pl-10 pr-4 py-2.5 text-xs"
+            />
           </div>
-          <button
-            type="button"
-            onClick={() => setModoCrear(!modoCrear)}
-            className="px-3 py-1.5 rounded-xl bg-[#14213D] hover:bg-[#1a2b50] border border-white/10 text-xs font-[family-name:var(--font-ui)] text-[#e3b341] uppercase cursor-pointer transition-colors"
-          >
-            {modoCrear ? '← Buscar Existente' : '+ Registrar Nuevo'}
-          </button>
-        </div>
 
-        {!modoCrear ? (
-          /* ========================================================
-             BUSCAR CLIENTE
-             ======================================================== */
-          <div className="space-y-4">
-            {/* Input de Búsqueda */}
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 text-sm">
-                🔍
-              </span>
-              <input
-                type="text"
-                value={terminoBusqueda}
-                onChange={(e) => onCambiarTerminoBusqueda(e.target.value)}
-                placeholder="Buscar por cédula, NIT, nombre o razón social..."
-                autoFocus
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0a1124] border border-white/20 text-white placeholder:text-white/40 text-sm focus:outline-none focus:border-[#e3b341]"
-              />
+          {errorBusqueda && (
+            <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{errorBusqueda}</span>
             </div>
+          )}
 
-            {/* Lista de resultados */}
-            <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-              {isBuscando ? (
-                <div className="py-6 text-center text-xs text-white/40 font-[family-name:var(--font-ui)]">
-                  Buscando clientes en el sistema...
-                </div>
-              ) : clientesEncontrados.length === 0 && terminoBusqueda.length >= 2 ? (
-                <div className="py-6 text-center text-xs text-white/40">
-                  No se encontraron clientes con ese criterio.
-                </div>
-              ) : (
-                clientesEncontrados.map((cli) => (
+          <div className="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            {!esTerminoValido ? (
+              <PosEstadoVacio
+                icono={<Search className="w-5 h-5" />}
+                titulo="Escribe al menos 2 caracteres para buscar"
+                descripcion="Puedes consultar por número de cédula, NIT, razón social o correo electrónico."
+              />
+            ) : isBuscando ? (
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-text-muted">
+                <Loader2 className="w-5 h-5 animate-spin text-brand-500" />
+                <span>Buscando clientes en el directorio...</span>
+              </div>
+            ) : clientesEncontrados.length === 0 && yaBusco ? (
+              <PosEstadoVacio
+                icono={<Users className="w-5 h-5" />}
+                titulo="No se encontraron clientes con ese criterio"
+                descripcion="Verifica el documento o regístralo inmediatamente para continuar con la venta."
+                accion={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const limpio = terminoBusqueda.trim();
+                      if (/^\d+$/.test(limpio)) {
+                        setNumeroDocumento(limpio);
+                      } else if (limpio.length > 0) {
+                        setNombreRazonSocial(limpio);
+                      }
+                      setModoCrear(true);
+                    }}
+                    className="btn-3d btn-3d-panel px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Registrar nuevo cliente</span>
+                  </button>
+                }
+              />
+            ) : (
+              clientesEncontrados.map((cli) => {
+                const seleccionado = clienteActual?.id === cli.id;
+                return (
                   <div
                     key={cli.id}
                     onClick={() => {
                       onSeleccionarCliente(cli);
                       onClose();
                     }}
-                    className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                      clienteActual?.id === cli.id
-                        ? 'bg-[#e3b341]/10 border-[#e3b341]'
-                        : 'bg-[#0a1124] hover:bg-[#14213D] border-white/5'
+                    className={`p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                      seleccionado
+                        ? 'bg-brand-500/15 border border-brand-500/35'
+                        : 'vidrio hover:border-brand-500/30'
                     }`}
                   >
-                    <div>
-                      <h5 className="text-xs font-semibold text-white">{cli.nombreRazonSocial}</h5>
-                      <p className="text-[11px] text-white/50 font-mono">
-                        {cli.tipoDocumento}: {cli.numeroDocumento} · {cli.tipoCliente}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h5 className="text-xs font-semibold text-text truncate">
+                          {cli.nombreRazonSocial}
+                        </h5>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full superficie-control text-brand-600 dark:text-brand-300 font-semibold shrink-0">
+                          {cli.tipoCliente === 'B2B' ? 'Empresa B2B (Contado en POS)' : 'Mostrador B2C'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-text-muted font-mono mt-0.5">
+                        {cli.tipoDocumento}: {cli.numeroDocumento}
                       </p>
                     </div>
-                    <span className="text-xs text-[#e3b341] font-bold font-[family-name:var(--font-ui)]">
-                      Elegir &rarr;
+                    <span className="text-xs text-brand-600 dark:text-brand-300 font-semibold inline-flex items-center gap-1 shrink-0">
+                      <span>Elegir</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
-        ) : (
-          /* ========================================================
-             CREAR CLIENTE NUEVO
-             ======================================================== */
-          <form onSubmit={handleSubmitNuevoCliente} className="space-y-3">
-            {errorCrear && (
-              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
-                {errorCrear}
-              </div>
+                );
+              })
             )}
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Tipo Documento
-                </label>
-                <select
-                  value={tipoDocumento}
-                  onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT' | 'RUT')}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                >
-                  <option value="CC">Cédula de Ciudadanía (CC)</option>
-                  <option value="NIT">NIT (Empresas)</option>
-                  <option value="RUT">RUT</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Número Documento *
-                </label>
-                <input
-                  type="text"
-                  value={numeroDocumento}
-                  onChange={(e) => setNumeroDocumento(e.target.value)}
-                  placeholder="1020304050"
-                  required
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                />
-              </div>
+          </div>
+        </div>
+      ) : (
+        /* ========================================================
+           CREAR CLIENTE NUEVO DE MOSTRADOR (B2C)
+           ======================================================== */
+        <form id="pos-crear-cliente-form" onSubmit={handleSubmitNuevoCliente} className="space-y-3.5">
+          {errorCrear && (
+            <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{errorCrear}</span>
             </div>
+          )}
 
-            <div>
-              <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                Nombre Completo o Razón Social *
-              </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <PosCampo etiqueta="Tipo Documento" htmlFor="pos-cli-tipo-doc">
+              <select
+                id="pos-cli-tipo-doc"
+                value={tipoDocumento}
+                onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT')}
+                className="panel-input text-xs"
+              >
+                {TIPOS_DOCUMENTO_MOSTRADOR_POS.map((doc) => (
+                  <option key={doc.valor} value={doc.valor}>
+                    {doc.etiqueta}
+                  </option>
+                ))}
+              </select>
+            </PosCampo>
+
+            <PosCampo etiqueta="Número Documento" htmlFor="pos-cli-num-doc" requerido>
               <input
+                id="pos-cli-num-doc"
                 type="text"
-                value={nombreRazonSocial}
-                onChange={(e) => setNombreRazonSocial(e.target.value)}
-                placeholder="Ej. Juan Pérez o Distribuidora SAS"
+                value={numeroDocumento}
+                onChange={(e) => setNumeroDocumento(e.target.value)}
+                placeholder="1020304050"
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
+                className="panel-input text-xs"
               />
-            </div>
+            </PosCampo>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Tipo de Cliente
-                </label>
-                <select
-                  value={tipoCliente}
-                  onChange={(e) => setTipoCliente(e.target.value as 'B2C' | 'B2B')}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                >
-                  <option value="B2C">B2C (Persona Natural)</option>
-                  <option value="B2B">B2B (Corporativo / Empresa)</option>
-                </select>
-              </div>
+          <PosCampo
+            etiqueta="Nombre Completo o Razón Social"
+            htmlFor="pos-cli-nombre"
+            requerido
+          >
+            <input
+              id="pos-cli-nombre"
+              type="text"
+              value={nombreRazonSocial}
+              onChange={(e) => setNombreRazonSocial(e.target.value)}
+              placeholder="Ej. Juan Pérez o Distribuidora SAS"
+              required
+              className="panel-input text-xs"
+            />
+          </PosCampo>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Teléfono {tipoCliente === 'B2B' && '*'}
-                </label>
-                <input
-                  type="tel"
-                  value={telefono}
-                  onChange={(e) => setTelefono(e.target.value)}
-                  placeholder="3001234567"
-                  required={tipoCliente === 'B2B'}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                />
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <PosCampo etiqueta="Teléfono (Opcional)" htmlFor="pos-cli-tel">
+              <input
+                id="pos-cli-tel"
+                type="tel"
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+                placeholder="3001234567"
+                className="panel-input text-xs"
+              />
+            </PosCampo>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Correo Electrónico
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="cliente@email.com"
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                />
-              </div>
+            <PosCampo etiqueta="Correo Electrónico (Opcional)" htmlFor="pos-cli-email">
+              <input
+                id="pos-cli-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="cliente@email.com"
+                className="panel-input text-xs"
+              />
+            </PosCampo>
+          </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-white/70 mb-1 font-[family-name:var(--font-ui)] uppercase">
-                  Dirección {tipoCliente === 'B2B' && '*'}
-                </label>
-                <input
-                  type="text"
-                  value={direccion}
-                  onChange={(e) => setDireccion(e.target.value)}
-                  placeholder="Calle 100 # 15-20"
-                  required={tipoCliente === 'B2B'}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0a1124] border border-white/20 text-white text-xs focus:outline-none focus:border-[#e3b341]"
-                />
-              </div>
-            </div>
+          <PosCampo etiqueta="Dirección (Opcional)" htmlFor="pos-cli-dir">
+            <input
+              id="pos-cli-dir"
+              type="text"
+              value={direccion}
+              onChange={(e) => setDireccion(e.target.value)}
+              placeholder="Calle 100 # 15-20"
+              className="panel-input text-xs"
+            />
+          </PosCampo>
 
-            <div className="flex items-center gap-3 pt-3">
-              <button
-                type="button"
-                onClick={() => setModoCrear(false)}
-                className="w-1/3 py-2.5 rounded-xl border border-white/10 text-white/60 hover:text-white text-xs font-[family-name:var(--font-ui)] uppercase cursor-pointer"
-              >
-                Volver
-              </button>
-              <button
-                type="submit"
-                disabled={isCreando}
-                className="w-2/3 py-2.5 rounded-xl bg-[#e3b341] hover:bg-[#e9b949] text-black font-[family-name:var(--font-ui)] text-xs font-bold uppercase cursor-pointer shadow-[0_3px_0_#b88a1f] active:translate-y-0.5 active:shadow-none"
-              >
-                {isCreando ? 'Guardando...' : 'Guardar y Asignar'}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <div className="p-2.5 rounded-xl superficie-control flex items-start gap-2 text-[11px] text-text-muted leading-relaxed">
+            <Info className="w-3.5 h-3.5 text-brand-500 shrink-0 mt-0.5" />
+            <span>{AVISO_REGISTRO_MOSTRADOR_POS}</span>
+          </div>
+        </form>
+      )}
+    </PosModalShell>
   );
 }

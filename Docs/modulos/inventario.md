@@ -362,6 +362,9 @@ Prefijo general de montaje en `main.ts`: `/inventario`.
 | `POST` | `/inventario/entradas/:id/anular`    | `inventario:escribir`             | `anularEntradaController`          | `AnularEntradaInventarioUseCase`    | `anularEntradaSchema`            | 200, 400, 401, 403, 404, 409      |
 | `POST` | `/inventario/salidas`                | `inventario:registrar-movimiento` | `registrarSalidaController`        | `RegistrarSalidaInventarioUseCase`  | `registrarSalidaSchema`          | 201, 400, 401, 403, 404, 409, 422 |
 | `POST` | `/inventario/ajustes`                | `inventario:ajustar-stock`        | `ajustarInventarioController`      | `AjustarInventarioUseCase`          | `ajustarInventarioSchema`        | 200, 400, 401, 403, 404, 409, 422 |
+| `GET`  | `/inventario/transferencias/destinos`| `inventario:registrar-movimiento` | `listarSucursalesDestinoTransferenciaController` | `ListarSucursalesDestinoTransferenciaUseCase` | `destinosTransferenciaQuerySchema` | 200, 400, 401, 403                |
+| `GET`  | `/inventario/transferencias`         | `inventario:registrar-movimiento` | `listarMovimientosTransferenciaController` | `ListarMovimientosTransferenciaUseCase` | `filtrosMovimientosTransferenciaSchema` | 200, 400, 401, 403                |
+| `POST` | `/inventario/transferencias`         | `inventario:registrar-movimiento` | `transferirMercanciaController`    | `TransferirMercanciaUseCase`        | `transferirMercanciaSchema`      | 200, 400, 401, 403, 404, 409, 422 |
 | `GET`  | `/inventario/kardex`                 | `inventario:ver-kardex`           | `consultarKardexController`        | `ConsultarKardexUseCase`            | `filtrosKardexSchema`            | 200, 400, 401, 403                |
 | `GET`  | `/inventario/kardex/exportar-csv`    | `inventario:ver-kardex`           | `exportarKardexCsvController`      | `ExportarKardexCsvUseCase`          | `filtrosExportarKardexSchema`    | 200, 400, 401, 403                |
 
@@ -386,6 +389,10 @@ Prefijo general de montaje en `main.ts`: `/inventario`.
   - `cambiarEstadoProductoSchema`: `{ isActive: boolean }`
   - `listarProductosSchema`: query params con `buscar?`, `categoriaId?`, `proveedorId?`,
     `isActive?`, `limite`, `offset`.
+- **Transferencias entre sucursales** ([movimiento-inventario.schema.ts](../../Shared/contracts/src/inventario/movimiento-inventario.schema.ts)):
+  - `destinosTransferenciaQuerySchema`: `{ sucursalOrigenId: coerce.number().int().positive() }` para `GET /inventario/transferencias/destinos` (retorna `[{ id, nombre }]` de sucursales activas excluyendo el origen; solo lectura, sin auditoría).
+  - `filtrosMovimientosTransferenciaSchema` y `movimientosTransferenciaPaginadosSchema`: consulta paginada `GET /inventario/transferencias` de traslados enviados y recibidos por sede, resolviendo los nombres reales de origen y destino con aislamiento RNF-ADM-04.
+  - `transferirMercanciaSchema` y `transferirMercanciaResponseSchema`: traslado atómico con doble movimiento en Kardex y auditoría `transferir_mercancia`.
 
 ---
 

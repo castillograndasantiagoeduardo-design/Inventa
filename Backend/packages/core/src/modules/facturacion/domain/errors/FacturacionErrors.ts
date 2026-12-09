@@ -7,6 +7,15 @@ export class DatosClienteB2BIncompletosError extends DomainError {
   }
 }
 
+export class RolNoAutorizadoCrearClienteB2BError extends DomainError {
+  public readonly code = 'ROL_NO_AUTORIZADO_CREAR_CLIENTE_B2B';
+  constructor(
+    mensaje = 'El rol de cajero de mostrador solo está autorizado para registrar clientes de contado (B2C). La vinculación de empresas corporativas (B2B) corresponde al canal B2B o a Administración.',
+  ) {
+    super(mensaje);
+  }
+}
+
 export class ClienteNoEncontradoError extends DomainError {
   public readonly code = 'CLIENTE_NO_ENCONTRADO';
   constructor() {
@@ -197,5 +206,88 @@ export class MotivoRechazoRequeridoError extends DomainError {
   public readonly code = 'MOTIVO_RECHAZO_REQUERIDO';
   constructor() {
     super('Para rechazar un aviso de pago debes indicar un motivo (mínimo 5 caracteres).');
+  }
+}
+
+export class NitDigitoVerificacionInvalidoError extends DomainError {
+  public readonly code = 'NIT_DV_INVALIDO';
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+export class ClienteBloqueadoPorMoraError extends DomainError {
+  public readonly code = 'CLIENTE_BLOQUEADO_POR_MORA';
+  constructor(diasMora: number) {
+    super(
+      `El cupo de crédito del cliente se encuentra bloqueado automáticamente ($0 disponibles) por presentar ${diasMora} día(s) de mora activa. Solo se permiten compras de contado o transferencia hasta normalizar la cartera.`,
+    );
+  }
+}
+
+export class HabeasDataRequeridoError extends DomainError {
+  public readonly code = 'HABEAS_DATA_REQUERIDO';
+  constructor(mensaje?: string) {
+    super(mensaje ??
+      'Es obligatoria la autorización expresa de Habeas Data (Ley 1266 / Ley 1581) para consultar centrales de riesgo.',
+    );
+  }
+}
+
+export class SoportesCreditoIncompletosError extends DomainError {
+  public readonly code = 'SOPORTES_CREDITO_INCOMPLETOS';
+  constructor(mensaje = 'Debes adjuntar o referenciar tanto el RUT actualizado como el certificado de Cámara de Comercio.') {
+    super(mensaje);
+  }
+}
+
+export class SolicitudCreditoNoEncontradaError extends DomainError {
+  public readonly code = 'SOLICITUD_CREDITO_NO_ENCONTRADA';
+  constructor() {
+    super('La solicitud de estudio de crédito (underwriting) no existe.');
+  }
+}
+
+export class PagareElectronicoInvalidoError extends DomainError {
+  public readonly code = 'PAGARE_ELECTRONICO_INVALIDO';
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+export class FacturaElectronicaRechazadaDianError extends DomainError {
+  public readonly code = 'FACTURA_RECHAZADA_DIAN';
+  public readonly codigoDian: string;
+  constructor(codigoDian: string, mensajeDian: string) {
+    super(`[DIAN ${codigoDian}] ${mensajeDian}`);
+    this.codigoDian = codigoDian;
+  }
+}
+
+export class FacturaElectronicaNoEncontradaError extends DomainError {
+  public readonly code = 'FACTURA_ELECTRONICA_NO_ENCONTRADA';
+  constructor() {
+    super('Esta factura aún no cuenta con documento electrónico validado ante la DIAN.');
+  }
+}
+
+export class TransicionRadianInvalidaError extends DomainError {
+  public readonly code = 'RADIAN_TRANSICION_INVALIDA';
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+export class AvisoLey2157NoProcedeError extends DomainError {
+  public readonly code = 'AVISO_LEY2157_NO_PROCEDE';
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}
+
+export class SimulacionSandboxNoPermitidaError extends DomainError {
+  public readonly code = 'SIMULACION_SANDBOX_NO_PERMITIDA';
+  constructor(mensaje = 'El simulador de paso del tiempo está apagado. Es solo para demostraciones: actívalo con B2B_SANDBOX_SIMULADOR_ACTIVO=true en el .env del backend.') {
+    super(mensaje);
   }
 }

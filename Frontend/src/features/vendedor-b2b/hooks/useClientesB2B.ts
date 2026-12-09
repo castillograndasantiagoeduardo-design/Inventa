@@ -19,6 +19,12 @@ const ESTADO_INICIAL_FORM: CrearClienteInput = {
   email: '',
   telefono: '',
   direccion: '',
+  granContribuyente: false,
+  responsableIva: true,
+  autorretenedor: false,
+  regimenTributario: 'ordinario',
+  agenteRetenedorIca: false,
+  actividadCiiu: '',
   solicitarCredito: false,
   gananciaNetaMensual: undefined,
   antiguedadEmpresaMeses: undefined,
@@ -65,10 +71,10 @@ export function useClientesB2B() {
         void cargarClientes(undefined, true);
       }
     };
-    window.addEventListener('focus', refrescar);
+    globalThis.addEventListener('focus', refrescar);
     document.addEventListener('visibilitychange', refrescar);
     return () => {
-      window.removeEventListener('focus', refrescar);
+      globalThis.removeEventListener('focus', refrescar);
       document.removeEventListener('visibilitychange', refrescar);
     };
   }, [cargarClientes]);

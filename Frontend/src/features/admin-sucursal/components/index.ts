@@ -50,3 +50,4 @@ export * from './BranchCotizacionesB2BPanel';
 export * from './staff';
 export * from './reports';
 export * from './assets';
+export * from './transfers';

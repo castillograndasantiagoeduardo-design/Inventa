@@ -22,6 +22,7 @@ export class Producto {
     public readonly stockMinimo?: number,
     public readonly estadoStock?: 'optimo' | 'bajo' | 'agotado',
     public readonly proveedorNombre?: string | null,
+    public readonly tarifaIva: number = 19,
   ) {
     this.advertencia =
       advertencia !== undefined
@@ -56,6 +57,7 @@ export class Producto {
       this.stockMinimo,
       this.estadoStock,
       this.proveedorNombre,
+      this.tarifaIva,
     );
   }
 
@@ -77,6 +79,7 @@ export class Producto {
       this.stockMinimo,
       this.estadoStock,
       this.proveedorNombre,
+      this.tarifaIva,
     );
   }
 }

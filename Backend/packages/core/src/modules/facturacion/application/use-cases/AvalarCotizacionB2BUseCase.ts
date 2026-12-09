@@ -1,12 +1,16 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
 import { CotizacionB2B } from '../../domain/entities/CotizacionB2B.ts';
 import {
+  ClienteNoEncontradoError,
   CotizacionEstadoInvalidoError,
   CotizacionNoEncontradaError,
   CotizacionStockInsuficienteParaAvalError,
   CotizacionVencidaError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { ICotizacionB2BRepository } from '../../domain/repositories/ICotizacionB2BRepository.ts';
+import type { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
+import type { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
+import { verificarCreditoDisponibleB2B } from '../services/VerificadorCreditoB2B.ts';
 import { ResolverAlcanceSucursalUseCase } from '../../../autenticacion/application/use-cases/ResolverAlcanceSucursalUseCase.ts';
 import { SucursalFueraDeAlcanceError } from '../../../autenticacion/domain/errors/AlcanceErrors.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
@@ -36,6 +40,8 @@ export class AvalarCotizacionB2BUseCase {
     private readonly cotizacionRepository: ICotizacionB2BRepository,
     private readonly resolverAlcance: ResolverAlcanceSucursalUseCase,
     private readonly auditor: IAuditor,
+    private readonly clienteRepository?: IClienteRepository,
+    private readonly carteraRepository?: ICarteraRepository,
   ) {}
 
   public async execute(request: AvalarCotizacionB2BRequest): Promise<AvalarCotizacionB2BResponse> {
@@ -75,6 +81,23 @@ export class AvalarCotizacionB2BUseCase {
           )
           .join(', ');
         return Result.fail(new CotizacionStockInsuficienteParaAvalError(resumen));
+      }
+
+      // Revalidación de crédito al avalar: entre la cotización y el aval el cliente pudo caer
+      // en mora o consumir su cupo con otra factura.
+      if (cotizacion.medioPagoSugerido === 'credito_corporativo' && this.clienteRepository) {
+        const cliente = await this.clienteRepository.findById(cotizacion.clienteId);
+        if (!cliente) {
+          return Result.fail(new ClienteNoEncontradoError());
+        }
+        const verificacion = await verificarCreditoDisponibleB2B(
+          cliente,
+          cotizacion.total,
+          this.carteraRepository,
+        );
+        if (verificacion.isFailure) {
+          return Result.fail(verificacion.error);
+        }
       }
     }
 

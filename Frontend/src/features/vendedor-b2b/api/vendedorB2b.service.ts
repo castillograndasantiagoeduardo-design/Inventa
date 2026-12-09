@@ -1,9 +1,5 @@
 /**
  * vendedorB2b.service.ts — Implementación del servicio de comunicación HTTP para Vendedor B2B.
- *
- * Principios aplicados:
- * - DIP: Inyecta IHttpClient (apiClient por defecto).
- * - SRP: Encapsula la comunicación REST con endpoints de inventario y facturación B2B.
  */
 
 import { IHttpClient, apiClient } from '@/lib/api';
@@ -14,20 +10,24 @@ import type {
   CrearClienteInput,
   CrearClienteResultadoDto,
   CrearCotizacionB2BInput,
+  EmitirFacturaDianOpcionesInput,
   EvaluacionCreditoB2BDto,
   FacturaDto,
+  FacturaElectronicaDianDto,
   FacturarCotizacionResultadoDto,
   MedioPago,
   ProductoResponse,
   ProductoCatalogoB2B,
+  RegistrarEventoRadianInput,
+  RegistrarEventoRadianResultadoDto,
   SimularCreditoB2BInput,
+  ValidacionNitDto,
 } from '../types';
-import type { StockSucursalResponseDTO } from '@inventa/contracts';
+import type { ConfiguracionFiscalPublicaDto, StockSucursalResponseDTO } from '@inventa/contracts';
 
 export class VendedorB2bService implements IVendedorB2bService {
   constructor(private readonly http: IHttpClient = apiClient) {}
 
-  /** Catálogo activo con el stock real de la sede del vendedor (las ventas B2B salen de ella). */
   public async obtenerProductos(
     sucursalId: number,
     params?: { texto?: string; categoriaId?: number },
@@ -55,7 +55,9 @@ export class VendedorB2bService implements IVendedorB2bService {
 
   public async obtenerCategorias(): Promise<Array<{ id: number; nombre: string }>> {
     try {
-      const response = await this.http.get<Array<{ id: number; nombre: string }> | { items: Array<{ id: number; nombre: string }> }>('/inventario/categorias');
+      const response = await this.http.get<
+        Array<{ id: number; nombre: string }> | { items: Array<{ id: number; nombre: string }> }
+      >('/inventario/categorias');
       if (Array.isArray(response)) return response;
       if (response && Array.isArray((response as { items?: Array<{ id: number; nombre: string }> }).items)) {
         return (response as { items: Array<{ id: number; nombre: string }> }).items;
@@ -67,7 +69,7 @@ export class VendedorB2bService implements IVendedorB2bService {
   }
 
   public async buscarClientes(texto?: string): Promise<ClienteDto[]> {
-    const params: Record<string, string | number> = { limite: 30 };
+    const params: Record<string, string | number> = { limite: 50 };
     if (texto && texto.trim()) {
       params.texto = texto.trim();
     }
@@ -82,15 +84,23 @@ export class VendedorB2bService implements IVendedorB2bService {
     return [];
   }
 
-  public async crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto> {
+  public obtenerParametrosFiscales(): Promise<ConfiguracionFiscalPublicaDto> {
+    return this.http.get<ConfiguracionFiscalPublicaDto>('/ventas/parametros-fiscales');
+  }
+
+  public validarNitColombia(nit: string): Promise<ValidacionNitDto> {
+    return this.http.post<ValidacionNitDto>('/ventas/clientes/validar-nit', { nit });
+  }
+
+  public crearCliente(cliente: CrearClienteInput): Promise<CrearClienteResultadoDto> {
     return this.http.post<CrearClienteResultadoDto>('/ventas/clientes', cliente);
   }
 
-  public async simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
+  public simularCreditoB2B(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto> {
     return this.http.post<EvaluacionCreditoB2BDto>('/ventas/clientes/simular-credito', payload);
   }
 
-  public async crearCotizacionB2B(payload: CrearCotizacionB2BInput): Promise<CotizacionB2BDto> {
+  public crearCotizacionB2B(payload: CrearCotizacionB2BInput): Promise<CotizacionB2BDto> {
     return this.http.post<CotizacionB2BDto>('/ventas/cotizaciones-b2b', payload);
   }
 
@@ -103,7 +113,7 @@ export class VendedorB2bService implements IVendedorB2bService {
     }
   }
 
-  public async facturarCotizacionB2B(
+  public facturarCotizacionB2B(
     cotizacionId: string,
     payload?: { medioPago?: MedioPago; referenciaTransaccion?: string | null },
   ): Promise<FacturarCotizacionResultadoDto> {
@@ -113,11 +123,11 @@ export class VendedorB2bService implements IVendedorB2bService {
     );
   }
 
-  public async listarFacturasB2B(limite = 20): Promise<FacturaDto[]> {
+  public async listarFacturasB2B(limite = 30): Promise<FacturaDto[]> {
     try {
       const response = await this.http.get<FacturaDto[] | { items: FacturaDto[] }>(
         '/ventas/facturas',
-        { params: { limite } },
+        { params: { limite, tipo: 'B2B' } },
       );
       if (Array.isArray(response)) return response;
       if (response && Array.isArray((response as { items?: FacturaDto[] }).items)) {
@@ -127,6 +137,30 @@ export class VendedorB2bService implements IVendedorB2bService {
     } catch {
       return [];
     }
+  }
+
+  public obtenerFacturaDian(facturaId: string): Promise<FacturaElectronicaDianDto> {
+    return this.http.get<FacturaElectronicaDianDto>(`/ventas/facturas/${facturaId}/dian`);
+  }
+
+  public emitirFacturaDian(
+    facturaId: string,
+    opciones?: EmitirFacturaDianOpcionesInput,
+  ): Promise<FacturaElectronicaDianDto> {
+    return this.http.post<FacturaElectronicaDianDto>(
+      `/ventas/facturas/${facturaId}/dian/emitir`,
+      opciones ?? {},
+    );
+  }
+
+  public registrarEventoRadian(
+    facturaId: string,
+    payload: RegistrarEventoRadianInput,
+  ): Promise<RegistrarEventoRadianResultadoDto> {
+    return this.http.post<RegistrarEventoRadianResultadoDto>(
+      `/ventas/facturas/${facturaId}/radian/eventos`,
+      payload,
+    );
   }
 }
 

@@ -169,6 +169,16 @@ export class DrizzleMovimientoInventarioRepository implements IMovimientoInventa
       }
     }
 
+    if (filtros.texto && filtros.texto.trim().length > 0) {
+      const q = filtros.texto.trim();
+      conditions.push(
+        or(
+          like(productos.sku, `%${q}%`),
+          like(productos.nombre, `%${q}%`),
+        )!,
+      );
+    }
+
     if (filtros.sucursalId !== undefined) {
       conditions.push(eq(movimientos_inventario.sucursal_id, filtros.sucursalId));
     } else if (filtros.sucursalIds && filtros.sucursalIds.length > 0) {
@@ -196,6 +206,33 @@ export class DrizzleMovimientoInventarioRepository implements IMovimientoInventa
         conditions.push(eq(movimientos_inventario.tipo, 'ajuste_salida'));
       } else if (filtros.tipo === 'devolucion') {
         conditions.push(isNotNull(movimientos_inventario.devolucion_id));
+      } else if (filtros.tipo === 'transferencia') {
+        conditions.push(
+          or(
+            and(
+              eq(movimientos_inventario.tipo, 'salida'),
+              like(movimientos_inventario.motivo, 'Transferencia a sucursal %'),
+            ),
+            and(
+              eq(movimientos_inventario.tipo, 'entrada'),
+              like(movimientos_inventario.motivo, 'Transferencia desde sucursal %'),
+            ),
+          )!,
+        );
+      } else if (filtros.tipo === 'transferencia_salida') {
+        conditions.push(
+          and(
+            eq(movimientos_inventario.tipo, 'salida'),
+            like(movimientos_inventario.motivo, 'Transferencia a sucursal %'),
+          )!,
+        );
+      } else if (filtros.tipo === 'transferencia_entrada') {
+        conditions.push(
+          and(
+            eq(movimientos_inventario.tipo, 'entrada'),
+            like(movimientos_inventario.motivo, 'Transferencia desde sucursal %'),
+          )!,
+        );
       }
     }
 

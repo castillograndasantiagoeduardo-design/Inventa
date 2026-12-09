@@ -4,7 +4,20 @@
  * PosCobroModal.tsx — Pasarela de liquidación y cobro de la terminal POS.
  */
 
+import React from 'react';
+import {
+  Banknote,
+  CreditCard,
+  Smartphone,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+} from 'lucide-react';
 import type { MedioPago } from '../types/pos.types';
+import { DENOMINACIONES_EFECTIVO } from '../lib/pos.constants';
+import { formatoCOP } from '../lib/pos.format';
+import { PosModalShell } from './PosModalShell';
+import { PosCampo } from './PosCampo';
 
 interface PosCobroModalProps {
   isOpen: boolean;
@@ -20,11 +33,22 @@ interface PosCobroModalProps {
   referenciaTransferencia: string;
   onCambiarReferenciaTransferencia: (ref: string) => void;
   cambioDevuelta: number;
+  faltanteEfectivo?: number;
   esPagoValido: boolean;
   isEmitiendo: boolean;
   errorEmision: string | null;
   onConfirmarCobro: () => void;
 }
+
+const MEDIOS_PAGO: ReadonlyArray<{
+  id: MedioPago;
+  etiqueta: string;
+  icono: React.ReactNode;
+}> = [
+  { id: 'efectivo', etiqueta: 'Efectivo', icono: <Banknote className="w-5 h-5" /> },
+  { id: 'tarjeta', etiqueta: 'Tarjeta', icono: <CreditCard className="w-5 h-5" /> },
+  { id: 'transferencia', etiqueta: 'Transferencia', icono: <Smartphone className="w-5 h-5" /> },
+];
 
 export function PosCobroModal({
   isOpen,
@@ -40,123 +64,121 @@ export function PosCobroModal({
   referenciaTransferencia,
   onCambiarReferenciaTransferencia,
   cambioDevuelta,
+  faltanteEfectivo,
   esPagoValido,
   isEmitiendo,
   errorEmision,
   onConfirmarCobro,
 }: PosCobroModalProps) {
-  if (!isOpen) return null;
-
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
-
-  // Nota: Se eliminó el auto-relleno forzado para permitir al cajero dejar el monto en 0 libremente.
+  const faltante =
+    typeof faltanteEfectivo === 'number'
+      ? faltanteEfectivo
+      : Math.max(0, totalVenta - montoEfectivoRecibido);
+  const montoCubierto = montoEfectivoRecibido >= totalVenta;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-[#0f1b3d] border border-white/10 rounded-2xl p-6 shadow-2xl relative select-none">
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 text-white/40 hover:text-white text-lg cursor-pointer"
-        >
-          &times;
-        </button>
-
-        {/* Encabezado */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-          <div>
-            <h3 className="font-[family-name:var(--font-anton)] text-[#e3b341] text-2xl tracking-wide uppercase">
-              Liquidación de Venta
-            </h3>
-            <p className="text-xs text-white/60">Selecciona el medio de pago y verifica el monto</p>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] text-white/40 uppercase block">Total a Cobrar</span>
-            <span className="font-[family-name:var(--font-anton)] text-2xl text-[#e3b341] tracking-wider">
-              {formatoCOP(totalVenta)}
-            </span>
-          </div>
+    <PosModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      bloqueado={isEmitiendo}
+      maxWidthClass="max-w-lg"
+      titulo="Liquidación de Venta"
+      subtitulo="Selecciona el medio de pago y verifica el monto"
+      iconeSlot={<CreditCard className="w-5 h-5" />}
+      headerRight={
+        <div className="px-3 py-1.5 rounded-xl superficie-control text-right">
+          <span className="text-[10px] text-text-muted uppercase tracking-wider block">
+            Total a Cobrar
+          </span>
+          <span className="font-titulos font-bold text-lg text-brand-600 dark:text-brand-300 tracking-tight tabular-nums">
+            {formatoCOP(totalVenta)}
+          </span>
         </div>
-
+      }
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isEmitiendo}
+            className="btn-3d btn-3d-neutro px-4 py-2.5 text-xs font-semibold cursor-pointer disabled:opacity-40"
+          >
+            Cancelar (ESC)
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmarCobro}
+            disabled={!esPagoValido || isEmitiendo}
+            className={`px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-all ${
+              !esPagoValido || isEmitiendo
+                ? 'superficie-control text-text-muted cursor-not-allowed opacity-60'
+                : 'btn-3d btn-3d-panel cursor-pointer'
+            }`}
+          >
+            {isEmitiendo ? (
+              <span>Emitiendo Factura...</span>
+            ) : (
+              <>
+                <span>Emitir y Facturar</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </>
+            )}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
         {errorEmision && (
-          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
-            {errorEmision}
+          <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/30 text-red-600 dark:text-red-300 text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorEmision}</span>
           </div>
         )}
 
         {/* Selector de Medios de Pago */}
-        <div className="grid grid-cols-3 gap-2.5 mb-5">
-          <button
-            type="button"
-            onClick={() => onCambiarMedioPago('efectivo')}
-            className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
-              medioPago === 'efectivo'
-                ? 'bg-[#e3b341]/20 border-[#e3b341] text-[#e3b341] shadow-md shadow-[#e3b341]/10'
-                : 'bg-[#14213D] border-white/10 text-white/70 hover:text-white'
-            }`}
-          >
-            <span className="text-xl">💵</span>
-            <span className="text-xs font-bold font-[family-name:var(--font-ui)] uppercase">
-              Efectivo
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onCambiarMedioPago('tarjeta')}
-            className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
-              medioPago === 'tarjeta'
-                ? 'bg-[#e3b341]/20 border-[#e3b341] text-[#e3b341] shadow-md shadow-[#e3b341]/10'
-                : 'bg-[#14213D] border-white/10 text-white/70 hover:text-white'
-            }`}
-          >
-            <span className="text-xl">💳</span>
-            <span className="text-xs font-bold font-[family-name:var(--font-ui)] uppercase">
-              Tarjeta
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onCambiarMedioPago('transferencia')}
-            className={`p-3 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
-              medioPago === 'transferencia'
-                ? 'bg-[#e3b341]/20 border-[#e3b341] text-[#e3b341] shadow-md shadow-[#e3b341]/10'
-                : 'bg-[#14213D] border-white/10 text-white/70 hover:text-white'
-            }`}
-          >
-            <span className="text-xl">📱</span>
-            <span className="text-xs font-bold font-[family-name:var(--font-ui)] uppercase">
-              Transferencia
-            </span>
-          </button>
+        <div className="grid grid-cols-3 gap-2.5">
+          {MEDIOS_PAGO.map((m) => {
+            const activo = medioPago === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onCambiarMedioPago(m.id)}
+                className={`p-3 rounded-xl flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
+                  activo
+                    ? 'bg-brand-500/15 border border-brand-500/35 text-brand-600 dark:text-brand-300 shadow-sm'
+                    : 'superficie-control text-text-muted hover:text-text'
+                }`}
+              >
+                {m.icono}
+                <span className="text-xs font-bold uppercase tracking-wide">{m.etiqueta}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Sección específica de Efectivo */}
         {medioPago === 'efectivo' && (
-          <div className="space-y-4 mb-5">
-            <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-semibold text-white/80 uppercase font-[family-name:var(--font-ui)]">
-                  Monto Recibido del Cliente (COP)
-                </label>
+          <div className="space-y-4">
+            <PosCampo
+              etiqueta="Monto Recibido del Cliente (COP)"
+              htmlFor="pos-monto-efectivo"
+              accionDerecha={
                 <button
                   type="button"
                   onClick={() => onCambiarMontoEfectivo(totalVenta)}
-                  className="text-[11px] text-[#e3b341] hover:underline font-[family-name:var(--font-ui)] cursor-pointer"
+                  className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 hover:underline cursor-pointer"
                 >
-                  Monto Exacto
+                  Monto exacto
                 </button>
-              </div>
-
+              }
+            >
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-sm">$</span>
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted font-semibold text-base pointer-events-none">
+                  $
+                </span>
                 <input
+                  id="pos-monto-efectivo"
                   type="number"
                   min={0}
                   step={500}
@@ -164,40 +186,50 @@ export function PosCobroModal({
                   onChange={(e) => onCambiarMontoEfectivo(parseFloat(e.target.value) || 0)}
                   placeholder="0"
                   autoFocus
-                  className="w-full pl-8 pr-4 py-3 rounded-xl bg-[#0a1124] border border-white/20 text-white font-[family-name:var(--font-anton)] text-2xl tracking-wider focus:outline-none focus:border-[#e3b341]"
+                  className="panel-input pl-9 pr-4 py-3 font-titulos text-2xl font-bold tracking-tight tabular-nums text-text"
                 />
               </div>
+            </PosCampo>
 
-              {/* Botones de billetes comunes */}
-              <div className="grid grid-cols-4 gap-2 mt-2">
-                {[10000, 20000, 50000, 100000].map((billete) => (
-                  <button
-                    key={billete}
-                    type="button"
-                    onClick={() => onAgregarDenominacion(billete)}
-                    className="py-1.5 px-2 rounded-lg bg-[#14213D] hover:bg-[#1a2b50] border border-white/10 text-white/80 hover:text-[#e3b341] text-[11px] font-[family-name:var(--font-ui)] transition-colors cursor-pointer"
-                  >
-                    +{formatoCOP(billete)}
-                  </button>
-                ))}
-              </div>
+            {/* Botones de billetes comunes */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {DENOMINACIONES_EFECTIVO.map((billete) => (
+                <button
+                  key={billete}
+                  type="button"
+                  onClick={() => onAgregarDenominacion(billete)}
+                  className="py-1.5 px-2 rounded-xl superficie-control hover:border-brand-500/35 text-text-muted hover:text-brand-600 dark:hover:text-brand-300 text-[11px] font-semibold tabular-nums transition-colors cursor-pointer"
+                >
+                  +{formatoCOP(billete)}
+                </button>
+              ))}
             </div>
 
             {/* Caja de Devuelta / Cambio */}
-            <div className="p-3.5 rounded-2xl bg-[#0a1124] border border-white/10 flex items-center justify-between">
+            <div className="p-3.5 rounded-2xl vidrio flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] uppercase font-bold text-white/50 tracking-wider font-[family-name:var(--font-ui)]">
+                <span className="text-[11px] uppercase font-bold text-text-muted tracking-wider block">
                   Cambio / Devuelta a Entregar
                 </span>
-                <p className="text-xs text-white/40">
-                  {montoEfectivoRecibido < totalVenta
-                    ? `Faltan ${formatoCOP(totalVenta - montoEfectivoRecibido)}`
-                    : 'Monto cubierto'}
+                <p className="text-xs text-text-muted mt-0.5 flex items-center gap-1">
+                  {!montoCubierto ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                      <span>Faltan {formatoCOP(faltante)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span>Monto cubierto</span>
+                    </>
+                  )}
                 </p>
               </div>
               <span
-                className={`font-[family-name:var(--font-anton)] text-2xl tracking-wider ${
-                  montoEfectivoRecibido >= totalVenta ? 'text-emerald-400' : 'text-red-400'
+                className={`font-titulos font-bold text-2xl tracking-tight tabular-nums ${
+                  montoCubierto
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-red-600 dark:text-red-400'
                 }`}
               >
                 {formatoCOP(cambioDevuelta)}
@@ -208,67 +240,38 @@ export function PosCobroModal({
 
         {/* Sección Tarjeta */}
         {medioPago === 'tarjeta' && (
-          <div className="mb-5 space-y-2">
-            <label className="block text-xs font-semibold text-white/80 uppercase font-[family-name:var(--font-ui)]">
-              Código de Aprobación / Referencia POS (Opcional)
-            </label>
+          <PosCampo
+            etiqueta="Código de Aprobación / Referencia POS (Opcional)"
+            htmlFor="pos-ref-tarjeta"
+          >
             <input
+              id="pos-ref-tarjeta"
               type="text"
               value={referenciaTarjeta}
               onChange={(e) => onCambiarReferenciaTarjeta(e.target.value)}
               placeholder="Ej. VOUCHER-948271"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#0a1124] border border-white/20 text-white placeholder:text-white/40 text-sm focus:outline-none focus:border-[#e3b341]"
+              className="panel-input text-xs"
             />
-          </div>
+          </PosCampo>
         )}
 
         {/* Sección Transferencia */}
         {medioPago === 'transferencia' && (
-          <div className="mb-5 space-y-2">
-            <label className="block text-xs font-semibold text-white/80 uppercase font-[family-name:var(--font-ui)]">
-              Referencia / Comprobante de Transferencia (Nequi, Daviplata, Bancolombia)
-            </label>
+          <PosCampo
+            etiqueta="Referencia / Comprobante de Transferencia (Nequi, Daviplata, Bancolombia)"
+            htmlFor="pos-ref-transferencia"
+          >
             <input
+              id="pos-ref-transferencia"
               type="text"
               value={referenciaTransferencia}
               onChange={(e) => onCambiarReferenciaTransferencia(e.target.value)}
               placeholder="Ej. M18920198"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#0a1124] border border-white/20 text-white placeholder:text-white/40 text-sm focus:outline-none focus:border-[#e3b341]"
+              className="panel-input text-xs"
             />
-          </div>
+          </PosCampo>
         )}
-
-        {/* Botones de Acción */}
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isEmitiendo}
-            className="w-1/3 py-3 rounded-xl border border-white/10 text-white/60 hover:text-white text-xs font-[family-name:var(--font-ui)] uppercase cursor-pointer"
-          >
-            Cancelar (ESC)
-          </button>
-          <button
-            type="button"
-            onClick={onConfirmarCobro}
-            disabled={!esPagoValido || isEmitiendo}
-            className={`w-2/3 py-3 rounded-xl font-[family-name:var(--font-ui)] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all ${
-              !esPagoValido || isEmitiendo
-                ? 'bg-white/10 text-white/40 border border-white/5 cursor-not-allowed'
-                : 'bg-[#e3b341] hover:bg-[#e9b949] text-black shadow-[0_4px_0_#b88a1f] active:translate-y-1 active:shadow-none'
-            }`}
-          >
-            {isEmitiendo ? (
-              <span>Emitiendo Factura...</span>
-            ) : (
-              <>
-                <span>Emitir y Facturar</span>
-                <span>&rarr;</span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
-    </div>
+    </PosModalShell>
   );
 }

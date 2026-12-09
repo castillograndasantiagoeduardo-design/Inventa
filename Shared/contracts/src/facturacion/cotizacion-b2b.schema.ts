@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MEDIOS_PAGO } from './factura.schema.ts';
+import type { DesgloseTributarioColombiaDto } from './tributario-colombia.schema.ts';
 
 export const ESTADOS_COTIZACION_B2B = [
   'borrador',
@@ -25,6 +26,7 @@ export const itemCotizacionB2BSchema = z.object({
   cantidad: z.number().int().positive({ message: 'La cantidad debe ser un entero positivo.' }),
   precioUnitario: z.number().nonnegative({ message: 'El precio unitario no puede ser negativo.' }),
   descuento: z.number().nonnegative({ message: 'El descuento no puede ser negativo.' }).default(0),
+  // La tarifa de IVA NO se recibe del cliente: el backend la toma siempre del catálogo de productos.
 });
 
 export const crearCotizacionB2BSchema = z.object({
@@ -76,6 +78,8 @@ export interface CotizacionB2BItemDto {
   precioUnitario: number;
   descuento: number;
   subtotal: number;
+  tarifaIva?: number;
+  valorIva?: number;
   stockBodegaActual?: number | null;
   tieneStockSuficiente?: boolean;
 }
@@ -93,6 +97,12 @@ export interface CotizacionB2BDto {
   subtotal: number;
   iva: number;
   total: number;
+  reteFuente?: number;
+  reteIva?: number;
+  reteIca?: number;
+  totalRetenciones?: number;
+  netoAPagar?: number;
+  desgloseTributario?: DesgloseTributarioColombiaDto | null;
   medioPagoSugerido: (typeof MEDIOS_PAGO)[number];
   referenciaPago: string | null;
   estado: EstadoCotizacionB2B;

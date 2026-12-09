@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { DevolucionVentaDto } from './devolucion-venta.schema.ts';
+import type { FacturaElectronicaDianDto } from './dian-radian.schema.ts';
 
 export const MEDIOS_PAGO = [
   'efectivo',
@@ -25,6 +26,7 @@ export const itemFacturaInputSchema = z.object({
     .number()
     .min(0, { message: 'El descuento no puede ser negativo.' })
     .default(0),
+  // La tarifa de IVA NO se recibe del cliente: el backend la toma siempre del catálogo de productos.
 });
 
 export const pagoFacturaInputSchema = z.object({
@@ -77,6 +79,8 @@ export interface FacturaItemDto {
   precioUnitario: number;
   descuento: number;
   subtotal: number;
+  tarifaIva?: number;
+  valorIva?: number;
 }
 
 export interface FacturaPagoDto {
@@ -101,6 +105,11 @@ export interface FacturaDto {
   subtotal: number;
   iva: number;
   total: number;
+  reteFuente?: number;
+  reteIva?: number;
+  reteIca?: number;
+  totalRetenciones?: number;
+  netoAPagar?: number;
   totalDevuelto?: number;
   totalNeto?: number;
   estado: EstadoFactura;
@@ -108,6 +117,7 @@ export interface FacturaDto {
   items: FacturaItemDto[];
   pagos: FacturaPagoDto[];
   devoluciones?: DevolucionVentaDto[];
+  dian?: FacturaElectronicaDianDto | null;
 }
 
 export interface FacturasPaginadasDto {

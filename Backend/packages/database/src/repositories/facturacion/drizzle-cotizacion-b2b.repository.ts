@@ -43,6 +43,11 @@ export class DrizzleCotizacionB2BRepository implements ICotizacionB2BRepository 
         subtotal: datos.cotizacion.subtotal.toFixed(2),
         iva: datos.cotizacion.iva.toFixed(2),
         total: datos.cotizacion.total.toFixed(2),
+        retefuente: datos.cotizacion.reteFuente.toFixed(2),
+        reteiva: datos.cotizacion.reteIva.toFixed(2),
+        reteica: datos.cotizacion.reteIca.toFixed(2),
+        total_retenciones: datos.cotizacion.totalRetenciones.toFixed(2),
+        neto_a_pagar: datos.cotizacion.netoAPagar.toFixed(2),
         medio_pago_sugerido: datos.cotizacion.medioPagoSugerido,
         referencia_pago: datos.cotizacion.referenciaPago,
         estado: datos.cotizacion.estado,
@@ -60,6 +65,8 @@ export class DrizzleCotizacionB2BRepository implements ICotizacionB2BRepository 
           precio_unitario: item.precioUnitario.toFixed(2),
           descuento: item.descuento.toFixed(2),
           subtotal: item.subtotal.toFixed(2),
+          tarifa_iva: item.tarifaIva.toFixed(2),
+          valor_iva: item.valorIva.toFixed(2),
         });
       }
     });

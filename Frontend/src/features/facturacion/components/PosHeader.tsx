@@ -1,151 +1,167 @@
 'use client';
 
 /**
- * PosHeader.tsx — Barra superior de control de la Terminal POS de Inventa.
+ * PosHeader.tsx — Barra superior operativa de la Terminal Punto de Venta (POS).
  *
- * Muestra la identidad de la sucursal, datos del cajero, estado de la caja
- * en tiempo real y accesos rápidos a alertas, historial y cierre de turno.
+ * Incluye selector de apariencia (8 paletas + slider de transparencia) y botón
+ * rápido de modo Claro/Oscuro homologados con el resto de paneles de Inventa.
+ *
+ * TODO (Backend RBAC): El rol cajero (rolId 3) no posee el permiso `administracion:gestionar-personal`
+ * (`GET/PUT /administracion/empleados`), por lo que la cápsula del operador muestra sus datos de
+ * sesión activa (`useAuth().usuario`). Cuando se habilite un endpoint de perfil propio para cajero
+ * (ej. `GET/PUT /autenticacion/perfil`), conectar aquí el modal de edición de contacto.
  */
 
-import React, { useEffect, useState } from 'react';
-import { Bell, Moon, Receipt, Sun } from 'lucide-react';
-import { InventaLogo } from '@/components/panel/InventaLogo';
-import { InventaWordmark } from '@/components/panel/InventaWordmark';
-import { SelectorPaleta } from '@/components/SelectorPaleta';
-import { AvatarMarca } from '@/features/marca';
+import React, { useState, useEffect } from 'react';
+import {
+  Sun,
+  Moon,
+  Building2,
+  ReceiptText,
+  Bell,
+  Lock,
+  KeyRound,
+  LogOut,
+  Clock,
+} from 'lucide-react';
 import { STORAGE_KEYS } from '@/lib/storage-keys';
+import { SelectorPaleta } from '@/features/admin-sucursal/components/SelectorPaleta';
+import { AvatarMarca } from '@/features/marca';
 import type { TurnoCajaDto } from '../types/pos.types';
+import { formatoCOP } from '../lib/pos.format';
 
 interface PosHeaderProps {
-  usuarioNombre: string;
-  usuarioEmail: string;
+  cajeroNombre: string;
   sucursalNombre: string;
-  turno: TurnoCajaDto | null;
+  turnoActivo: TurnoCajaDto | null;
+  efectivoEnCaja: number;
+  cantidadFacturas: number;
   onAbrirModalTurno: () => void;
-  onAbrirModalAlerta: () => void;
   onAbrirHistorial: () => void;
+  onAbrirAlertaAdmin: () => void;
   onLogout: () => void;
 }
 
 export function PosHeader({
-  usuarioNombre,
-  usuarioEmail,
+  cajeroNombre,
   sucursalNombre,
-  turno,
+  turnoActivo,
+  efectivoEnCaja,
+  cantidadFacturas,
   onAbrirModalTurno,
-  onAbrirModalAlerta,
   onAbrirHistorial,
+  onAbrirAlertaAdmin,
   onLogout,
 }: PosHeaderProps) {
-  const tieneTurnoAbierto = Boolean(
-    turno && (turno.estaAbierto === true || turno.fechaCierre === null),
-  );
-
-  const formatoCOP = (monto: number) =>
-    new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(monto);
-
-  const horaApertura = turno?.fechaApertura
-    ? new Date(turno.fechaApertura).toLocaleTimeString('es-CO', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : null;
-
+  const tieneTurno = Boolean(turnoActivo && turnoActivo.estaAbierto);
   const [modo, setModo] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
-    setModo(document.documentElement.classList.contains('light') ? 'light' : 'dark');
+    if (typeof window === 'undefined') return;
+    const m = (localStorage.getItem(STORAGE_KEYS.tema) as 'dark' | 'light') || 'dark';
+    setModo(m);
   }, []);
 
   const alternarModo = () => {
     const nuevo = modo === 'dark' ? 'light' : 'dark';
     setModo(nuevo);
     const d = document.documentElement;
-    d.classList.toggle('light', nuevo === 'light');
-    d.classList.toggle('dark', nuevo === 'dark');
-    try {
-      localStorage.setItem(STORAGE_KEYS.tema, nuevo);
-    } catch {}
+    if (nuevo === 'light') {
+      d.classList.add('light');
+      d.classList.remove('dark');
+    } else {
+      d.classList.add('dark');
+      d.classList.remove('light');
+    }
+    localStorage.setItem(STORAGE_KEYS.tema, nuevo);
   };
 
+  const horaApertura = turnoActivo?.fechaApertura
+    ? new Date(turnoActivo.fechaApertura).toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null;
+
   return (
-    <header className="h-16 px-4 vidrio-fuerte rounded-none border-x-0 border-t-0 flex items-center justify-between gap-3 select-none z-30">
-      {/* Lado izquierdo: Marca, Logo corporativo y Sucursal */}
-      <div className="flex items-center gap-3 min-w-0">
-        <AvatarMarca className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
-          <InventaLogo className="w-9 rounded-lg ring-1 ring-slate-900/10 dark:ring-white/20" />
-        </AvatarMarca>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="flex items-baseline gap-1.5">
-              <InventaWordmark className="text-lg text-text" />
-              <span className="font-titulos font-bold text-brand-600 dark:text-brand-400 text-sm tracking-wider uppercase">
-                POS
+    <header className="w-full px-4 sm:px-5 py-2.5 vidrio-fuerte border-b border-border flex flex-wrap items-center justify-between gap-3 select-none relative z-30">
+      {/* Lado Izquierdo: Identidad Inventa POS + Sede */}
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <AvatarMarca className="w-9 h-9 rounded-xl bg-brand-600 text-btn-primario-texto flex items-center justify-center font-titulos font-bold text-lg shadow-md">
+            I
+          </AvatarMarca>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-titulos text-base font-bold tracking-tight text-text uppercase">
+                INVENTA <span className="text-brand-500">POS</span>
               </span>
-            </h1>
-            <span className="px-2 py-0.5 rounded-full superficie-control text-[10px] text-text font-medium truncate max-w-[140px]">
-              {sucursalNombre || 'Sede Principal'}
-            </span>
+              <span className="text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/30">
+                Terminal Caja
+              </span>
+            </div>
+            <p className="text-xs text-text-muted flex items-center gap-1.5">
+              <Building2 className="w-3 h-3 text-brand-500 shrink-0" />
+              <span className="font-medium text-text">{sucursalNombre}</span>
+              <span>·</span>
+              <span>Operador: {cajeroNombre}</span>
+            </p>
           </div>
-          <p className="text-[11px] text-text-muted leading-none truncate">
-            Operador: <span className="text-text font-medium">{usuarioNombre || usuarioEmail}</span>
-          </p>
         </div>
       </div>
 
-      {/* Centro: Estado del Turno de Caja */}
-      <div className="flex items-center gap-3 shrink-0">
-        {tieneTurnoAbierto ? (
-          <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl superficie-control border-emerald-500/35">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-            </span>
-            <div className="text-left hidden sm:block">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                  Caja Abierta
-                </span>
-                <span className="text-[10px] text-text-muted">desde {horaApertura}</span>
-              </div>
-              <p className="text-[10px] text-text-muted">
-                Fondo base: <span className="text-text font-medium tabular-nums">{formatoCOP(turno?.fondoInicial || 0)}</span>
-              </p>
+      {/* Centro: Estado del Turno e Indicadores Rápidos */}
+      <div className="flex items-center gap-3">
+        {tieneTurno ? (
+          <div className="flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-300 uppercase tracking-wider">
+                Turno Abierto
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={onAbrirModalTurno}
-              className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-600 dark:text-red-300 text-[11px] font-semibold uppercase cursor-pointer transition-colors"
-              title="Cerrar turno de caja y realizar arqueo"
-            >
-              Cerrar Turno
-            </button>
+
+            {horaApertura && (
+              <>
+                <div className="h-4 w-px bg-border hidden md:block" />
+                <div className="text-xs hidden md:flex items-center gap-1 text-text-muted">
+                  <Clock className="w-3 h-3 text-emerald-500" />
+                  <span className="font-mono tabular-nums">{horaApertura}</span>
+                </div>
+              </>
+            )}
+
+            <div className="h-4 w-px bg-border" />
+            <div className="text-xs">
+              <span className="text-text-muted mr-1">En Caja:</span>
+              <span className="font-mono font-bold text-text tabular-nums">
+                {formatoCOP(efectivoEnCaja)}
+              </span>
+            </div>
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <div className="text-xs hidden sm:block">
+              <span className="text-text-muted mr-1">Ventas:</span>
+              <span className="font-mono font-bold text-brand-600 dark:text-brand-300 tabular-nums">
+                {cantidadFacturas}
+              </span>
+            </div>
           </div>
         ) : (
-          <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span className="text-xs font-semibold text-amber-600 dark:text-amber-300 uppercase tracking-wide hidden sm:inline">
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl superficie-control">
+            <span className="w-2 h-2 rounded-full bg-text-muted" />
+            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
               Turno No Iniciado
             </span>
-            <button
-              type="button"
-              onClick={onAbrirModalTurno}
-              className="btn-3d btn-3d-panel text-xs px-3 py-1 min-h-[32px]"
-            >
-              Abrir Turno
-            </button>
           </div>
         )}
       </div>
 
-      {/* Lado derecho: Apariencia (con slider de transparencia), Tema, Historial, Alertas y Salir */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Lado Derecho: Apariencia + Tema + Acciones Operativas */}
+      <div className="flex items-center gap-2">
+        {/* Selector de Paleta + Transparencia (idéntico al panel Admin) */}
         <SelectorPaleta />
 
+        {/* Botón Modo Claro / Oscuro */}
         <button
           type="button"
           onClick={alternarModo}
@@ -160,35 +176,62 @@ export function PosHeader({
           )}
         </button>
 
+        {/* Botón Historial Facturas */}
         <button
           type="button"
           onClick={onAbrirHistorial}
-          className="px-3 py-1.5 rounded-xl superficie-control text-text text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5"
-          title="Historial de comprobantes emitidos en el turno [F8]"
+          className="px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text transition-colors flex items-center gap-1.5 cursor-pointer"
+          title="Ver facturas emitidas en el turno (F8)"
         >
-          <Receipt className="w-3.5 h-3.5 text-brand-500" />
-          <span className="hidden xl:inline">Historial</span>
-          <span className="text-[10px] text-text-muted font-mono hidden sm:inline">[F8]</span>
+          <ReceiptText className="w-3.5 h-3.5 text-brand-500" />
+          <span className="hidden md:inline">Facturas</span>
+          <span className="text-[10px] text-text-muted font-mono hidden lg:inline">[F8]</span>
         </button>
 
+        {/* Botón Alerta a Admin de Sucursal */}
         <button
           type="button"
-          onClick={onAbrirModalAlerta}
-          className="px-3 py-1.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5"
-          title="Emitir alerta operativa al Administrador de Sucursal [F9]"
+          onClick={onAbrirAlertaAdmin}
+          className="px-3 py-1.5 rounded-xl superficie-control hover:border-brand-500/40 text-xs font-medium text-text hover:text-brand-600 dark:hover:text-brand-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+          title="Enviar alerta operativa al Administrador de Sucursal (F9)"
         >
-          <Bell className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">Alertar</span>
-          <span className="text-[10px] opacity-70 font-mono hidden sm:inline">[F9]</span>
+          <Bell className="w-3.5 h-3.5 text-brand-500" />
+          <span className="hidden md:inline">Alertar</span>
+          <span className="text-[10px] text-text-muted font-mono hidden lg:inline">[F9]</span>
         </button>
 
+        {/* Botón Abrir / Cerrar Turno */}
+        <button
+          type="button"
+          onClick={onAbrirModalTurno}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+            tieneTurno
+              ? 'bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-300 border border-red-500/30'
+              : 'btn-3d btn-3d-panel'
+          }`}
+        >
+          {tieneTurno ? (
+            <>
+              <Lock className="w-3.5 h-3.5" />
+              <span>Cerrar Turno</span>
+            </>
+          ) : (
+            <>
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Abrir Turno</span>
+            </>
+          )}
+        </button>
+
+        {/* Salir */}
         <button
           type="button"
           onClick={onLogout}
-          className="px-3 py-1.5 rounded-xl border border-red-500/30 text-red-600 dark:text-red-300 hover:bg-red-500/12 text-xs font-medium cursor-pointer transition-colors"
-          title="Cerrar sesión del cajero"
+          className="px-2.5 py-1.5 rounded-xl superficie-control hover:bg-red-500/15 hover:text-red-500 hover:border-red-500/30 text-xs text-text-muted transition-colors cursor-pointer inline-flex items-center gap-1"
+          title="Cerrar sesión"
         >
-          Salir
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Salir</span>
         </button>
       </div>
     </header>

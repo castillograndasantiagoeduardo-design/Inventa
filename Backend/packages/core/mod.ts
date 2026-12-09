@@ -164,6 +164,8 @@ export * from './src/modules/inventario/application/use-cases/ObtenerEntradaInve
 export * from './src/modules/inventario/application/use-cases/AnularEntradaInventarioUseCase.ts';
 export * from './src/modules/inventario/application/use-cases/AjustarInventarioUseCase.ts';
 export * from './src/modules/inventario/application/use-cases/TransferirMercanciaUseCase.ts';
+export * from './src/modules/inventario/application/use-cases/ListarSucursalesDestinoTransferenciaUseCase.ts';
+export * from './src/modules/inventario/application/use-cases/ListarMovimientosTransferenciaUseCase.ts';
 export * from './src/modules/inventario/domain/entities/InventarioSucursal.ts';
 export * from './src/modules/inventario/domain/repositories/IInventarioSucursalRepository.ts';
 export * from './src/modules/inventario/domain/repositories/IConsultaStockSucursalRepository.ts';
@@ -237,11 +239,28 @@ export * from './src/modules/facturacion/application/use-cases/ListarEmpresasB2B
 export * from './src/modules/facturacion/application/use-cases/ObtenerEmpresaB2BDetalleUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarCarteraUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarEmpresasEnMoraUseCase.ts';
-export * from './src/modules/facturacion/application/use-cases/SolicitarCreditoB2BUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/RegistrarAbonoCreditoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/AvisarPagoCreditoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ResolverAvisoPagoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarAvisosPagoUseCase.ts';
+export * from './src/modules/facturacion/domain/services/ValidadorNitDian.ts';
+export * from './src/modules/facturacion/domain/services/MotorTributarioColombia.ts';
+export * from './src/modules/facturacion/application/services/VerificadorCreditoB2B.ts';
+export * from './src/modules/facturacion/domain/services/MotorScoringUnderwritingB2B.ts';
+export * from './src/modules/facturacion/domain/services/MaquinaEstadosRadian.ts';
+export * from './src/modules/facturacion/domain/services/LiquidadorMoraYUsuraColombia.ts';
+export * from './src/modules/facturacion/application/ports/ICentralRiesgoGateway.ts';
+export * from './src/modules/facturacion/application/ports/IFacturacionElectronicaGateway.ts';
+export * from './src/modules/facturacion/application/ports/IPagareElectronicoGateway.ts';
+export * from './src/modules/facturacion/domain/repositories/ISolicitudCreditoB2BRepository.ts';
+export * from './src/modules/facturacion/domain/repositories/IFacturaElectronicaRepository.ts';
+export * from './src/modules/facturacion/application/use-cases/EvaluarUnderwritingCreditoB2BUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/FirmarPagareElectronicoUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/EmitirFacturaElectronicaDianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/ObtenerFacturaElectronicaDianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/RegistrarEventoRadianUseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/EnviarAvisoPrevioLey2157UseCase.ts';
+export * from './src/modules/facturacion/application/use-cases/SimularPasoTiempoCreditoUseCase.ts';
 
 // ─── Módulo: MCP Server & Auditoría IA ───────────────────────────────────────
 export * from './src/modules/mcp-audit/domain/entities/LogMcpTool.ts';

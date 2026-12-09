@@ -41,19 +41,20 @@ export function empresaMiddleware(container: AppContainer) {
   return async (c: Context, next: Next) => {
     let contexto = null;
     let fijarCookie = false;
+    const esRutaPorEmail = c.req.method === 'POST' && RUTAS_POR_EMAIL.has(c.req.path);
 
-    const token = tokenDeLaPeticion(c);
-    if (token) contexto = await mt.empresaDesdeToken(token);
-
-    if (!contexto && c.req.method === 'POST' && RUTAS_POR_EMAIL.has(c.req.path)) {
+    if (esRutaPorEmail) {
       const cuerpo = await c.req.json().catch(() => null) as { email?: unknown } | null;
       if (typeof cuerpo?.email === 'string') {
         contexto = await mt.empresaDesdeEmail(cuerpo.email);
         fijarCookie = contexto !== null;
       }
+    } else {
+      const token = tokenDeLaPeticion(c);
+      if (token) contexto = await mt.empresaDesdeToken(token);
     }
 
-    if (!contexto) {
+    if (!contexto && !esRutaPorEmail) {
       const desdeCookie = Number(getCookie(c, COOKIE_EMPRESA));
       if (Number.isInteger(desdeCookie) && desdeCookie > 0) contexto = await mt.empresaPorId(desdeCookie);
     }

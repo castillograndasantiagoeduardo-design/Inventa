@@ -6,8 +6,10 @@
  * PNG como data URL (base64). El servidor vuelve a validarlo y detecta su color principal.
  */
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ImageUp } from 'lucide-react';
+import { CLASE_FONDO_LOGO, type FondoLogo } from '../lib/fondo-logo';
+import { detectarFondoLogo } from '../lib/normalizar-logo';
 
 export const LOGO_MAX_BYTES = 1024 * 1024;
 const FIRMA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -50,6 +52,22 @@ export function SelectorLogoPng({
   const input = useRef<HTMLInputElement>(null);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const mensaje = errorLocal ?? error;
+  const [fondo, setFondo] = useState<FondoLogo>('blanco');
+
+  // La vista previa usa el mismo fondo que tendrá el avatar (logos blancos sobre fondo oscuro).
+  useEffect(() => {
+    let activo = true;
+    if (!valor) {
+      setFondo('blanco');
+      return;
+    }
+    void detectarFondoLogo(valor).then((f) => {
+      if (activo) setFondo(f);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [valor]);
 
   const elegir = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivo = e.target.files?.[0];
@@ -71,7 +89,7 @@ export function SelectorLogoPng({
           mensaje ? 'border-red-500/70' : 'border-border'
         }`}
       >
-        <div className="w-24 h-14 shrink-0 rounded-xl bg-white ring-1 ring-slate-900/12 dark:ring-white/25 shadow-sm flex items-center justify-center overflow-hidden p-1.5">
+        <div className={`w-24 h-14 shrink-0 rounded-xl ${CLASE_FONDO_LOGO[fondo]} ring-1 shadow-sm flex items-center justify-center overflow-hidden p-1.5 transition-colors`}>
           {valor ? (
             // eslint-disable-next-line @next/next/no-img-element -- vista previa local (data URL)
             <img src={valor} alt="Vista previa del logo" className="w-full h-full object-contain contrast-[1.05] saturate-[1.06]" />
