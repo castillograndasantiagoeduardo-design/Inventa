@@ -27,6 +27,8 @@ export class DrizzleInventarioSucursalRepository
         nombreSucursal: sucursales.nombre,
         stockActual: inventario_sucursal.stock_actual,
         stockMinimo: inventario_sucursal.stock_minimo,
+        precioCompra: productos.precio_compra,
+        precioVenta: productos.precio_venta,
       })
       .from(inventario_sucursal)
       .innerJoin(productos, eq(inventario_sucursal.producto_id, productos.id_producto))
@@ -46,6 +48,8 @@ export class DrizzleInventarioSucursalRepository
         stockActual,
         stockMinimo,
         alertaAbastecimiento: stockActual <= stockMinimo,
+        precioCompra: Number(row.precioCompra),
+        precioVenta: Number(row.precioVenta),
       };
     });
   }
@@ -88,6 +92,8 @@ export class DrizzleInventarioSucursalRepository
         nombreSucursal: sucursales.nombre,
         stockActual: inventario_sucursal.stock_actual,
         stockMinimo: inventario_sucursal.stock_minimo,
+        precioCompra: productos.precio_compra,
+        precioVenta: productos.precio_venta,
       })
       .from(inventario_sucursal)
       .innerJoin(productos, eq(inventario_sucursal.producto_id, productos.id_producto))
@@ -114,6 +120,8 @@ export class DrizzleInventarioSucursalRepository
       stockActual,
       stockMinimo,
       alertaAbastecimiento: stockActual <= stockMinimo,
+      precioCompra: Number(row.precioCompra),
+      precioVenta: Number(row.precioVenta),
     };
   }
 

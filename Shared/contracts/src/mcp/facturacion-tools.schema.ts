@@ -13,7 +13,7 @@ export const ventasPeriodoMcpSchema = z.object({
   periodo: z
     .string()
     .trim()
-    .default('hoy')
+    .optional()
     .describe("Período a consultar ('hoy', 'ayer', 'semana', 'mes', 'año', 'últimos 15 días' o 'personalizado')"),
   desglose: z
     .enum(['ninguno', 'sucursal', 'metodo-pago'], {
