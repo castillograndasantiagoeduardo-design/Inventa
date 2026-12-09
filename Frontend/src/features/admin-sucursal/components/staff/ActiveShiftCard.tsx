@@ -10,20 +10,9 @@ interface ActiveShiftCardProps {
   onSolicitarCierre: (turno: TurnoCajaActivo) => void;
 }
 
-export function calcularTiempoTranscurrido(fechaApertura: string | Date): string {
-  if (!fechaApertura) return '—';
-  const inicio = new Date(fechaApertura).getTime();
-  const ahora = Date.now();
-  const diffMs = Math.max(0, ahora - inicio);
+import { calcularTiempoTranscurrido } from '../../lib/tiempo-turno.utils';
 
-  const minutosTotales = Math.floor(diffMs / (1000 * 60));
-  const horas = Math.floor(minutosTotales / 60);
-  const minutos = minutosTotales % 60;
-
-  if (horas === 0 && minutos === 0) return '< 1m';
-  if (horas === 0) return `${minutos}m`;
-  return `${horas}h ${minutos}m`;
-}
+export { calcularTiempoTranscurrido };
 
 function obtenerIniciales(nombre?: string | null): string {
   if (!nombre) return 'CA';
