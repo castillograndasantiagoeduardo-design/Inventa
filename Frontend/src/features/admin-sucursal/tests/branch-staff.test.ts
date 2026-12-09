@@ -1,16 +1,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularTiempoTranscurrido } from '../components/staff/ActiveShiftCard';
+import { calcularTiempoTranscurrido } from '../lib/tiempo-turno.utils.ts';
 import {
   cierreAdministrativoTurnoSchema,
   historialTurnosQuerySchema,
-} from '../../../../../Shared/contracts/src/facturacion/turno-caja.schema';
-import { listarEmpleadosQuerySchema } from '../../../../../Shared/contracts/src/administracion/empleado.schema';
+} from '../../../../../Shared/contracts/src/facturacion/turno-caja.schema.ts';
+import { listarEmpleadosQuerySchema } from '../../../../../Shared/contracts/src/administracion/empleado.schema.ts';
 import {
   STAFF_SECTION_TABS,
   BRANCH_NAV_ITEMS,
   isBranchRouteActive,
-} from '../config/branch-navigation.config';
+} from '../config/branch-navigation.config.ts';
 
 describe('branch-staff — Funciones puras, schemas y navegación de Personal', () => {
   describe('calcularTiempoTranscurrido', () => {
