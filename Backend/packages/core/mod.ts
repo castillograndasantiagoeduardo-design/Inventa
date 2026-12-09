@@ -233,13 +233,13 @@ export * from './src/modules/facturacion/application/use-cases/ListarEmpresasB2B
 export * from './src/modules/facturacion/application/use-cases/ObtenerEmpresaB2BDetalleUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarCarteraUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarEmpresasEnMoraUseCase.ts';
-export * from './src/modules/facturacion/application/use-cases/SolicitarCreditoB2BUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/RegistrarAbonoCreditoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/AvisarPagoCreditoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ResolverAvisoPagoUseCase.ts';
 export * from './src/modules/facturacion/application/use-cases/ListarAvisosPagoUseCase.ts';
 export * from './src/modules/facturacion/domain/services/ValidadorNitDian.ts';
 export * from './src/modules/facturacion/domain/services/MotorTributarioColombia.ts';
+export * from './src/modules/facturacion/application/services/VerificadorCreditoB2B.ts';
 export * from './src/modules/facturacion/domain/services/MotorScoringUnderwritingB2B.ts';
 export * from './src/modules/facturacion/domain/services/MaquinaEstadosRadian.ts';
 export * from './src/modules/facturacion/domain/services/LiquidadorMoraYUsuraColombia.ts';

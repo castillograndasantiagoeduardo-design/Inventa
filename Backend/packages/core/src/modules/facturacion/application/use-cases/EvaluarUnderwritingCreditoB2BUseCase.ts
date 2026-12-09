@@ -37,7 +37,10 @@ export interface EvaluarUnderwritingCreditoRequest {
   documentoCamaraComercioReferencia: string;
   estadosFinancierosReferencia?: string | null;
   observacionFinanciera?: string | null;
-  autoFirmarPagareDemo?: boolean;
+  representanteLegalNombre: string;
+  representanteLegalDocumento: string;
+  representanteLegalCorreo: string;
+  autorizacionHabeasDataReferencia: string;
   actor: ActorAuditoria;
 }
 
@@ -56,6 +59,24 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
   ): Promise<Result<ResultadoUnderwritingB2BDto, DomainError>> {
     if (!request.habeasDataAceptado) {
       return Result.fail(new HabeasDataRequeridoError());
+    }
+
+    // La autorización la otorga el representante legal (titular), con soporte firmado.
+    const representanteNombre = request.representanteLegalNombre?.trim() ?? '';
+    const representanteDocumento = request.representanteLegalDocumento?.trim() ?? '';
+    const representanteCorreo = request.representanteLegalCorreo?.trim() ?? '';
+    const autorizacionRef = request.autorizacionHabeasDataReferencia?.trim() ?? '';
+    if (
+      representanteNombre.length < 3 ||
+      !/^\d{5,12}$/.test(representanteDocumento) ||
+      !representanteCorreo.includes('@') ||
+      autorizacionRef.length < 4
+    ) {
+      return Result.fail(
+        new HabeasDataRequeridoError(
+          'La autorización de Habeas Data debe otorgarla el representante legal: registra su nombre, cédula, correo y el soporte firmado.',
+        ),
+      );
     }
 
     const rutRef = request.documentoRutReferencia?.trim() ?? '';
@@ -79,7 +100,7 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
     const validacionNit = ValidadorNitDian.validarDocumentoClienteB2B(
       cliente.tipoDocumento,
       cliente.numeroDocumento,
-      { permitirFixturesSandbox: true, exigirGuionDv: cliente.numeroDocumento.includes('-') },
+      { exigirGuionDv: cliente.numeroDocumento.includes('-') },
     );
     if (validacionNit.isFailure) {
       return Result.fail(validacionNit.error);
@@ -128,17 +149,16 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
     });
 
     const ahora = new Date();
-    const ipCliente = request.actor.ip ?? '127.0.0.1';
+    // IP del equipo desde el que se REGISTRA la solicitud (normalmente el del vendedor).
+    // La prueba de la autorización es el soporte firmado por el representante legal.
+    const ipRegistro = request.actor.ip ?? 'no-disponible';
     const solicitudId = crypto.randomUUID();
 
+    // El cupo NUNCA queda operativo en este paso: el pagaré lo firma después el representante legal
+    // con el OTP que le llega a SU correo (FirmarPagareElectronicoUseCase).
     let pagareNumero: string | null = null;
     let pagareEstado: EstadoPagareElectronico = 'no_requerido';
-    let pagareHashSha256: string | null = null;
-    let pagareFirmadoNombre: string | null = null;
-    let pagareFirmadoDocumento: string | null = null;
-    let pagareFirmadoEn: Date | null = null;
-    let pagareFirmadoIp: string | null = null;
-    let creditoOperativoInmediato = false;
+    const creditoOperativoInmediato = false;
 
     if (evaluacion.requierePagareElectronico && evaluacion.cupoOtorgado > 0) {
       const pagareGen = await this.pagareGateway.generarPagareEnBlanco({
@@ -150,28 +170,6 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
       });
       pagareNumero = pagareGen.numeroPagare;
       pagareEstado = 'pendiente_firma';
-
-      if (request.autoFirmarPagareDemo && (evaluacion.decision === 'aprobado_automatico' || evaluacion.decision === 'aprobado_condicionado')) {
-        const firmaAuto = await this.pagareGateway.firmarPagareConOtp({
-          numeroPagare: pagareNumero,
-          clienteDocumento: cliente.numeroDocumento,
-          cupoOtorgado: evaluacion.cupoOtorgado,
-          firmanteNombre: `Rep. Legal ${cliente.nombreRazonSocial}`,
-          firmanteDocumento: nitBase,
-          codigoOtp: '999999',
-          ipFirmante: ipCliente,
-          fechaFirma: ahora,
-        });
-        if (firmaAuto.valido && firmaAuto.hashSha256) {
-          pagareEstado = 'firmado';
-          pagareHashSha256 = firmaAuto.hashSha256;
-          pagareFirmadoNombre = `Rep. Legal ${cliente.nombreRazonSocial}`;
-          pagareFirmadoDocumento = nitBase;
-          pagareFirmadoEn = ahora;
-          pagareFirmadoIp = ipCliente;
-          creditoOperativoInmediato = true;
-        }
-      }
     }
 
     const solicitudGuardada = await this.solicitudRepository.crear({
@@ -180,8 +178,12 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
       solicitadoPor: request.actor.usuarioId,
       habeasDataAceptado: true,
       habeasDataFecha: ahora,
-      habeasDataIp: ipCliente,
+      habeasDataIp: ipRegistro,
       habeasDataVersion: request.habeasDataVersion ?? 'v1.0-Ley1266-1581',
+      habeasDataSoporteReferencia: autorizacionRef,
+      representanteLegalNombre: representanteNombre,
+      representanteLegalDocumento: representanteDocumento,
+      representanteLegalCorreo: representanteCorreo,
       documentoRutReferencia: rutRef,
       documentoCamaraComercioReferencia: camaraRef,
       estadosFinancierosReferencia: request.estadosFinancierosReferencia?.trim() || null,
@@ -198,11 +200,6 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
       justificacionDecision: evaluacion.justificacionDecision,
       pagareNumero,
       pagareEstado,
-      pagareHashSha256,
-      pagareFirmadoNombre,
-      pagareFirmadoDocumento,
-      pagareFirmadoEn,
-      pagareFirmadoIp,
     });
 
     if (!this.clienteRepository.solicitarCredito || !this.clienteRepository.decidirCredito) {
@@ -240,16 +237,6 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
         creditoAprobadoEn: ahora,
         motivoDecisionCredito: evaluacion.justificacionDecision.slice(0, 255),
       });
-    } else if (creditoOperativoInmediato) {
-      clienteActualizado = await this.clienteRepository.decidirCredito(cliente.id, {
-        creditoHabilitado: true,
-        estadoCredito: 'aprobado',
-        cupoCreditoAprobado: evaluacion.cupoOtorgado,
-        plazoCreditoDias: evaluacion.plazoOtorgadoDias,
-        creditoAprobadoPor: request.actor.usuarioId,
-        creditoAprobadoEn: ahora,
-        motivoDecisionCredito: evaluacion.justificacionDecision.slice(0, 255),
-      });
     }
 
     const clienteFinal = clienteActualizado ?? cliente;
@@ -263,7 +250,9 @@ export class EvaluarUnderwritingCreditoB2BUseCase {
         despues: {
           clienteId: cliente.id,
           habeasDataFecha: ahora.toISOString(),
-          habeasDataIp: ipCliente,
+          habeasDataIpRegistro: ipRegistro,
+          habeasDataSoporte: autorizacionRef,
+          representanteLegalDocumento: representanteDocumento,
           scoreExterno: reporteCentral.score,
           scorePonderadoFinal: evaluacion.scoring.scorePonderadoFinal,
           decision: evaluacion.decision,

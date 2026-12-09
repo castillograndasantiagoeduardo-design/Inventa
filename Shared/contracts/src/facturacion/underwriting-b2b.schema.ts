@@ -68,6 +68,29 @@ export const evaluarUnderwritingCreditoSchema = z.object({
     }),
   }),
   habeasDataVersion: z.string().trim().min(2).max(30).default('v1.0-Ley1266-1581'),
+  // La autorización de Habeas Data la otorga el REPRESENTANTE LEGAL de la empresa (titular de los datos),
+  // no el vendedor. Se registra con sus datos y el soporte firmado (formato escaneado o firma electrónica).
+  representanteLegalNombre: z
+    .string({ required_error: 'El nombre del representante legal es obligatorio.' })
+    .trim()
+    .min(3, { message: 'Ingresa el nombre completo del representante legal.' })
+    .max(150),
+  representanteLegalDocumento: z
+    .string({ required_error: 'La cédula del representante legal es obligatoria.' })
+    .trim()
+    .regex(/^\d{5,12}$/, {
+      message: 'Ingresa la cédula del representante legal (5 a 12 dígitos, sin puntos). El NIT es de la empresa, no de la persona.',
+    }),
+  representanteLegalCorreo: z
+    .string({ required_error: 'El correo del representante legal es obligatorio.' })
+    .trim()
+    .email({ message: 'Ingresa un correo válido del representante legal (allí llega el código OTP del pagaré).' })
+    .max(150),
+  autorizacionHabeasDataReferencia: z
+    .string({ required_error: 'Adjunta o referencia la autorización de Habeas Data firmada por el representante legal.' })
+    .trim()
+    .min(4, { message: 'Ingresa el nombre o radicado del formato de autorización firmado.' })
+    .max(255),
   documentoRutReferencia: z
     .string({ required_error: 'La referencia o soporte del RUT es obligatoria.' })
     .trim()
@@ -86,7 +109,6 @@ export const evaluarUnderwritingCreditoSchema = z.object({
     textoOpcionalUw,
     z.string().trim().max(500).optional(),
   ),
-  autoFirmarPagareDemo: z.boolean().optional().default(false),
 });
 
 export type EvaluarUnderwritingCreditoInput = z.infer<typeof evaluarUnderwritingCreditoSchema>;
@@ -152,7 +174,14 @@ export interface PagareElectronicoDto {
   firmadoPorNombre: string | null;
   firmadoPorDocumento: string | null;
   firmadoEn: string | null;
+  /** IP del dispositivo desde el que se firmó (en firma asistida, el equipo del vendedor). */
   firmadoIp: string | null;
+}
+
+export interface RepresentanteLegalDto {
+  nombre: string;
+  documento: string;
+  correo: string;
 }
 
 export interface SolicitudCreditoUnderwritingDto {
@@ -161,8 +190,12 @@ export interface SolicitudCreditoUnderwritingDto {
   solicitadoPor: string;
   habeasDataAceptado: boolean;
   habeasDataFecha: string;
+  /** IP del equipo desde el que se REGISTRÓ la autorización (no prueba por sí sola quién autorizó). */
   habeasDataIp: string;
   habeasDataVersion: string;
+  /** Soporte firmado por el representante legal: esta es la prueba de la autorización. */
+  habeasDataSoporteReferencia: string | null;
+  representanteLegal: RepresentanteLegalDto | null;
   documentoRutReferencia: string;
   documentoCamaraComercioReferencia: string;
   estadosFinancierosReferencia: string | null;
