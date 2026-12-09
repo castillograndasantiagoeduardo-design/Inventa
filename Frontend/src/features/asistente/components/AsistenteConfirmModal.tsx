@@ -2,13 +2,46 @@
 
 import React from 'react';
 import type { ConfirmacionPendienteToolDTO } from '@inventa/contracts';
+import { AlertTriangle } from 'lucide-react';
 import { Button3D, Modal, Spinner } from '@/components/ui';
+import { Insignia } from '@/features/admin-sucursal/components/Insignia';
+import { obtenerEtiquetaTool } from '../data/tools.labels';
 
 interface AsistenteConfirmModalProps {
   confirmacion: ConfirmacionPendienteToolDTO | null;
   confirmando: boolean;
   onCancelar: () => void;
   onConfirmar: () => Promise<void>;
+}
+
+const ETIQUETAS_PARAMETROS: Record<string, string> = {
+  producto: 'Producto',
+  productoId: 'ID de producto',
+  nombre: 'Nombre',
+  sku: 'SKU',
+  sucursal: 'Sucursal',
+  sucursalId: 'Sucursal',
+  cantidad: 'Cantidad',
+  tipo: 'Tipo de ajuste',
+  motivo: 'Motivo',
+  observacion: 'Observación',
+  precioCompra: 'Precio de compra',
+  precioVenta: 'Precio de venta',
+  categoria: 'Categoría',
+  categoriaId: 'Categoría',
+  proveedor: 'Proveedor',
+  proveedorId: 'Proveedor',
+  stockMinimo: 'Stock mínimo',
+};
+
+function formatearClaveParametro(clave: string): string {
+  if (ETIQUETAS_PARAMETROS[clave]) return ETIQUETAS_PARAMETROS[clave];
+  const separada = clave.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim();
+  return separada.charAt(0).toUpperCase() + separada.slice(1);
+}
+
+function esCodigoClave(clave: string): boolean {
+  return clave === 'sku' || clave.toLowerCase().endsWith('id');
 }
 
 export function AsistenteConfirmModal({
@@ -30,32 +63,30 @@ export function AsistenteConfirmModal({
       locked={confirmando}
       size="md"
       title="Confirmar operación"
-      description="Esta acción modificará información en Inventa. Verifica los parámetros antes de ejecutarla."
+      description={confirmacion?.resumen}
       footer={
         <>
-          <Button3D
+          <button
             type="button"
-            size="panel-sm"
-            variant="navy"
             onClick={onCancelar}
             disabled={confirmando}
+            className="superficie-control rounded-xl px-4 py-2 text-xs font-medium text-text hover:border-brand-500/45 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             Cancelar
-          </Button3D>
+          </button>
           <Button3D
             type="button"
             size="panel-sm"
-            variant="success"
             onClick={() => void onConfirmar()}
             disabled={confirmando}
           >
             {confirmando ? (
               <>
-                <Spinner size={14} label="Ejecutando…" />
-                <span>Ejecutando…</span>
+                <Spinner size={14} label="Confirmando…" />
+                <span>Confirmando…</span>
               </>
             ) : (
-              <span>Confirmar y ejecutar</span>
+              <span>Confirmar</span>
             )}
           </Button3D>
         </>
@@ -63,46 +94,39 @@ export function AsistenteConfirmModal({
     >
       {confirmacion && (
         <div className="space-y-4">
-          <div className="superficie-control rounded-xl border border-border p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted">
-                Herramienta
-              </span>
-              <span className="font-mono text-xs text-brand-600 dark:text-brand-300">
-                {confirmacion.tool}
-              </span>
-            </div>
-            <p className="text-sm font-medium text-text">{confirmacion.resumen}</p>
-          </div>
+          <Insignia
+            variante="warning"
+            icono={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
+          >
+            Esta acción modifica datos
+          </Insignia>
 
-          {entradas.length > 0 && (
-            <div className="rounded-xl border border-border overflow-hidden">
-              <table className="w-full text-xs font-sans">
-                <thead>
-                  <tr className="border-b border-border bg-slate-900/4 dark:bg-white/4">
-                    <th className="px-3 py-2 text-left text-[11px] uppercase tracking-wider font-medium text-text-muted">
-                      Parámetro
-                    </th>
-                    <th className="px-3 py-2 text-left text-[11px] uppercase tracking-wider font-medium text-text-muted">
-                      Valor
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {entradas.map(([clave, valor]) => (
-                    <tr key={clave}>
-                      <td className="px-3 py-2 font-mono text-[11px] text-text-muted">
-                        {clave}
-                      </td>
-                      <td className="px-3 py-2 font-normal text-text tabular-nums">
-                        {typeof valor === 'object' ? JSON.stringify(valor) : String(valor)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <dl className="superficie-control rounded-xl divide-y divide-border overflow-hidden">
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
+              <dt className="font-normal text-text-muted">Acción</dt>
+              <dd className="font-medium text-text text-right">
+                {obtenerEtiquetaTool(confirmacion.tool)}
+              </dd>
             </div>
-          )}
+
+            {entradas.map(([clave, valor]) => (
+              <div
+                key={clave}
+                className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs"
+              >
+                <dt className="font-normal text-text-muted">
+                  {formatearClaveParametro(clave)}
+                </dt>
+                <dd
+                  className={`font-medium text-text text-right tabular-nums ${
+                    esCodigoClave(clave) ? 'font-mono text-xs' : ''
+                  }`}
+                >
+                  {typeof valor === 'object' ? JSON.stringify(valor) : String(valor)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
     </Modal>
