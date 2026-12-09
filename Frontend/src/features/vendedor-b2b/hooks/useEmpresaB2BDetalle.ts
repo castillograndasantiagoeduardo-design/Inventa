@@ -57,15 +57,6 @@ export function useEmpresaB2BDetalle(clienteId: string) {
     [cargar],
   );
 
-  const solicitarCredito = useCallback(
-    async (payload: SolicitarCreditoB2BInput): Promise<SolicitarCreditoB2BResponseDto> => {
-      const res = await carterasService.solicitarCredito(clienteId, payload);
-      await cargar();
-      return res;
-    },
-    [clienteId, cargar],
-  );
-
   return {
     detalle,
     cargando,
@@ -73,6 +64,5 @@ export function useEmpresaB2BDetalle(clienteId: string) {
     sinPermiso,
     recargar: cargar,
     avisarPago,
-    solicitarCredito,
   };
 }

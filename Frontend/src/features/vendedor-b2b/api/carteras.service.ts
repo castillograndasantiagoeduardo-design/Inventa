@@ -73,16 +73,6 @@ export class CarterasService implements ICarterasService {
     return this.http.post<EvaluacionCreditoB2BDto>('/ventas/clientes/simular-credito', payload);
   }
 
-  public solicitarCredito(
-    clienteId: string,
-    payload: SolicitarCreditoB2BInput,
-  ): Promise<SolicitarCreditoB2BResponseDto> {
-    return this.http.post<SolicitarCreditoB2BResponseDto>(
-      `/ventas/clientes/${clienteId}/solicitar-credito`,
-      payload,
-    );
-  }
-
   public evaluarUnderwriting(
     clienteId: string,
     payload: EvaluarUnderwritingCreditoInput,

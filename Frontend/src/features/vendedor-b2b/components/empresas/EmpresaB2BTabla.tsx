@@ -7,7 +7,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Search, Sparkles, Eye, RotateCcw, ShieldCheck, Lock } from 'lucide-react';
+import { Search, Eye, RotateCcw, ShieldCheck, Lock } from 'lucide-react';
 import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
@@ -19,7 +19,6 @@ export interface EmpresaB2BTablaProps {
   filtros: FiltrosEmpresasB2B;
   onChangeFiltros: (updater: (prev: FiltrosEmpresasB2B) => FiltrosEmpresasB2B) => void;
   onLimpiarFiltros: () => void;
-  onSoltarCredito?: (empresa: EmpresaB2BResumenDto) => void;
   onAbrirUnderwriting?: (empresa: EmpresaB2BResumenDto) => void;
   cargando?: boolean;
 }
@@ -29,7 +28,6 @@ export function EmpresaB2BTabla({
   filtros,
   onChangeFiltros,
   onLimpiarFiltros,
-  onSoltarCredito,
   onAbrirUnderwriting,
   cargando = false,
 }: EmpresaB2BTablaProps) {
@@ -164,8 +162,6 @@ export function EmpresaB2BTabla({
                   const badgeRiesgo = emp.nivelRiesgoCredito
                     ? BADGE_RIESGO[emp.nivelRiesgoCredito]
                     : null;
-                  const puedeSoltarCredito =
-                    !emp.creditoHabilitado && emp.estadoCredito !== 'aprobado';
 
                   return (
                     <tr key={emp.id} className="hover:bg-white/[0.02] transition-colors">
@@ -258,17 +254,7 @@ export function EmpresaB2BTabla({
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <ShieldCheck className="w-3 h-3" />
-                              <span>Underwriting</span>
-                            </button>
-                          )}
-                          {puedeSoltarCredito && onSoltarCredito && !onAbrirUnderwriting && (
-                            <button
-                              type="button"
-                              onClick={() => onSoltarCredito(emp)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              <Sparkles className="w-3 h-3" />
-                              <span>Soltar crédito</span>
+                              <span>Estudio de crédito</span>
                             </button>
                           )}
                           <Link

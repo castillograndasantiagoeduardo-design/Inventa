@@ -87,18 +87,6 @@ export function useEmpresasB2B(filtrosIniciales?: FiltrosEmpresasB2B) {
     [],
   );
 
-  const solicitarCredito = useCallback(
-    async (
-      clienteId: string,
-      payload: SolicitarCreditoB2BInput,
-    ): Promise<SolicitarCreditoB2BResponseDto> => {
-      const res = await carterasService.solicitarCredito(clienteId, payload);
-      await cargar(filtros);
-      return res;
-    },
-    [cargar, filtros],
-  );
-
   return {
     empresas,
     resumen,
@@ -110,6 +98,5 @@ export function useEmpresasB2B(filtrosIniciales?: FiltrosEmpresasB2B) {
     sinPermiso,
     recargar,
     simularCredito,
-    solicitarCredito,
   };
 }
