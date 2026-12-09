@@ -2,11 +2,8 @@ import { DomainError, Result } from '@inventa/shared-kernel';
 import { CotizacionB2B, CotizacionB2BItem } from '../../domain/entities/CotizacionB2B.ts';
 import type { MedioPago } from '../../domain/entities/FacturaPago.ts';
 import {
-  ClienteBloqueadoPorMoraError,
   ClienteNoEncontradoError,
   ClienteRequeridoParaVentaB2BError,
-  CreditoNoHabilitadoError,
-  CupoCreditoInsuficienteError,
   PagoInvalidoError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { OperadorSinSucursalError } from '../../domain/errors/TurnoCajaErrors.ts';
@@ -15,7 +12,13 @@ import { ICotizacionB2BRepository } from '../../domain/repositories/ICotizacionB
 import { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
 import type { IProductoRepository } from '../../../inventario/domain/repositories/IProductoRepository.ts';
-import { MotorTributarioColombia } from '../../domain/services/MotorTributarioColombia.ts';
+import {
+  CONFIGURACION_FISCAL_DEFAULT,
+  type ConfiguracionFiscalB2B,
+  MotorTributarioColombia,
+} from '../../domain/services/MotorTributarioColombia.ts';
+import { verificarCreditoDisponibleB2B } from '../services/VerificadorCreditoB2B.ts';
+import { ProductoNoEncontradoError } from '../../../inventario/domain/errors/InventarioErrors.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
 import {
@@ -29,7 +32,6 @@ export interface ItemCotizacionRequest {
   cantidad: number;
   precioUnitario: number;
   descuento?: number;
-  tarifaIva?: number;
 }
 
 export interface CrearCotizacionB2BRequest {
@@ -61,6 +63,7 @@ export class CrearCotizacionB2BUseCase {
     private readonly alertaAdminRepository?: IAlertaAdminRepository,
     private readonly carteraRepository?: ICarteraRepository,
     private readonly productoRepository?: IProductoRepository,
+    private readonly configuracionFiscal: ConfiguracionFiscalB2B = CONFIGURACION_FISCAL_DEFAULT,
   ) {}
 
   public async execute(request: CrearCotizacionB2BRequest): Promise<CrearCotizacionB2BResponse> {
@@ -85,48 +88,40 @@ export class CrearCotizacionB2BUseCase {
       return Result.fail(new ClienteRequeridoParaVentaB2BError());
     }
 
+    // La tarifa de IVA SIEMPRE sale del catálogo de productos (nunca del request),
+    // para que nadie pueda facturar al 0% un producto gravado al 19%.
     const tarifasCatalogo = new Map<string, number>();
     if (this.productoRepository) {
       const idsUnicos = Array.from(new Set(request.items.map((i) => i.productoId)));
       for (const pid of idsUnicos) {
         const prod = await this.productoRepository.findById(pid);
-        if (prod) {
-          tarifasCatalogo.set(pid, prod.tarifaIva);
+        if (!prod) {
+          return Result.fail(new ProductoNoEncontradoError());
         }
+        tarifasCatalogo.set(pid, prod.tarifaIva);
       }
     }
 
     const itemsConTarifa = request.items.map((i) => ({
       ...i,
-      tarifaIva: i.tarifaIva !== undefined ? i.tarifaIva : (tarifasCatalogo.get(i.productoId) ?? 0),
+      tarifaIva: tarifasCatalogo.get(i.productoId) ?? 0,
     }));
 
-    const desglose = MotorTributarioColombia.calcularDesglose(itemsConTarifa, cliente.perfilFiscal);
+    const desglose = MotorTributarioColombia.calcularDesglose(
+      itemsConTarifa,
+      cliente.perfilFiscal,
+      this.configuracionFiscal,
+    );
     const subtotal = desglose.subtotalBase;
     const iva = desglose.totalIva;
     const total = desglose.totalFacturaBruto;
     const medioPagoSugerido = request.medioPagoSugerido ?? 'transferencia';
 
-    // Si el vendedor cotiza a crédito corporativo, verificar primero bloqueo automático por mora (Día +1).
+    // Si el vendedor cotiza a crédito corporativo: bloqueo por mora (día +1), crédito aprobado y cupo.
     if (medioPagoSugerido === 'credito_corporativo') {
-      let moraMax = cliente.diasMoraActivaMax;
-      if (typeof this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente === 'function') {
-        moraMax = Math.max(moraMax, await this.carteraRepository.obtenerDiasMoraMaximaActivaCliente(cliente.id));
-      } else if (typeof this.carteraRepository?.listarCreditosPorCliente === 'function') {
-        const creditos = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
-        moraMax = creditos.reduce((max, c) => Math.max(max, c.diasMora()), moraMax);
-      }
-
-      if (moraMax >= 1 || cliente.bloqueadoPorMora) {
-        return Result.fail(new ClienteBloqueadoPorMoraError(Math.max(1, moraMax)));
-      }
-      if (!cliente.puedePagarConCredito) {
-        return Result.fail(new CreditoNoHabilitadoError());
-      }
-      if (!cliente.tieneCupoDisponible(total)) {
-        return Result.fail(
-          new CupoCreditoInsuficienteError(cliente.cupoCreditoDisponible, total),
-        );
+      const verificacion = await verificarCreditoDisponibleB2B(cliente, total, this.carteraRepository);
+      if (verificacion.isFailure) {
+        return Result.fail(verificacion.error);
       }
     }
 

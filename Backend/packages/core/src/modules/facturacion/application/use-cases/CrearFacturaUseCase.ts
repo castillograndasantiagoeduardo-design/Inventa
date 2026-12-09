@@ -3,15 +3,18 @@ import { Factura } from '../../domain/entities/Factura.ts';
 import { FacturaItem } from '../../domain/entities/FacturaItem.ts';
 import { FacturaPago, MedioPago } from '../../domain/entities/FacturaPago.ts';
 import {
-    ClienteBloqueadoPorMoraError,
     ClienteNoEncontradoError,
     ClienteRequeridoParaVentaB2BError,
     CreditoNoHabilitadoError,
-    CupoCreditoInsuficienteError,
     FacturacionSinTurnoAbiertoError,
     PagoInvalidoError,
 } from '../../domain/errors/FacturacionErrors.ts';
-import { MotorTributarioColombia } from '../../domain/services/MotorTributarioColombia.ts';
+import {
+    CONFIGURACION_FISCAL_DEFAULT,
+    type ConfiguracionFiscalB2B,
+    MotorTributarioColombia,
+} from '../../domain/services/MotorTributarioColombia.ts';
+import { verificarCreditoDisponibleB2B } from '../services/VerificadorCreditoB2B.ts';
 import {
     ProductoInactivoError,
     ProductoNoEncontradoError,
@@ -36,7 +39,6 @@ export interface ItemVentaRequest {
     cantidad: number;
     precioUnitario: number;
     descuento?: number;
-    tarifaIva?: number;
 }
 
 export interface PagoVentaRequest {
@@ -64,6 +66,7 @@ export class CrearFacturaUseCase {
         private readonly auditor: IAuditor,
         private readonly carteraRepository?: ICarteraRepository,
         private readonly productoRepository?: IProductoRepository,
+        private readonly configuracionFiscal: ConfiguracionFiscalB2B = CONFIGURACION_FISCAL_DEFAULT,
     ) { }
 
     public async execute(request: CrearFacturaRequest): Promise<CrearFacturaResponse> {
@@ -111,27 +114,11 @@ export class CrearFacturaUseCase {
         ) / 100;
         const tienePagoCredito = montoCredito > 0;
         if (tienePagoCredito) {
-            let moraMax = cliente.diasMoraActivaMax;
-            if (typeof this.carteraRepository?.obtenerDiasMoraMaximaActivaCliente === 'function') {
-                moraMax = Math.max(
-                    moraMax,
-                    await this.carteraRepository.obtenerDiasMoraMaximaActivaCliente(cliente.id),
-                );
-            } else if (typeof this.carteraRepository?.listarCreditosPorCliente === 'function') {
-                const creditos = await this.carteraRepository.listarCreditosPorCliente(cliente.id);
-                moraMax = creditos.reduce((max, c) => Math.max(max, c.diasMora()), moraMax);
+            // Revalidación al facturar: mora día +1, crédito aprobado y cupo disponible.
+            const verificacion = await verificarCreditoDisponibleB2B(cliente, montoCredito, this.carteraRepository);
+            if (verificacion.isFailure) {
+                return Result.fail(verificacion.error);
             }
-            if (moraMax >= 1 || cliente.bloqueadoPorMora) {
-                return Result.fail(new ClienteBloqueadoPorMoraError(Math.max(1, moraMax)));
-            }
-        }
-        if (tienePagoCredito && !cliente.puedePagarConCredito) {
-            return Result.fail(new CreditoNoHabilitadoError());
-        }
-        if (tienePagoCredito && !cliente.tieneCupoDisponible(montoCredito)) {
-            return Result.fail(
-                new CupoCreditoInsuficienteError(cliente.cupoCreditoDisponible, montoCredito),
-            );
         }
 
         // 3.b Validar que todos los productos de la venta existan y estén activos en el catálogo maestro
@@ -154,19 +141,21 @@ export class CrearFacturaUseCase {
             }
         }
 
+        // La tarifa de IVA SIEMPRE sale del catálogo (nunca del request).
+        // POS mostrador (B2C) mantiene IVA 0 hasta que se defina si el precio de venta incluye IVA
+        // (decisión abierta documentada en Factura.calcularTotales).
         const itemsNormalizados = request.items.map((i) => ({
             ...i,
-            tarifaIva:
-                i.tarifaIva !== undefined
-                    ? i.tarifaIva
-                    : request.esB2B
-                    ? (tarifasCatalogo.get(i.productoId) ?? 0)
-                    : 0,
+            tarifaIva: request.esB2B ? (tarifasCatalogo.get(i.productoId) ?? 0) : 0,
         }));
 
         // 4. Totales e impuestos calculados en el dominio
         const desgloseB2B = request.esB2B
-            ? MotorTributarioColombia.calcularDesglose(itemsNormalizados, cliente.perfilFiscal)
+            ? MotorTributarioColombia.calcularDesglose(
+                itemsNormalizados,
+                cliente.perfilFiscal,
+                this.configuracionFiscal,
+            )
             : null;
         const { subtotal, iva, total } = desgloseB2B
             ? {

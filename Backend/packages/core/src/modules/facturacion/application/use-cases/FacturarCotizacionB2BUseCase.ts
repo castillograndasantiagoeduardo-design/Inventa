@@ -91,7 +91,6 @@ export class FacturarCotizacionB2BUseCase {
         cantidad: item.cantidad,
         precioUnitario: item.precioUnitario,
         descuento: item.descuento,
-        tarifaIva: item.tarifaIva,
       })),
       pagos: [
         {
@@ -104,6 +103,15 @@ export class FacturarCotizacionB2BUseCase {
     });
 
     if (facturaRes.isFailure) {
+      // El IVA se recalcula con el catálogo vigente: si cambió una tarifa desde que se cotizó,
+      // el total ya no coincide y hay que emitir una cotización nueva (nunca se factura con IVA viejo).
+      if (facturaRes.error.code === 'PAGO_INVALIDO' && facturaRes.error.message.includes('no coincide')) {
+        return Result.fail(
+          new CotizacionEstadoInvalidoError(
+            'El total de la cotización ya no coincide con las tarifas de IVA vigentes en el catálogo. Genera una cotización nueva.',
+          ),
+        );
+      }
       return Result.fail(facturaRes.error);
     }
 
