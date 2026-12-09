@@ -245,3 +245,18 @@ El módulo de **Ventas Corporativas / Vendedor B2B** implementa el estándar ofi
 - **Panel de Cotización (`CotizacionPanel.tsx`)**: Selector de clientes con tarjetas semánticas, insignias de estado de crédito (habilitado, en revisión, rechazado), orden comercial y totales en `tabular-nums`.
 - **Modales (`ModalVidrio.tsx`)**: Cascarón accesible con `.vidrio-popover`, portal en `document.body` y cierre con tecla Escape para `MisCotizacionesB2BModal`, `HistorialVentasB2BModal`, `ComprobanteB2BModal` y `NuevoClienteB2BModal`.
 
+---
+
+## 8. Vista del Asistente MCP (`/dashboard/asistente`)
+
+- **Estructura en dos columnas (`lg+`)**: `flex flex-col lg:flex-row gap-6 items-start`. A la izquierda el chat (`flex-1 min-w-0`, altura acotada al viewport `h-[calc(100vh-13.5rem)]`) y a la derecha el panel **"Consultas rápidas"** (`w-80 shrink-0 sticky top-24`, scroll interno). En pantallas `< lg`, el panel se abre en un drawer (`.vidrio-popover`) desde la cabecera del chat reutilizando el mismo componente.
+- **Modificador de hover estático (`.vidrio-estatico`)**: las tarjetas contenedoras del chat y del panel derecho usan `<Tarjeta estatico>` (que añade `.vidrio-estatico` definido en `globals.css` con `transform: none` en `:hover`) para evitar que todo el bloque de conversación o consultas se eleve 4px al pasar el cursor.
+- **Panel de consultas rápidas**: filtros globales de sucursal (`superficie-control`) y rango (`Hoy | 7D | 15D | 30D` + `Personalizado` en `.vidrio-popover`), seguidos de grupos en acordeón (`Ventas` abierto por defecto, `aria-expanded`) con botones `superficie-control` de al menos `40px` de alto y `Spinner` activo.
+- **Renderizadores de resultados**: todo bloque estructurado vive dentro de `superficie-control rounded-xl` (sin anidar `.vidrio`):
+  - `ranking`: barras proporcionales con gradiente `from-brand-600 to-brand-400`, máx. 8 filas e `Insignia` `success`/`danger` en la fila destacada.
+  - `metricas`: cuadrícula de `TarjetaKpi` con variante `compacta`.
+  - `tabla`: `DataTable` con variante `compacta` (`h-[52px]`, máx. 5 columnas plegando SKU en `font-mono` debajo del nombre, `Insignia` con ícono, máx. 10 filas, `Copiar CSV` UTF-8 con BOM y modal paginado `Ver las N filas`).
+  - `lista`: pares clave-valor separados por `border-t border-border` en `tabular-nums`.
+  - `comparacion`: 3 columnas (`Métrica | Sede A | Sede B`) con encabezados en `font-titulos` e `Insignia` `"Mejor"` en el valor ganador.
+
+
