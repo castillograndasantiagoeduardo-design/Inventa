@@ -38,30 +38,45 @@ export interface RepresentacionGraficaDianModalProps {
   onActualizado?: (doc: FacturaElectronicaDianDto) => void;
 }
 
+/**
+ * En la vida real 030, 031, 032 y 033 los emite el COMPRADOR desde su propio sistema;
+ * solo el 034 lo registra el VENDEDOR. Aquí el vendedor los simula para la demo (Sandbox).
+ */
 const EVENTOS_ORDEN: Array<{
   codigo: CodigoEventoRadian;
   titulo: string;
   subtitulo: string;
+  emisor: 'comprador' | 'vendedor';
 }> = [
   {
     codigo: '030',
-    titulo: '030 · Acuse de recibo FE',
-    subtitulo: 'El adquirente confirma recepción del XML/factura',
+    titulo: '030 · Acuse de recibo',
+    subtitulo: 'El comprador confirma que recibió la factura',
+    emisor: 'comprador',
   },
   {
     codigo: '032',
     titulo: '032 · Recibo bien/servicio',
-    subtitulo: 'Confirmación de entrega de mercancía en bodega',
+    subtitulo: 'El comprador confirma que recibió la mercancía',
+    emisor: 'comprador',
+  },
+  {
+    codigo: '031',
+    titulo: '031 · Reclamo',
+    subtitulo: 'El comprador rechaza la factura (≤ 3 días hábiles desde 032). No llega a título valor',
+    emisor: 'comprador',
   },
   {
     codigo: '033',
     titulo: '033 · Aceptación expresa',
-    subtitulo: 'Aceptación voluntaria inmediata -> Título Valor',
+    subtitulo: 'El comprador acepta → Título Valor',
+    emisor: 'comprador',
   },
   {
     codigo: '034',
     titulo: '034 · Aceptación tácita',
-    subtitulo: 'Tras >= 3 días hábiles desde 032 -> Título Valor',
+    subtitulo: '3 días hábiles sin reclamo desde 032 → Título Valor',
+    emisor: 'vendedor',
   },
 ];
 
@@ -155,13 +170,19 @@ export function RepresentacionGraficaDianModal({
   };
 
   const handleRegistrarEvento = async (codigo: CodigoEventoRadian) => {
+    let observacion = `Evento RADIAN ${codigo} simulado desde la consola B2B (Sandbox)`;
+    if (codigo === '031') {
+      const motivo = window.prompt('Motivo del reclamo del comprador (mínimo 10 caracteres):', '');
+      if (motivo === null) return;
+      observacion = motivo.trim();
+    }
     setProcesandoEvento(codigo);
     setMensajeError(null);
     setMensajeOk(null);
     try {
       const res = await vendedorB2bService.registrarEventoRadian(facturaId, {
         codigoEvento: codigo,
-        observacion: `Evento RADIAN ${codigo} transmitido desde consola B2B`,
+        observacion,
       });
       setDianDoc(res.documentoDian);
       onActualizado?.(res.documentoDian);
@@ -233,10 +254,11 @@ export function RepresentacionGraficaDianModal({
                     conPunto
                   >
                     DIAN {dianDoc.codigoRespuestaDian}: {dianDoc.estadoDian === 'validada' ? 'Validado' : 'Rechazado'}
+                    {dianDoc.ambiente === '2' ? ' (simulado)' : ''}
                   </Insignia>
                   {dianDoc.esTituloValor ? (
                     <Insignia variante="brand" icono={<Award className="w-3.5 h-3.5" />}>
-                      TÍTULO VALOR RADIAN ({dianDoc.estadoRadianActual})
+                      TÍTULO VALOR RADIAN ({dianDoc.estadoRadianActual}){dianDoc.ambiente === '2' ? ' · simulado' : ''}
                     </Insignia>
                   ) : (
                     <Insignia variante="neutral">
@@ -370,7 +392,7 @@ export function RepresentacionGraficaDianModal({
                     Máquina de Estados RADIAN — Constitución de Título Valor (Art. 772 C. de Co.)
                   </h3>
                   <p className="text-[11px] text-text-muted">
-                    Orden legal obligatorio: 030 (Acuse) → 032 (Recibo mercancía) → 033 (Expresa) o 034 (Tácita tras &ge; 3 días hábiles).
+                    Orden legal: 030 (Acuse) → 032 (Recibo) → dentro de 3 días hábiles: 031 (Reclamo) o 033 (Aceptación); si no hay reclamo, el vendedor registra 034. Días hábiles con festivos de Colombia y hora de Bogotá.
                   </p>
                 </div>
                 {dianDoc.diasHabilesDesdeRecibo032 !== null && (
@@ -383,11 +405,11 @@ export function RepresentacionGraficaDianModal({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 {EVENTOS_ORDEN.map((ev) => {
                   const registrado = codigosRegistrados.has(ev.codigo);
                   const bloqueadoPorTitulo =
-                    dianDoc.esTituloValor && !registrado;
+                    (dianDoc.esTituloValor || codigosRegistrados.has('031')) && !registrado;
                   const cargandoBtn = procesandoEvento === ev.codigo;
 
                   return (
@@ -409,6 +431,9 @@ export function RepresentacionGraficaDianModal({
                         <p className="text-[11px] text-text-muted mt-1 leading-snug">
                           {ev.subtitulo}
                         </p>
+                        <p className="text-[10px] text-text-muted mt-1 italic">
+                          {ev.emisor === 'comprador' ? 'Lo emite el comprador (aquí se simula)' : 'Lo registra el vendedor'}
+                        </p>
                       </div>
 
                       <button
@@ -428,7 +453,7 @@ export function RepresentacionGraficaDianModal({
                         ) : (
                           <>
                             <Send className="w-3 h-3" />
-                            <span>Emitir {ev.codigo}</span>
+                            <span>{ev.emisor === 'comprador' ? 'Simular' : 'Registrar'} {ev.codigo}</span>
                           </>
                         )}
                       </button>
