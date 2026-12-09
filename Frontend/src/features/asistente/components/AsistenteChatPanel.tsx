@@ -33,10 +33,13 @@ export function AsistenteChatPanel({
   onLimpiar,
 }: AsistenteChatPanelProps) {
   const [entrada, setEntrada] = useState('');
-  const finListaRef = useRef<HTMLDivElement | null>(null);
+  const listaMensajesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    finListaRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (mensajes.length === 0 && !cargando) return;
+    const contenedor = listaMensajesRef.current;
+    if (!contenedor) return;
+    contenedor.scrollTo({ top: contenedor.scrollHeight, behavior: 'smooth' });
   }, [mensajes.length, cargando]);
 
   const manejarEnvio = async (e?: React.FormEvent) => {
@@ -81,6 +84,7 @@ export function AsistenteChatPanel({
     >
       <div className="flex flex-col flex-1 min-h-[420px]">
         <div
+          ref={listaMensajesRef}
           className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 max-h-[580px]"
           aria-live="polite"
         >
@@ -109,8 +113,6 @@ export function AsistenteChatPanel({
               </span>
             </div>
           )}
-
-          <div ref={finListaRef} />
         </div>
 
         {error && (
