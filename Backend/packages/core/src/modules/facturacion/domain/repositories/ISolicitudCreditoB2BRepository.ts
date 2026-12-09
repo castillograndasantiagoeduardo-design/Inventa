@@ -14,6 +14,10 @@ export interface CrearSolicitudUnderwritingDatos {
   habeasDataFecha: Date;
   habeasDataIp: string;
   habeasDataVersion: string;
+  habeasDataSoporteReferencia: string;
+  representanteLegalNombre: string;
+  representanteLegalDocumento: string;
+  representanteLegalCorreo: string;
   documentoRutReferencia: string;
   documentoCamaraComercioReferencia: string;
   estadosFinancierosReferencia: string | null;

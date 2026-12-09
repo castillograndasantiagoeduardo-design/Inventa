@@ -4,6 +4,7 @@ import { Cliente } from '../../domain/entities/Cliente.ts';
 import {
     ClienteNoEncontradoError,
     DatosClienteB2BIncompletosError,
+    DecisionCreditoInvalidaError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { PermisoDenegadoError } from '../../../autenticacion/domain/errors/AutenticacionErrors.ts';
 import {
@@ -28,7 +29,7 @@ export interface ActualizarClienteRequest {
     responsableIva?: boolean;
     autorretenedor?: boolean;
     regimenTributario?: RegimenTributarioRut;
-    tarifaIcaPorMil?: number;
+    agenteRetenedorIca?: boolean;
     actividadCiiu?: string | null;
     actor: ActorAuditoria;
 }
@@ -61,6 +62,19 @@ export class ActualizarClienteUseCase {
             if (!tienePermisoAdmin) {
                 return Result.fail(
                     new PermisoDenegadoError('facturacion:gestionar-credito-cliente'),
+                );
+            }
+
+            // Regla: este interruptor solo SUSPENDE o REACTIVA un crédito ya aprobado por el flujo de
+            // Underwriting (Habeas Data + Central de Riesgo + Pagaré). Nunca otorga cupo por sí mismo.
+            if (
+                request.creditoHabilitado === true &&
+                (clienteExistente.estadoCredito !== 'aprobado' || clienteExistente.cupoCreditoAprobado <= 0)
+            ) {
+                return Result.fail(
+                    new DecisionCreditoInvalidaError(
+                        'No se puede habilitar crédito manualmente: la empresa debe aprobar primero el estudio de crédito (Underwriting) y firmar el pagaré.',
+                    ),
                 );
             }
         }
@@ -123,10 +137,10 @@ export class ActualizarClienteUseCase {
             antes.regimenTributario = clienteExistente.regimenTributario;
             despues.regimenTributario = request.regimenTributario;
         }
-        if (request.tarifaIcaPorMil !== undefined && request.tarifaIcaPorMil !== clienteExistente.tarifaIcaPorMil) {
-            datosAActualizar.tarifaIcaPorMil = request.tarifaIcaPorMil;
-            antes.tarifaIcaPorMil = clienteExistente.tarifaIcaPorMil;
-            despues.tarifaIcaPorMil = request.tarifaIcaPorMil;
+        if (request.agenteRetenedorIca !== undefined && request.agenteRetenedorIca !== clienteExistente.agenteRetenedorIca) {
+            datosAActualizar.agenteRetenedorIca = request.agenteRetenedorIca;
+            antes.agenteRetenedorIca = clienteExistente.agenteRetenedorIca;
+            despues.agenteRetenedorIca = request.agenteRetenedorIca;
         }
         if (request.actividadCiiu !== undefined && request.actividadCiiu !== clienteExistente.actividadCiiu) {
             datosAActualizar.actividadCiiu = request.actividadCiiu;

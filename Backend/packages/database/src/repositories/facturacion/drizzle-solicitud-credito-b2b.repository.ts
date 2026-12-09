@@ -28,6 +28,14 @@ function mapSolicitudRow(row: SolicitudCreditoB2BRecord): SolicitudCreditoUnderw
     habeasDataFecha: row.habeas_data_fecha.toISOString(),
     habeasDataIp: row.habeas_data_ip,
     habeasDataVersion: row.habeas_data_version,
+    habeasDataSoporteReferencia: row.habeas_data_soporte_ref ?? null,
+    representanteLegal: row.representante_legal_documento
+      ? {
+        nombre: row.representante_legal_nombre ?? '',
+        documento: row.representante_legal_documento,
+        correo: row.representante_legal_correo ?? '',
+      }
+      : null,
     documentoRutReferencia: row.documento_rut_ref,
     documentoCamaraComercioReferencia: row.documento_camara_comercio_ref,
     estadosFinancierosReferencia: row.estados_financieros_ref ?? null,
@@ -95,6 +103,10 @@ export class DrizzleSolicitudCreditoB2BRepository implements ISolicitudCreditoB2
       habeas_data_fecha: datos.habeasDataFecha,
       habeas_data_ip: datos.habeasDataIp,
       habeas_data_version: datos.habeasDataVersion,
+      habeas_data_soporte_ref: datos.habeasDataSoporteReferencia,
+      representante_legal_nombre: datos.representanteLegalNombre,
+      representante_legal_documento: datos.representanteLegalDocumento,
+      representante_legal_correo: datos.representanteLegalCorreo,
       documento_rut_ref: datos.documentoRutReferencia,
       documento_camara_comercio_ref: datos.documentoCamaraComercioReferencia,
       estados_financieros_ref: datos.estadosFinancierosReferencia,

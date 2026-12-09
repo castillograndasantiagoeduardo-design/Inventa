@@ -364,12 +364,14 @@ Deno.test('Matriz Admin-Sucursal y Super-Admin: acceso autorizado a facturacion 
 Deno.test('Matriz Cartera B2B: vendedor avisa pago (201) pero recibe 403 al abonar o resolver; admin abona (201) y resuelve (200)', async () => {
     const app = createFacturacionRoutes(crearMockContainer());
 
+    // La ruta vieja "solicitar-credito" (sin Habeas Data ni central de riesgo) ya no existe:
+    // el único camino para pedir crédito es el estudio de Underwriting.
     const resSol = await app.request('/clientes/cli-1/solicitar-credito', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer token-vendedor-b2b', 'Content-Type': 'application/json' },
         body: JSON.stringify({ gananciaNetaMensual: 15_000_000, antiguedadEmpresaMeses: 24, plazoCreditoDias: 30 }),
     });
-    assertEquals(resSol.status, 200);
+    assertEquals(resSol.status, 404);
 
     const resAvisar = await app.request('/creditos-b2b/cred-1/avisar-pago', {
         method: 'POST',

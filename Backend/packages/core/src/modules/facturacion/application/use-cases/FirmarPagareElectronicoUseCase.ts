@@ -63,13 +63,32 @@ export class FirmarPagareElectronicoUseCase {
       );
     }
 
+    // El pagaré lo firma la PERSONA que representa legalmente a la empresa (cédula), no la empresa (NIT)
+    // ni el vendedor. Debe ser el mismo representante que otorgó la autorización de Habeas Data.
+    const documentoFirmante = request.firmanteDocumento.trim();
+    if (!/^\d{5,12}$/.test(documentoFirmante)) {
+      return Result.fail(
+        new PagareElectronicoInvalidoError(
+          'El firmante debe identificarse con la cédula del representante legal (solo dígitos). El NIT es de la empresa, no de la persona que firma.',
+        ),
+      );
+    }
+    if (solicitud.representanteLegal && solicitud.representanteLegal.documento !== documentoFirmante) {
+      return Result.fail(
+        new PagareElectronicoInvalidoError(
+          `Solo puede firmar el representante legal registrado en la solicitud (C.C. ${solicitud.representanteLegal.documento}).`,
+        ),
+      );
+    }
+
     const cliente = await this.clienteRepository.findById(solicitud.clienteId);
     if (!cliente) {
       return Result.fail(new ClienteNoEncontradoError());
     }
 
     const ahora = new Date();
-    const ipFirmante = request.actor.ip ?? '127.0.0.1';
+    // IP del dispositivo donde el representante digitó el OTP (en firma asistida, el equipo del vendedor).
+    const ipFirmante = request.actor.ip ?? 'no-disponible';
 
     const firma = await this.pagareGateway.firmarPagareConOtp({
       numeroPagare: solicitud.pagare.numeroPagare,

@@ -6,7 +6,6 @@ import {
   registrarAbonoCreditoSchema,
   resolverAvisoPagoSchema,
   simularTiempoCreditoSchema,
-  solicitarCreditoB2BSchema,
 } from '@inventa/contracts';
 import type { AppContainer } from '@inventa/composition';
 import { presentResult } from '../../presenters/result.presenter.ts';
@@ -80,31 +79,6 @@ export function listarAvisosPagoController(container: AppContainer) {
       usuarioId: actor.usuarioId,
     });
     return presentResult(c, result);
-  });
-}
-
-export function solicitarCreditoB2BController(container: AppContainer) {
-  return safeHandler(async (c) => {
-    const id = c.req.param('id');
-    if (!id || id.trim() === '') {
-      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de cliente requerido.' }, 400);
-    }
-    const parsed = solicitarCreditoB2BSchema.safeParse(await leerJson(c));
-    if (!parsed.success) {
-      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
-    }
-    const actor = obtenerActor(c);
-    const result = await container.facturacion.solicitarCreditoB2B.execute({
-      clienteId: id,
-      ...parsed.data,
-      actor,
-    });
-    if (result.isFailure) return presentResult(c, result);
-    return c.json({
-      cliente: result.value.cliente.toJSON(),
-      evaluacionCredito: result.value.evaluacionCredito,
-      alertaSuperAdminEnviada: result.value.alertaSuperAdminEnviada,
-    });
   });
 }
 
