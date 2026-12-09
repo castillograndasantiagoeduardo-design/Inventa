@@ -18,7 +18,7 @@ export interface DatosCliente {
     responsableIva?: boolean;
     autorretenedor?: boolean;
     regimenTributario?: RegimenTributarioRut;
-    tarifaIcaPorMil?: number;
+    agenteRetenedorIca?: boolean;
     actividadCiiu?: string | null;
     gananciaNetaMensual?: number | null;
     antiguedadEmpresaMeses?: number | null;
@@ -73,7 +73,7 @@ export interface DatosActualizarCliente {
     responsableIva?: boolean;
     autorretenedor?: boolean;
     regimenTributario?: RegimenTributarioRut;
-    tarifaIcaPorMil?: number;
+    agenteRetenedorIca?: boolean;
     actividadCiiu?: string | null;
 }
 

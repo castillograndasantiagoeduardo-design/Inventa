@@ -57,7 +57,7 @@ export class LiquidadorMoraYUsuraColombia {
 
   public static clasificarEdadCartera(diasMora: number, estaPagado: boolean): EdadCarteraB2B {
     if (estaPagado || diasMora <= 0) return 'al_dia';
-    if (diasMora <= 30) return '0_30';
+    if (diasMora <= 30) return '1_30';
     if (diasMora <= 60) return '31_60';
     if (diasMora <= 90) return '61_90';
     return 'mas_90';
@@ -174,7 +174,7 @@ export class LiquidadorMoraYUsuraColombia {
   ): EdadesCarteraResumenDto {
     const resumen: EdadesCarteraResumenDto = {
       alDia: 0,
-      de0a30: 0,
+      de1a30: 0,
       de31a60: 0,
       de61a90: 0,
       mas90: 0,
@@ -184,7 +184,7 @@ export class LiquidadorMoraYUsuraColombia {
       if (ob.estaPagado || ob.saldo <= 0.001) continue;
       const bucket = LiquidadorMoraYUsuraColombia.clasificarEdadCartera(ob.diasMora, false);
       if (bucket === 'al_dia') resumen.alDia = round2(resumen.alDia + ob.saldo);
-      else if (bucket === '0_30') resumen.de0a30 = round2(resumen.de0a30 + ob.saldo);
+      else if (bucket === '1_30') resumen.de1a30 = round2(resumen.de1a30 + ob.saldo);
       else if (bucket === '31_60') resumen.de31a60 = round2(resumen.de31a60 + ob.saldo);
       else if (bucket === '61_90') resumen.de61a90 = round2(resumen.de61a90 + ob.saldo);
       else resumen.mas90 = round2(resumen.mas90 + ob.saldo);

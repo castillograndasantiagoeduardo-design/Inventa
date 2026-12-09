@@ -12,8 +12,8 @@ import type { SolicitudCreditoUnderwritingDto } from './underwriting-b2b.schema.
 
 export type TipoDocumentoCartera = (typeof TIPOS_DOCUMENTO_CLIENTE)[number];
 
-/** Rangos de edades de cartera B2B (Aging). */
-export const EDADES_CARTERA_B2B = ['al_dia', '0_30', '31_60', '61_90', 'mas_90'] as const;
+/** Rangos de edades de cartera B2B (Aging). 'al_dia' = sin mora; '1_30' = de 1 a 30 días de mora, etc. */
+export const EDADES_CARTERA_B2B = ['al_dia', '1_30', '31_60', '61_90', 'mas_90'] as const;
 export type EdadCarteraB2B = (typeof EDADES_CARTERA_B2B)[number];
 
 /** Estados del aviso previo al reporte negativo (Ley 2157 de 2021 — 20 días calendario). */
@@ -27,7 +27,7 @@ export type EstadoAvisoLey2157 = (typeof ESTADOS_AVISO_LEY_2157)[number];
 
 export interface EdadesCarteraResumenDto {
   alDia: number;
-  de0a30: number;
+  de1a30: number;
   de31a60: number;
   de61a90: number;
   mas90: number;
@@ -172,7 +172,7 @@ export interface EmpresaB2BResumenDto {
   responsableIva?: boolean;
   autorretenedor?: boolean;
   regimenTributario?: RegimenTributarioRut;
-  tarifaIcaPorMil?: number;
+  agenteRetenedorIca?: boolean;
   actividadCiiu?: string | null;
   ultimoScoreExterno?: number | null;
   pagareEstado?: string | null;

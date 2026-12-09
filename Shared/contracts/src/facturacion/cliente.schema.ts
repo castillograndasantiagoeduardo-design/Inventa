@@ -5,7 +5,8 @@ import {
   type RegimenTributarioRut,
 } from './tributario-colombia.schema.ts';
 
-export const TIPOS_DOCUMENTO_CLIENTE = ['CC', 'NIT', 'RUT'] as const;
+/** El RUT es un registro, no un documento: las empresas se identifican con NIT. */
+export const TIPOS_DOCUMENTO_CLIENTE = ['CC', 'NIT'] as const;
 export const TIPOS_CLIENTE = ['B2C', 'B2B'] as const;
 export const PLAZOS_CREDITO_DIAS = [15, 30, 45, 60] as const;
 export const NIVELES_RIESGO_CREDITO = ['bajo', 'medio', 'alto'] as const;
@@ -33,7 +34,7 @@ const numeroOpcional = (valor: unknown) => {
 export const crearClienteSchema = z
   .object({
     tipoDocumento: z.enum(TIPOS_DOCUMENTO_CLIENTE, {
-      message: 'El tipo de documento debe ser CC, NIT o RUT.',
+      message: 'El tipo de documento debe ser CC o NIT.',
     }),
     numeroDocumento: z
       .string({ required_error: 'El número de documento es obligatorio.' })
@@ -84,10 +85,7 @@ export const crearClienteSchema = z
     responsableIva: z.boolean().optional(),
     autorretenedor: z.boolean().optional(),
     regimenTributario: z.enum(REGIMENES_TRIBUTARIOS_RUT).optional(),
-    tarifaIcaPorMil: z.preprocess(
-      numeroOpcional,
-      z.number().min(0).max(33).optional(),
-    ),
+    agenteRetenedorIca: z.boolean().optional(),
     actividadCiiu: z.preprocess(
       vacioAUndefined,
       z.string().trim().max(10).optional(),
@@ -112,11 +110,10 @@ export const crearClienteSchema = z
         });
       }
       if (
-        (datos.tipoDocumento === 'NIT' || datos.tipoDocumento === 'RUT') &&
+        datos.tipoDocumento === 'NIT' &&
         (datos.numeroDocumento.includes('-') || datos.validarDvEstricto)
       ) {
         const valNit = validarNitColombia(datos.numeroDocumento, {
-          permitirFixturesSandbox: true,
           exigirGuionDv: true,
         });
         if (!valNit.valido) {
@@ -260,7 +257,7 @@ export interface ClienteDto {
   responsableIva?: boolean;
   autorretenedor?: boolean;
   regimenTributario?: RegimenTributarioRut;
-  tarifaIcaPorMil?: number;
+  agenteRetenedorIca?: boolean;
   actividadCiiu?: string | null;
   bloqueadoPorMora?: boolean;
   diasMoraActivaMax?: number;
@@ -302,7 +299,7 @@ export const actualizarClienteSchema = z.object({
   responsableIva: z.boolean().optional(),
   autorretenedor: z.boolean().optional(),
   regimenTributario: z.enum(REGIMENES_TRIBUTARIOS_RUT).optional(),
-  tarifaIcaPorMil: z.preprocess(numeroOpcional, z.number().min(0).max(33).optional()),
+  agenteRetenedorIca: z.boolean().optional(),
   actividadCiiu: z.preprocess(vacioAUndefined, z.string().trim().max(10).optional()),
 });
 

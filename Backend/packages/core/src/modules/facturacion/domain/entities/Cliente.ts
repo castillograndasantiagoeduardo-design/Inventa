@@ -5,7 +5,8 @@ import type {
     RegimenTributarioRut,
 } from '@inventa/contracts';
 
-export type TipoDocumentoCliente = 'CC' | 'NIT' | 'RUT';
+/** El RUT es un registro tributario, no un tipo de documento: las empresas se identifican con NIT. */
+export type TipoDocumentoCliente = 'CC' | 'NIT';
 export type TipoCliente = 'B2C' | 'B2B';
 
 export class Cliente {
@@ -38,7 +39,7 @@ export class Cliente {
         public readonly responsableIva: boolean = false,
         public readonly autorretenedor: boolean = false,
         public readonly regimenTributario: RegimenTributarioRut = 'ordinario',
-        public readonly tarifaIcaPorMil: number = 9.66,
+        public readonly agenteRetenedorIca: boolean = false,
         public readonly actividadCiiu: string | null = null,
         public readonly diasMoraActivaMax: number = 0,
     ) { }
@@ -58,7 +59,7 @@ export class Cliente {
             responsableIva: this.esB2B ? this.responsableIva : false,
             autorretenedor: this.autorretenedor,
             regimenTributario: this.regimenTributario,
-            tarifaIcaPorMil: this.tarifaIcaPorMil,
+            agenteRetenedorIca: this.agenteRetenedorIca,
             actividadCiiu: this.actividadCiiu,
         };
     }
@@ -118,7 +119,7 @@ export class Cliente {
             responsableIva: this.responsableIva,
             autorretenedor: this.autorretenedor,
             regimenTributario: this.regimenTributario,
-            tarifaIcaPorMil: this.tarifaIcaPorMil,
+            agenteRetenedorIca: this.agenteRetenedorIca,
             actividadCiiu: this.actividadCiiu,
             bloqueadoPorMora: this.bloqueadoPorMora,
             diasMoraActivaMax: this.diasMoraActivaMax,
