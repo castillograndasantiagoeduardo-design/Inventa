@@ -13,8 +13,6 @@ import {
   CotizacionPanel,
   NuevoClienteB2BModal,
   ComprobanteB2BModal,
-  HistorialVentasB2BModal,
-  MisCotizacionesB2BModal,
   UnderwritingSolicitudModal,
   RepresentacionGraficaDianModal,
   useVendedorB2B,
@@ -26,8 +24,6 @@ import { useAuth } from '@/features/autenticacion';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 
 export default function VendedorB2BPage() {
-  const [isHistorialOpen, setIsHistorialOpen] = useState(false);
-  const [isCotizacionesOpen, setIsCotizacionesOpen] = useState(false);
   const [clienteUnderwriting, setClienteUnderwriting] = useState<ClienteDto | null>(null);
   const [facturaParaDian, setFacturaParaDian] = useState<FacturaDto | null>(null);
   const [creditoLiberadoMsg, setCreditoLiberadoMsg] = useState<string | null>(null);
@@ -59,11 +55,7 @@ export default function VendedorB2BPage() {
     setCotizacionEnviada,
     facturaEmitida,
     setFacturaEmitida,
-    cotizaciones,
     cotizacionesAprobadasCount,
-    isLoadingCotizaciones,
-    facturandoId,
-    cargarCotizaciones,
     copiadoSku,
     copiarAlPortapapeles,
     agregarAlCarrito,
@@ -71,7 +63,6 @@ export default function VendedorB2BPage() {
     removerItem,
     limpiarCotizacion,
     enviarCotizacionAAval,
-    facturarCotizacionAprobada,
     errorCatalogo,
   } = useVendedorB2B(sucursalId);
 
@@ -84,8 +75,6 @@ export default function VendedorB2BPage() {
     formNuevoCliente,
     erroresForm: erroresCliente,
     errorGeneral: errorGeneralCliente,
-    evaluacionCredito,
-    isSimulandoCredito,
     alertaSuperAdminMsg,
     setAlertaSuperAdminMsg,
     setCampo: setCampoCliente,
@@ -134,14 +123,7 @@ export default function VendedorB2BPage() {
   }, [clienteSeleccionado?.id, clienteSeleccionado?.estadoCredito, recargarClientes]);
 
   return (
-    <VendedorB2BLayout
-      onAbrirHistorial={() => setIsHistorialOpen(true)}
-      onAbrirCotizaciones={() => {
-        void cargarCotizaciones();
-        setIsCotizacionesOpen(true);
-      }}
-      cotizacionesAprobadasCount={cotizacionesAprobadasCount}
-    >
+    <VendedorB2BLayout cotizacionesAprobadasCount={cotizacionesAprobadasCount}>
       {/* Encabezado de la Vista */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -279,21 +261,9 @@ export default function VendedorB2BPage() {
         setCampo={setCampoCliente}
         errores={erroresCliente}
         errorGeneral={errorGeneralCliente}
-        evaluacionCredito={evaluacionCredito}
-        isSimulandoCredito={isSimulandoCredito}
         isGuardando={isGuardandoCliente}
         onGuardar={registrarCliente}
         onClienteCreado={(nuevo) => setClienteSeleccionado(nuevo)}
-      />
-
-      <MisCotizacionesB2BModal
-        isOpen={isCotizacionesOpen}
-        onClose={() => setIsCotizacionesOpen(false)}
-        cotizaciones={cotizaciones}
-        isLoading={isLoadingCotizaciones}
-        facturandoId={facturandoId}
-        onRecargar={() => void cargarCotizaciones()}
-        onFacturar={facturarCotizacionAprobada}
       />
 
       <ComprobanteB2BModal
@@ -327,7 +297,6 @@ export default function VendedorB2BPage() {
         }}
       />
 
-      <HistorialVentasB2BModal isOpen={isHistorialOpen} onClose={() => setIsHistorialOpen(false)} />
     </VendedorB2BLayout>
   );
 }
