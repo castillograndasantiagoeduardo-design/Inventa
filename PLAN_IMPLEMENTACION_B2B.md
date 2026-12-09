@@ -6,9 +6,35 @@
 
 ---
 
+## 0. Correcciones de lógica de negocio aplicadas (dic. 2026)
+
+Esta versión del plan corrige errores detectados en la revisión. Donde el texto de abajo contradiga esta sección, **manda esta sección**.
+
+| # | Antes (error) | Ahora (corregido) |
+| :-- | :-- | :-- |
+| 1 | La cotización/factura aceptaba `tarifaIva` desde el request (se podía facturar al 0% un producto del 19%). | La tarifa sale **siempre del catálogo**; el campo se eliminó del contrato. Si cambia entre cotizar y facturar, se pide recotizar. |
+| 2 | El simulador hacía `UPDATE` de la fecha de los eventos 030/032 y el trigger lo permitía. | Eventos RADIAN **100% inmutables** (migración 017). El simulador usa un reloj simulado y no reescribe nada. |
+| 3 | Habeas Data y pagaré con la IP del vendedor, OTP fijo `999999` y NIT como documento del firmante. | Los otorga el **representante legal** (nombre, cédula, correo, soporte firmado). El pagaré solo lo firma esa misma cédula. Se eliminó la auto-firma. |
+| 4 | Dos caminos para dar crédito (solicitud manual vieja + Underwriting) y un interruptor para habilitar crédito a mano. | Único camino: Underwriting. El Super Admin solo aprueba con estudio sin knock-out, pagaré firmado y cupo ≤ capacidad. El interruptor solo suspende/reactiva. |
+| 5 | `tarifa_ica_por_mil` guardada en el cliente. | La tarifa ICA es del **emisor** (actividad + municipio, por configuración). Del cliente solo se guarda `agente_retenedor_ica`. |
+| 6 | El motor usaba siempre un emisor por defecto. | El perfil fiscal del emisor se configura (`EMISOR_*` en `.env`) y se inyecta desde `container.ts`. |
+| 7 | `regimen_tributario` incluía `'no_responsable'` y `tipoDocumento` incluía `'RUT'`. | Régimen de renta (`ordinario`/`simple`) y responsabilidad de IVA son datos separados. Tipos de documento: `CC`/`NIT`. |
+| 8 | RADIAN sin evento 031, festivos solo fijos y conteo en UTC. | Evento **031 (Reclamo)**, calendario completo (Ley Emiliani + Semana Santa) y **hora de Bogotá**. |
+| 9 | Simulador encendido por defecto y con un "hoy" distinto por obligación. | Apagado por defecto (`B2B_SANDBOX_SIMULADOR_ACTIVO=true` solo para demos) y un reloj por cliente. |
+| 10 | NITs de demo con DV inventado y una excepción en el validador. | NITs con DV real: `900111111-0`, `900222222-6`, `900333333-1`. Sin excepciones. |
+| 11 | Mora/cupo validados solo al cotizar. | Revalidación al **cotizar, avalar y facturar** (`verificarCreditoDisponibleB2B`). |
+| 12 | IBC 19% y UVT fijos en el código; "no cobrar interés sobre IVA" presentado como ley. | UVT e IBC con vigencia por configuración. No cobrar mora sobre el IVA es **política de la empresa**, no norma. |
+| 13 | Rangos de edades `0-30` mezclaban "al día" con mora. | `al_dia`, `1_30`, `31_60`, `61_90`, `mas_90`. |
+| 14 | La vista previa de impuestos del frontend era una copia con reglas y UVT distintas. | Una sola función pura en `@inventa/contracts` para frontend y backend + `GET /ventas/parametros-fiscales`. |
+| 15 | Modales duplicados de cotizaciones/historial además de las páginas. | Solo las páginas `/vendedor-b2b/cotizaciones` y `/vendedor-b2b/historial`. |
+
+**Pendiente / decisiones abiertas:** el POS B2C mantiene IVA 0 hasta definir si `precio_venta` incluye IVA; falta la numeración con resolución DIAN (rango autorizado); en Colombia el POS también debe emitir documento electrónico (fuera del alcance de este módulo).
+
+---
+
 ## 1. Diagnóstico de la Estructura Actual
 
-Tras inspeccionar en modo de solo lectura todo el repositorio, este es el estado real y exacto del proyecto:
+Estado del proyecto al iniciar el módulo:
 
 ### 1.1 Stack Tecnológico Exacto
 * **Monorepo & Contratos Compartidos:** Esquemas de validación y DTOs centralizados en `@inventa/contracts` (`Shared/contracts/`, TypeScript + Zod).
@@ -112,7 +138,7 @@ En el futuro, para salir a producción con un Proveedor Tecnológico autorizado 
 23. `Backend/packages/core/src/modules/facturacion/application/use-cases/SimularPasoTiempoCreditoUseCase.ts` — Caso de uso exclusivo de Sandbox/Demo para adelantar el reloj (+35 días / +5 días hábiles o restaurar) sobre una factura/obligación a crédito, disparando en vivo mora, intereses sobre capital, bloqueo de cupo a `$0`, aceptación tácita RADIAN `034` y estado Ley 2157.
 
 #### D. Adaptadores Mock / Sandbox (`Backend/packages/platform/src/`) y Persistencia (`Backend/packages/database/src/`)
-24. `Backend/packages/platform/src/riesgo/mock-central-riesgo.adapter.ts` — Implementa `ICentralRiesgoGateway` con los 3 NITs semilla (`900111111-1`, `900222222-2`, `900333333-3`).
+24. `Backend/packages/platform/src/riesgo/mock-central-riesgo.adapter.ts` — Implementa `ICentralRiesgoGateway` con los 3 NITs semilla (`900111111-0`, `900222222-6`, `900333333-1`).
 25. `Backend/packages/platform/src/dian/mock-dian.service.ts` — Implementa `IFacturacionElectronicaGateway` con validación estructural/matemática, respuestas `00 - Validado` / códigos de rechazo DIAN, y cálculo real **SHA-384 del CUFE**.
 26. `Backend/packages/platform/src/riesgo/mock-pagare-electronico.adapter.ts` — Implementa `IPagareElectronicoGateway`.
 27. `Backend/packages/database/src/schema/b2b-colombia.schema.ts` — Definiciones Drizzle de `solicitudes_credito_b2b`, `facturas_electronicas_dian` y `eventos_radian`.
@@ -236,7 +262,7 @@ Todas las migraciones serán **100% aditivas** y compatibles con los triggers ac
 
 ### Fase 3: Puertos y Adaptadores Sandbox/Mock (`@inventa/platform`)
 3.1. Definir en `core` los puertos `ICentralRiesgoGateway`, `IFacturacionElectronicaGateway` e `IPagareElectronicoGateway`.  
-3.2. Implementar `MockCentralRiesgoAdapter` con los 3 escenarios exactos (`900111111-1` Score 890 AAA, `900222222-2` Score 640 Riesgo Medio, `900333333-3` Score 380 Reportado > 60d).  
+3.2. Implementar `MockCentralRiesgoAdapter` con los 3 escenarios exactos (`900111111-0` Score 890 AAA, `900222222-6` Score 640 Riesgo Medio, `900333333-1` Score 380 Reportado > 60d).  
 3.3. Implementar `MockDianService` con validación de NIT/cuadre matemático, códigos reales (`00 - Validado` vs errores de rechazo DIAN), cálculo real **SHA-384 del CUFE** con `crypto.subtle.digest('SHA-384', ...)` y cadena QR oficial DIAN.  
 3.4. Implementar `MockPagareElectronicoAdapter` con generación de pagaré desmaterializado y hash SHA-256 de firma electrónica.
 
@@ -251,7 +277,7 @@ Todas las migraciones serán **100% aditivas** y compatibles con los triggers ac
   * `POST /ventas/facturas/:id/radian/eventos` — Emisión de eventos `030`, `032`, `033` y evaluación automática/bajo demanda de `034` (Aceptación tácita).
   * `POST /ventas/creditos-b2b/:id/aviso-ley2157` — Generación del Aviso Previo de Reporte (20 días calendario).
   * `POST /ventas/creditos-b2b/:id/simular-tiempo` — Simulador interactivo de demo (`+35 días` / `+5 días hábiles` / `restaurar`).
-4.4. Actualizar `demo.seed.ts` para sembrar las 3 empresas semilla (`900111111-1`, `900222222-2`, `900333333-3`) con sus perfiles fiscales listas para usar al abrir la app.
+4.4. Actualizar `demo.seed.ts` para sembrar las 3 empresas semilla (`900111111-0`, `900222222-6`, `900333333-1`) con sus perfiles fiscales listas para usar al abrir la app.
 
 ### Fase 5: Reorganización de Vistas y UI B2B en Next.js 16 (`Frontend/`)
 5.1. Reorganizar `Frontend/src/features/vendedor-b2b/components/` en subcarpetas limpias (`layout/`, `terminal/`, `cotizaciones/`, `historial/`, `empresas/`, `riesgo/`, `dian/`, `cartera/`, `demo/`, `shared/`) manteniendo *barrel exports* compatibles.  
@@ -273,15 +299,15 @@ Todas las migraciones serán **100% aditivas** y compatibles con los triggers ac
 
 ## 5. Instrucciones y Reglas Estrictas de Desarrollo (Compromiso de Cumplimiento)
 
-Me comprometo estrictamente a cumplir estas reglas en cada línea de código de todas las fases:
+Reglas que el equipo sigue en todas las fases:
 
 ### 5.1 Reglas Legales y de Negocio Colombianas
 1. **Dígito de Verificación DIAN (Módulo 11):** Cálculo exacto con vector de primos `[3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]` de derecha a izquierda.
-   * *Nota técnica transparente sobre NITs semilla:* Matemáticamente, en Módulo 11 puro los DV de `900111111`, `900222222` y `900333333` son `0`, `6` y `1` respectivamente (`900111111-0`, `900222222-6`, `900333333-1`). Para cumplir simultáneamente con la validación real Módulo 11 y con los 3 literales exactos del guion de demo (`900111111-1`, `900222222-2`, `900333333-3`), el validador aplicará Módulo 11 estricto a todo NIT y reconocerá explícitamente esos 3 NITs como *Sandbox Demo Fixtures* documentados cuando `B2B_GATEWAY_MODE=mock` (rechazando cualquier otro NIT con DV inválido tanto en registro como en `MockDianService`).
+   * *NITs de demostración:* `900111111-0`, `900222222-6` y `900333333-1` tienen su DV real. No existe ninguna excepción en el validador.
 2. **Motor Tributario (RUT):** Cálculo exacto por línea de IVA (`0%`, `5%`, `19%`) y retenciones (`ReteFuente`, `ReteIVA`, `ReteICA`) cruzando el perfil fiscal del comprador (Gran Contribuyente, Responsable de IVA, Autorretenedor, Régimen Simple) contra el perfil del emisor.
-3. **Underwriting, Habeas Data y Knock-out Rule:** Ningún estudio de crédito B2B procede sin `habeasDataAceptado === true` (guardando timestamp e IP real del cliente) y referencias de RUT y Cámara de Comercio. Un reporte con mora activa > 60 días (`900333333-3`) dispara *Knock-out rule* inmediata sin excepciones.
-4. **CUFE Criptográfico Real (SHA-384) y RADIAN:** El CUFE nunca será un string aleatorio; se generará concatenando los campos reglamentarios de la DIAN y aplicando `SHA-384` real (96 hex chars). La máquina RADIAN exigirá orden estricto `030 → 032 → (033 | 034 tras >= 3 días hábiles)` antes de declarar la factura **Título Valor**.
-5. **Prohibición de Anatocismo, Cero Interés sobre Impuestos y Tope de Usura:** Los intereses moratorios se liquidarán **única y exclusivamente sobre `saldoCapital`** (jamás sobre el IVA ni sobre intereses previos), convirtiendo exponencialmente la tasa efectiva anual $i_{\text{diaria}} = (1 + i_{\text{EA}})^{1/365} - 1$ y garantizando $i_{\text{EA}} \le 1.5 \times \text{IBC}$ (límite legal de usura Superfinanciera).
+3. **Underwriting, Habeas Data y Knock-out Rule:** Ningún estudio de crédito B2B procede sin la autorización del **representante legal** (nombre, cédula, correo y soporte firmado) y referencias de RUT y Cámara de Comercio. La IP guardada es la del equipo que registra, no prueba quién autorizó. Un reporte con mora activa > 60 días (`900333333-1`) dispara *Knock-out rule* inmediata sin excepciones.
+4. **CUFE Criptográfico Real (SHA-384) y RADIAN:** El CUFE nunca será un string aleatorio; se generará concatenando los campos reglamentarios de la DIAN y aplicando `SHA-384` real (96 hex chars). La máquina RADIAN exige `030 → 032 → (031 reclamo | 033 | 034 tras ≥ 3 días hábiles sin reclamo)`, con festivos colombianos y hora de Bogotá. 030–033 los emite el comprador; 034 el vendedor.
+5. **Prohibición de Anatocismo, Cero Interés sobre Impuestos (política de la empresa) y Tope de Usura:** Los intereses moratorios se liquidarán **única y exclusivamente sobre `saldoCapital`** (no sobre intereses previos —art. 886 C.Co.— y, por política conservadora de la empresa, tampoco sobre el IVA), convirtiendo exponencialmente la tasa efectiva anual $i_{\text{diaria}} = (1 + i_{\text{EA}})^{1/365} - 1$ y garantizando $i_{\text{EA}} \le 1.5 \times \text{IBC}$ (límite legal de usura Superfinanciera).
 6. **Bloqueo Inmediato Día +1 y Ley 2157:** Con `diasMora >= 1` en cualquier obligación vigente, el cupo disponible efectivo cae automáticamente a **`$0 COP`** bloqueando nuevos pedidos/cotizaciones a crédito en backend y frontend. Ninguna obligación podrá marcarse como "Habilitada para reporte en centrales" sin haber emitido el **Aviso Previo Ley 2157** y transcurrido **20 días calendario**.
 
 ### 5.2 Reglas Técnicas No Negociables de Inventa
@@ -329,9 +355,9 @@ Una vez implementadas las fases, validaremos el módulo completo siguiendo este 
    * Registrar/seleccionar un cliente **Gran Contribuyente** vs uno de **Régimen Simple** → Agregar productos con IVA `0%`, `5%` y `19%` en la Terminal B2B y verificar que el desglose recalcula automáticamente Base, IVA, ReteFuente, ReteIVA, ReteICA y Neto a Pagar.
 2. **Prueba 2 — Underwriting, Habeas Data y Central de Riesgo (3 NITs Semilla):**
    * Intentar enviar solicitud de crédito sin marcar Habeas Data → Bloqueado.
-   * Evaluar **`900111111-1` (Triple A):** Verifica Score `890`, 0 mora, scoring ponderado alto, aprobación automática a **60 días** y firma de Pagaré Electrónico.
-   * Evaluar **`900222222-2` (Riesgo Medio):** Verifica Score `640`, aprobación condicionada al **50% del cupo** y plazo **30 días**.
-   * Evaluar **`900333333-3` (Reportado):** Verifica Score `380` (>60 días mora), disparo de *Knock-out rule*, cupo `$0` y permiso exclusivo para pago por transferencia/contado.
+   * Evaluar **`900111111-0` (Triple A):** Verifica Score `890`, 0 mora, scoring ponderado alto, aprobación automática a **60 días** y firma de Pagaré Electrónico.
+   * Evaluar **`900222222-6` (Riesgo Medio):** Verifica Score `640`, aprobación condicionada al **50% del cupo** y plazo **30 días**.
+   * Evaluar **`900333333-1` (Reportado):** Verifica Score `380` (>60 días mora), disparo de *Knock-out rule*, cupo `$0` y permiso exclusivo para pago por transferencia/contado.
 3. **Prueba 3 — Facturación Electrónica Mock DIAN y Eventos RADIAN:**
    * Cotizar, avalar y facturar a crédito al cliente aprobado → Verificar estado `00 - Validado por DIAN`, **CUFE SHA-384 de 96 caracteres** y abrir la **Representación Gráfica con código QR**.
    * En la consola RADIAN de la factura: intentar emitir `033` sin `030` → Rechazado por máquina de estados. Emitir `030` (Acuse) → `032` (Recibo de mercancía) → `033` (Aceptación expresa) o simular `+5 días hábiles` para `034` (Aceptación tácita) y verificar sello **Título Valor**.
@@ -351,7 +377,7 @@ Al concluir toda la codificación y la verificación automatizada, se creará en
 
 1. **Guía paso a paso de pruebas técnicas (Checklist de verificación):**
    * Comandos exactos para levantar MySQL, Backend (`deno task dev-api`), Frontend (`npm run dev`) y cargar los datos semilla (`NITs de prueba` y parámetros de tasas IBC/Usura).
-   * Pasos exactos para probar cada módulo: validación NIT Módulo 11, motor de IVA/retenciones, los 3 escenarios de crédito (`900111111-1`, `900222222-2`, `900333333-3`), emisión electrónica con CUFE SHA-384, eventos RADIAN `030/032/033/034`, simulación de mora `+35 días` y bloqueo automático de cupo.
+   * Pasos exactos para probar cada módulo: validación NIT Módulo 11, motor de IVA/retenciones, los 3 escenarios de crédito (`900111111-0`, `900222222-6`, `900333333-1`), emisión electrónica con CUFE SHA-384, eventos RADIAN `030/032/033/034`, simulación de mora `+35 días` y bloqueo automático de cupo.
    * Resultado exacto esperado (**visual en pantalla** y **consultas SQL de verificación en base de datos**) para confirmar cada prueba.
 2. **Guion en vivo para la exposición (Paso a paso en pantalla de 3 a 5 minutos):**
    * Secuencia exacta de clics, rutas y valores a digitar durante la sustentación para lograr una demostración fluida sin tiempos muertos.

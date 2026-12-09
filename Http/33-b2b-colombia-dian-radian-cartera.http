@@ -47,6 +47,10 @@ Content-Type: application/json
 ###
 @tokenAdmin = {{loginAdmin.response.body.accessToken}}
 
+### 2b. Perfil fiscal del emisor + UVT/IBC vigentes + si el simulador de demo está activo
+GET {{baseUrl}}/ventas/parametros-fiscales
+Authorization: Bearer {{tokenVendedor}}
+
 ### 3. Validar NIT colombiano con Módulo 11 DIAN (800197268-4 válido vs 800197268-9 inválido)
 POST {{baseUrl}}/ventas/clientes/validar-nit
 Authorization: Bearer {{tokenVendedor}}
@@ -56,7 +60,7 @@ Content-Type: application/json
   "nit": "800197268-4"
 }
 
-### 4. Ejecutar Underwriting sobre NIT Semilla Triple A (900111111-1 -> Score 890 -> 100% cupo, 60 días)
+### 4. Ejecutar Underwriting sobre NIT Semilla Triple A (900111111-0 -> Score 890 -> 100% cupo, 60 días)
 POST {{baseUrl}}/ventas/clientes/{{clienteId}}/underwriting
 Authorization: Bearer {{tokenVendedor}}
 Content-Type: application/json
@@ -68,12 +72,17 @@ Content-Type: application/json
   "cupoSolicitado": 30000000,
   "habeasDataAceptado": true,
   "habeasDataVersion": "v1.0-Ley1266-1581",
+  "representanteLegalNombre": "Carlos Andrés Mendoza Rojas",
+  "representanteLegalDocumento": "79845120",
+  "representanteLegalCorreo": "representante@triplea.demo.co",
+  "autorizacionHabeasDataReferencia": "AUTORIZACION-HABEAS-DATA-FIRMADA.pdf",
   "documentoRutReferencia": "RUT-DIAN-2026-VIGENTE.pdf",
   "documentoCamaraComercioReferencia": "CCB-CERTIFICADO-2026.pdf",
   "estadosFinancierosReferencia": "EEFF-NIIF-2025.pdf"
 }
 
-### 5. Firmar Pagaré Electrónico en Blanco con código OTP Sandbox (123456) y sello SHA-256
+### 5. El REPRESENTANTE LEGAL firma el pagaré con el OTP de su correo (Sandbox: cualquier 4-6 dígitos ≠ 0000)
+# La cédula debe ser la MISMA registrada en el paso 4; si no, se rechaza.
 POST {{baseUrl}}/ventas/solicitudes-credito/{{solicitudId}}/firmar-pagare
 Authorization: Bearer {{tokenVendedor}}
 Content-Type: application/json
@@ -85,7 +94,7 @@ Content-Type: application/json
   "aceptaTerminosPagare": true
 }
 
-### 6. Crear Cotización B2B a Crédito con liquidación automática de IVA y Retenciones RUT
+### 6. Crear Cotización B2B a Crédito (el IVA lo toma el backend del catálogo; no se envía en el request)
 POST {{baseUrl}}/ventas/cotizaciones-b2b
 Authorization: Bearer {{tokenVendedor}}
 Content-Type: application/json
@@ -100,8 +109,7 @@ Content-Type: application/json
       "productoId": "{{productoId}}",
       "cantidad": 20,
       "precioUnitario": 100000,
-      "descuento": 0,
-      "tarifaIva": 19
+      "descuento": 0
     }
   ]
 }
@@ -150,7 +158,11 @@ Content-Type: application/json
   "observacion": "Mercancía recibida a conformidad en bodega del cliente"
 }
 
-### 13. Simular +5 días hábiles en RADIAN -> Dispara Aceptación Tácita 034 y marca Título Valor
+### 12b. (Alternativa) El comprador RECLAMA la factura (031) dentro de 3 días hábiles -> nunca será título valor
+# POST {{baseUrl}}/ventas/facturas/{{facturaId}}/radian/eventos
+# { "codigoEvento": "031", "observacion": "Llegaron 18 unidades y se facturaron 20" }
+
+### 13. [Requiere B2B_SANDBOX_SIMULADOR_ACTIVO=true] +5 días hábiles -> el vendedor registra la Aceptación Tácita 034
 POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/simular-tiempo
 Authorization: Bearer {{tokenVendedor}}
 Content-Type: application/json
@@ -159,7 +171,7 @@ Content-Type: application/json
   "modo": "avanzar_radian_5d"
 }
 
-### 14. Simular paso del tiempo (+35 días) -> Mora sobre capital (1.5x IBC), Cupo $0 y alerta Ley 2157
+### 14. [Requiere B2B_SANDBOX_SIMULADOR_ACTIVO=true] +35 días después del vencimiento -> mora, cupo $0 y Ley 2157
 POST {{baseUrl}}/ventas/creditos-b2b/{{creditoId}}/simular-tiempo
 Authorization: Bearer {{tokenVendedor}}
 Content-Type: application/json
