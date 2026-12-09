@@ -1,172 +1,136 @@
 # GUÍA TÉCNICA DE PRUEBAS Y GUION DE EXPOSICIÓN EN VIVO — MÓDULO B2B COLOMBIA (INVENTA ERP)
 
-> **Propósito del documento:** Servir como manual de verificación técnica extremo a extremo (UI + API + MySQL Workbench) y como guion cronometrado (3 a 5 minutos) para sustentar ante jurados o evaluadores la arquitectura **Clean Architecture + Adapter Pattern** del módulo corporativo B2B colombiano (Motor Tributario RUT, Underwriting Crediticio, Facturación Electrónica DIAN CUFE SHA-384, Eventos RADIAN y Cartera/Mora/Ley 2157).
+> **Propósito:** manual de verificación extremo a extremo (UI + API + MySQL) y guion de 4 minutos para sustentar el módulo B2B: motor tributario, estudio de crédito (Underwriting), facturación electrónica DIAN (CUFE SHA-384), eventos RADIAN y cartera (mora, usura y Ley 2157).
+>
+> **Versión corregida (dic. 2026).** Cambios frente a la versión anterior: NITs de demo con DV real, el IVA solo sale del catálogo, la tarifa ICA es del emisor, el Habeas Data y el pagaré los otorga el representante legal, existe el evento RADIAN 031 (Reclamo), los eventos RADIAN son 100% inmutables, los días hábiles usan festivos de Colombia y hora de Bogotá, y el simulador de tiempo está apagado por defecto.
 
 ---
 
-## 1. Guía Paso a Paso de Pruebas Técnicas (Checklist de Verificación)
+## 1. Guía paso a paso de pruebas técnicas
 
-### 1.1 Arranque del entorno y carga de datos semilla
+### 1.1 Arranque del entorno
 
-1. **Verificar base de datos MySQL 8.0 (`inventa` e `inventa_central`) y cargar semillas:**
-   ```powershell
-   cd Backend
-   deno task seed:central
-   deno task seed:dev
-   deno task seed:demo
+1. **Aplicar la migración nueva a tu base local** (las empresas nuevas ya la reciben automáticamente):
+   ```sql
+   -- En MySQL Workbench, sobre la base operativa (inventa o inventa_emp_<id>)
+   SOURCE Docs/database/cambios/017-correcciones-b2b-fiscal-radian-underwriting.sql;
    ```
-2. **Levantar Backend API REST (puerto `8017`):**
-   ```powershell
-   cd Backend
-   deno task dev-api
+2. **Configurar el `.env` del backend** (ver `Backend/.env.example`, sección *Módulo B2B Colombia*). Para la exposición:
+   ```dotenv
+   B2B_SANDBOX_SIMULADOR_ACTIVO=true   # solo para demos; en producción debe quedar en false
+   B2B_IBC_EA_PCT=19                   # IBC certificado vigente (usura = 1,5 × IBC)
+   EMISOR_TARIFA_ICA_POR_MIL=9.66      # tarifa ICA de TU empresa según actividad y municipio
    ```
-3. **Levantar Frontend Next.js 16 (puerto `3000`):**
+3. **Semillas, backend y frontend:**
    ```powershell
-   cd Frontend
-   npm run dev
+   cd Backend; deno task seed:central; deno task seed:dev; deno task seed:demo
+   deno task dev-api          # http://localhost:8017
+   cd ../Frontend; npm run dev  # http://localhost:3000
    ```
-4. **Credenciales oficiales de prueba (definidas en `Backend/.env`):**
-   - **Vendedor B2B:** `vendedor.b2b@inventa.local` / `Inventa.Demo.2026!`
-   - **Admin de Sucursal:** `admin.norte@inventa.local` / `Inventa.Demo.2026!`
-   - **Super Admin:** `superadmin@inventa.local` / `Inventa.Admin.2026!`
-5. **NITs semilla precargados para demostración del Motor de Riesgo:**
-   | NIT Semilla | Empresa Demo | Perfil Central de Riesgo | Decisión Esperada |
+4. **Credenciales de prueba:** Vendedor B2B `vendedor.b2b@inventa.local`, Admin de Sucursal `admin.norte@inventa.local`, Super Admin `superadmin@inventa.local` (contraseñas en `Backend/.env`).
+5. **NITs de demostración (todos con DV real Módulo 11):**
+
+   | NIT | Empresa demo | Central de riesgo simulada | Resultado esperado |
    | :--- | :--- | :--- | :--- |
-   | `900111111-1` | Grupo Industrial Triple A Colombia S.A.S. | **Score 890 (AAA)** · `0` días mora · Gran Contribuyente | **Aprobación automática** (100% cupo · 60 días) |
-   | `900222222-2` | Comercializadora Andina del Centro Ltda. | **Score 640 (BBB)** · Mora histórica leve · Rég. Ordinario | **Aprobación condicionada** (50% cupo · 30 días) |
-   | `900333333-3` | Inversiones del Sur en Reestructuración S.A.S. | **Score 380 (E)** · Mora activa `> 60` días · Rég. Simple | **Rechazo Knock-out** (`$0` cupo · Solo contado) |
+   | `900111111-0` | Grupo Industrial Triple A Colombia S.A.S. | Score 890 (AAA), 0 mora, Gran Contribuyente | Aprobación automática (100% cupo · 60 días) |
+   | `900222222-6` | Comercializadora Andina del Centro Ltda. | Score 640 (BBB), mora histórica leve | Aprobación condicionada (50% cupo · 30 días) |
+   | `900333333-1` | Inversiones del Sur en Reestructuración S.A.S. | Score 380 (E), mora activa > 60 días | Knock-out: cupo $0, solo contado |
 
 ---
 
-### 1.2 Checklist técnico módulo por módulo (UI vs. Base de Datos)
+### 1.2 Checklist módulo por módulo
 
-#### Prueba A — Validación Real de NIT (Módulo 11 DIAN) y Perfil RUT
-- **Pasos en pantalla (`/vendedor-b2b`):**
-  1. Clic en **`+ Nuevo cliente`** en la tarjeta *Cliente corporativo (B2B)*.
-  2. En *Número NIT con Dígito de Verificación*, digitar `800197268-9` (NIT real de la DIAN con DV alterado).
-  3. Observar la alerta amarilla inmediata y hacer clic en **`Usar DV DIAN: 800197268-4`**.
-  4. Configurar perfil RUT: activar **Gran Contribuyente**, **Responsable de IVA**, **Régimen Ordinario** y **Tarifa ICA `11.04‰`**. Guardar.
-- **Resultado visual esperado:** Insignia verde *"NIT válido según Módulo 11 DIAN (800197268-4)"* y chips fiscales en el panel del cliente.
-- **Verificación en MySQL Workbench:**
+#### Prueba A — NIT (Módulo 11 DIAN) y perfil fiscal
+- **Pantalla `/vendedor-b2b` → `+ Nuevo cliente`:**
+  1. Escribir `800197268-9` → alerta de DV inválido y sugerencia `800197268-4`.
+  2. Probar `900111111-1` (el NIT "viejo" del guion) → **también se rechaza**: ya no hay excepciones.
+  3. Perfil fiscal: *Régimen de renta* (ordinario/simple), *Gran contribuyente*, *Responsable de IVA*, *Autorretenedor* y *Agente retenedor de ICA*. **La tarifa ICA no se pide**: es de tu empresa.
+  4. El tipo de documento solo admite **NIT o CC** (el RUT es un registro, no un documento).
+- **SQL:**
   ```sql
-  SELECT numero_documento, digito_verificacion, gran_contribuyente, responsable_iva, regimen_tributario, tarifa_ica_por_mil
-  FROM inventa.clientes
-  WHERE tipo_cliente = 'B2B'
-  ORDER BY created_at DESC LIMIT 5;
+  SELECT numero_documento, digito_verificacion, gran_contribuyente, responsable_iva,
+         regimen_tributario, agente_retenedor_ica
+  FROM clientes WHERE tipo_cliente = 'B2B' ORDER BY created_at DESC LIMIT 5;
   ```
 
-#### Prueba B — Motor Tributario (IVA 0% / 5% / 19% + ReteFuente, ReteIVA y ReteICA)
-- **Pasos en pantalla (`/vendedor-b2b`):**
-  1. Seleccionar a **Grupo Industrial Triple A Colombia S.A.S. (`900111111-1`)** (Gran Contribuyente, ICA `11.04‰`).
-  2. Agregar productos del catálogo con distintas tarifas (ej. `Leche entera` Exento `0%`, `Café molido` IVA `5%`, y unidades de `Aceite vegetal` o `Detergente` IVA `19%`) hasta superar la base mínima de `27 UVT` (`$1.344.573 COP`).
-- **Resultado visual esperado:** En *Orden comercial* aparece desglosado en tiempo real:
-  - `Subtotal gravable / exento` + `IVA 5%` + `IVA 19%` = **`Total factura bruto`**.
-  - Bloque **Retenciones practicadas por adquirente (RUT)**: `(-) ReteFuente 2.5%`, `(-) ReteIVA 15%` (por ser Gran Contribuyente), `(-) ReteICA 11.04‰` y **`Neto efectivo a recaudar`**.
-- **Verificación en MySQL Workbench (tras enviar cotización):**
+#### Prueba B — Motor tributario (IVA 0/5/19 + retenciones)
+- Seleccionar **Triple A (`900111111-0`)** y agregar productos hasta superar 27 UVT. **Ojo:** en el catálogo demo todos los productos están al 19%; para mostrar 0% y 5% primero cambia la tarifa de IVA de algunos productos (p. ej. leche 0%, café 5%).
+- **Esperado:** el desglose muestra IVA por tarifa, `ReteFuente 2,5%`, `ReteIVA 15%` (comprador Gran Contribuyente) y `ReteICA` con la **tarifa del emisor** (porque Triple A es agente retenedor de ICA). El *neto a pagar* es una **estimación**: lo confirma el certificado de retención.
+- **Coherencia:** la vista previa y el backend usan **la misma función** (`calcularDesgloseTributarioColombia` en `@inventa/contracts`) y la misma configuración (`GET /ventas/parametros-fiscales`).
+- **Seguridad:** la tarifa de IVA **no viaja en el request**; el backend la toma del catálogo. Si una tarifa cambia entre cotizar y facturar, la facturación se rechaza y pide recotizar.
+
+#### Prueba C — Estudio de crédito (Underwriting), Habeas Data y pagaré
+- **Pantalla `/vendedor-b2b/empresas` → `Estudio de crédito`** sobre `900222222-6`:
+  1. Diligenciar el **representante legal** (nombre, **cédula**, correo) y la referencia de la **autorización firmada**. Si pones el NIT en lugar de la cédula, se rechaza.
+  2. Marcar la confirmación de Habeas Data y ejecutar → *Aprobación condicionada*.
+  3. **El cupo aún no está activo.** Firmar el pagaré: el firmante es el mismo representante (no editable); OTP en Sandbox = cualquier 4–6 dígitos distinto de `0000`.
+  4. Repetir con `900333333-1` → knock-out, cupo $0.
+- **Ya no existe** "Soltar crédito"/"Solicitud manual": el único camino para pedir crédito es el estudio.
+- **Super Admin:** solo puede aprobar si hay estudio, **no hubo knock-out**, el **pagaré está firmado** y el cupo **no supera la capacidad calculada**. El interruptor "crédito habilitado" solo suspende o reactiva un crédito ya aprobado.
+- **SQL:**
   ```sql
-  SELECT consecutivo, subtotal, iva, total, retefuente, reteiva, reteica, total_retenciones, neto_a_pagar
-  FROM inventa.cotizaciones_b2b
-  ORDER BY created_at DESC LIMIT 3;
+  SELECT decision, cupo_otorgado, representante_legal_nombre, representante_legal_documento,
+         habeas_data_soporte_ref, habeas_data_ip AS ip_de_registro, pagare_estado, pagare_firmado_documento
+  FROM solicitudes_credito_b2b ORDER BY created_at DESC;
   ```
 
-#### Prueba C — Los 3 Escenarios de Underwriting, Habeas Data y Pagaré Electrónico OTP
-- **Pasos en pantalla (`/vendedor-b2b/empresas`):**
-  1. En la fila de **`Comercializadora Andina (`900222222-2`)`**, clic en **`Underwriting`**.
-  2. Intentar enviar **sin** marcar Habeas Data → verificar bloqueo obligatorio Ley 1266 / Ley 1581.
-  3. Marcar Habeas Data, verificar soportes (`RUT-DIAN-2026-VIGENTE.pdf` y `CCB-CERTIFICADO-EXISTENCIA-2026.pdf`), ingresar ganancia `$40.000.000` y clic en **`Ejecutar Estudio de Riesgo`**.
-  4. Verificar dictamen **Aprobación Condicionada (50% cupo · 30 días)** + Matriz `40% externo / 25% interno / 25% capacidad / 10% antigüedad`.
-  5. En la sección **Formalización de Pagaré Electrónico**, ingresar código OTP **`123456`** y clic en **`Firmar Pagaré y Activar Cupo`**.
-  6. Repetir con **`Inversiones del Sur (`900333333-3`)`** → verificar **Rechazo Automático por Regla Knock-out** (Score `380`, mora activa `75 días > 60d`), cupo `$0`, restringido a contado.
-- **Verificación en MySQL Workbench:**
+#### Prueba D — DIAN (CUFE SHA-384 + QR) y RADIAN
+1. Cotizar a crédito con una empresa con cupo (p. ej. Andina tras la Prueba C) → se avala (se **revalida** mora y cupo). **Ojo con los datos demo:** el vendedor está en *Sede Centro* y `admin.norte` es de *Sede Norte*, así que esa cotización solo la puede avalar el **Super Admin** (o crea un admin para Sede Centro) → el vendedor factura en `/vendedor-b2b/cotizaciones` (se **revalida** otra vez).
+2. Abrir la representación gráfica: `DIAN 00: Validado (simulado)`, CUFE de 96 caracteres y QR.
+3. Consola RADIAN (los botones dicen **"Simular"** porque 030/031/032/033 los emite el comprador):
+   - `032` sin `030` → rechazado por orden.
+   - `030` → `032` → intentar `034` → rechazado (0 días hábiles).
+   - Variante **reclamo**: `031` con motivo → la factura **nunca** llega a título valor.
+   - Variante **aceptación**: `033`, o en el simulador `+5 días hábiles` → el vendedor registra `034` → **TÍTULO VALOR (simulado)**.
+- **SQL:**
   ```sql
-  SELECT cliente_id, habeas_data_aceptado, habeas_data_ip, score_externo, score_ponderado_final,
-         decision, cupo_otorgado, plazo_otorgado_dias, pagare_numero, pagare_estado, pagare_hash_sha256
-  FROM inventa.solicitudes_credito_b2b
-  ORDER BY created_at DESC;
+  SELECT codigo_evento, descripcion_evento, es_automatico_tacito, fecha_evento, observacion
+  FROM eventos_radian ORDER BY fecha_evento;
+  -- Intentar modificar un evento debe fallar:
+  UPDATE eventos_radian SET observacion = 'x' LIMIT 1;  -- ERROR 1644: eventos inmutables
   ```
 
-#### Prueba D — Emisión Electrónica DIAN (CUFE SHA-384 + QR) y Eventos RADIAN (`030/032/033/034`)
-- **Pasos en pantalla:**
-  1. Con `admin.norte@inventa.local` en `/admin-sucursal/facturacion/cotizaciones`, otorgar **Aval** a la cotización B2B a crédito.
-  2. Con `vendedor.b2b@inventa.local` en `/vendedor-b2b/cotizaciones`, clic en **`Facturar y transmitir a DIAN`**.
-  3. Clic en **`Ver Representación Gráfica DIAN / RADIAN`**:
-     - Verificar respuesta **`DIAN 00: Validado`**, **CUFE real de 96 caracteres hexadecimales (SHA-384)** y **Código QR SVG**.
-     - Clic en **`Simular rechazo matemático DIAN (Regla FAU04)`** → observar cómo el validador rechaza un descuadre tributario sin corromper la factura válida.
-     - En la consola **RADIAN**, intentar clic directo en `Emitir 032` sin `030` → verificar rechazo por prelación legal.
-     - Emitir **`030`** (Acuse) → luego **`032`** (Recibo mercancía) → intentar **`034`** inmediatamente → verificar rechazo porque han pasado `0` días hábiles (`< 3 días hábiles`).
-     - Emitir **`033`** (Aceptación expresa) **o** usar el botón **`+5d hábiles RADIAN (034 Tácita)`** en el Simulador → verificar insignia **`TÍTULO VALOR RADIAN`**.
-- **Verificación en MySQL Workbench:**
+#### Prueba E — Simulador +35 días, mora, bloqueo día +1 y Ley 2157
+> Requiere `B2B_SANDBOX_SIMULADOR_ACTIVO=true`. Si está apagado, el panel lo dice y la API responde `SIMULACION_SANDBOX_NO_PERMITIDA`.
+1. En la ficha de la empresa → *Simulador de tiempo (solo demo)* → **+35 días**: el reloj se adelanta para **todas** las obligaciones del cliente.
+2. **Esperado:** rango `31-60 días`, interés de mora solo sobre el capital (tasa ≤ 1,5 × IBC configurado), cupo efectivo **$0**.
+3. **Aviso Ley 2157** (solo procede con mora) → contador de 20 días calendario.
+4. Intentar cotizar, avalar o facturar a crédito → `CLIENTE_BLOQUEADO_POR_MORA`.
+5. **Restaurar** vuelve el reloj a la hora real; los eventos RADIAN registrados se conservan (son inmutables).
+- **SQL:**
   ```sql
-  SELECT numero_documento_dian, cufe, codigo_respuesta_dian, estado_radian_actual, es_titulo_valor
-  FROM inventa.facturas_electronicas_dian;
-
-  SELECT codigo_evento, descripcion_evento, cude, es_automatico_tacito, fecha_evento
-  FROM inventa.eventos_radian
-  ORDER BY fecha_evento ASC;
-  ```
-
-#### Prueba E — Simulación `+35 días`, Mora sobre Capital (Cero Anatocismo), Bloqueo Día +1 y Ley 2157
-- **Pasos en pantalla (`/vendedor-b2b/empresas`):**
-  1. En el panel **Laboratorio Interactivo Sandbox — Simulador de Paso del Tiempo B2B**, seleccionar la factura a crédito recién emitida y hacer clic en **`Simular paso del tiempo (+35 días)`**.
-  2. Verificar inmediatamente en pantalla:
-     - La obligación pasa a **`35 días (31_60)`** en la barra de **Edades de Cartera**.
-     - Se liquidan intereses moratorios **únicamente sobre `saldoCapital` (sin IVA)** a la tasa máxima legal de usura (`1.5 × IBC = 29.25% E.A.`).
-     - El **Cupo disponible** de la empresa cae automáticamente a **`$0 (Bloqueado Día +1)`**.
-  3. Hacer clic en **`Aviso Previo Ley 2157 (20d)`** → se genera la notificación formal con contador regresivo de **20 días calendario** antes de habilitar reporte en centrales.
-  4. Ir a `/vendedor-b2b`, seleccionar esa misma empresa e intentar cotizar a **`Crédito corp.`** → el botón aparece bloqueado con alerta roja y el backend rechaza cualquier intento con `422 CLIENTE_BLOQUEADO_POR_MORA`.
-- **Verificación en MySQL Workbench:**
-  ```sql
-  SELECT id_credito, monto, capital_inicial, impuestos_factura, saldo, saldo_capital,
-         dias_simulados_offset, aviso_ley2157_estado, aviso_ley2157_fecha
-  FROM inventa.creditos_b2b;
+  SELECT id_credito, capital_inicial, impuestos_factura, saldo, saldo_capital,
+         tasa_ibc_ea_referencia, dias_simulados_offset, aviso_ley2157_estado
+  FROM creditos_b2b;
   ```
 
 ---
 
-## 2. Guion en Vivo para la Exposición (Paso a Paso — 4 Minutos)
+## 2. Guion en vivo (4 minutos)
 
-> **Preparación previa (antes de proyectar):** Tener abiertas dos pestañas en `http://localhost:3000`:
-> - **Pestaña 1:** Sesión `vendedor.b2b@inventa.local` en `/vendedor-b2b`.
-> - **Pestaña 2:** Sesión `admin.norte@inventa.local` en `/admin-sucursal/facturacion/cotizaciones`.
+> Dos pestañas: vendedor en `/vendedor-b2b` y admin en `/admin-sucursal/facturacion/cotizaciones`.
 
-### Minuto 0:00 – 0:50 | Maestro RUT, Módulo 11 y Motor Tributario
-1. **En pantalla (Pestaña 1 — `/vendedor-b2b`):** Abrir `+ Nuevo cliente`, escribir `900123456-1`, mostrar cómo detecta el error de Módulo 11 y sugiere `900123456-8`. Cerrar y seleccionar al cliente semilla **`Grupo Industrial Triple A (`900111111-1`)`**. Agregar productos con IVA `0%`, `5%` y `19%` al carrito.
-2. **Qué decir en voz alta:**
-   > *"En B2B colombiano la facturación no es plana: cada NIT se valida con el algoritmo Módulo 11 de la DIAN y su perfil RUT gobierna los impuestos. Como este cliente es Gran Contribuyente en Régimen Ordinario y la compra supera 27 UVT, nuestro `MotorTributarioColombia` en el dominio puro calcula IVA diferencial del 0, 5 y 19% y descuenta automáticamente ReteFuente (2.5%), ReteIVA (15%) y ReteICA territorial para mostrar el neto real de caja."*
+**0:00–0:50 · NIT y motor tributario.** Mostrar el DV inválido, seleccionar Triple A y armar un carrito con 0/5/19%.
+> *"Cada NIT se valida con el Módulo 11 de la DIAN, sin excepciones. El IVA sale del catálogo, nunca de lo que mande la pantalla. Las retenciones las practica el comprador según su perfil y la tarifa ICA es la de nuestra empresa; por eso el neto es una estimación que confirma el certificado de retención. La pantalla y el backend usan la misma función, así que no pueden mostrar cifras distintas."*
 
-### Minuto 0:50 – 1:55 | Underwriting Crediticio, Central de Riesgo y Pagaré OTP
-1. **En pantalla (Pestaña 1 — `/vendedor-b2b/empresas`):** Clic en **`Underwriting`** sobre `Comercializadora Andina (900222222-2)`, marcar **Habeas Data**, ejecutar estudio (`Score 640` → 50% cupo, 30 días) y firmar el **Pagaré Electrónico** con OTP `123456`. Luego mostrar rápidamente el Knock-out de `900333333-3` (`Score 380`).
-2. **Qué decir en voz alta:**
-   > *"Diseñamos el riesgo crediticio bajo el **Patrón Adaptador**: el núcleo depende del puerto `ICentralRiesgoGateway`. Hoy corre sobre un Sandbox determinista sin requerir credenciales bancarias, registrando fecha, hora e IP de aceptación de Habeas Data (Ley 1266 y 1581), ponderando 40% historial externo, 25% comportamiento interno, 25% capacidad financiera y 10% antigüedad, aplicando reglas Knock-out automáticas y sellando el pagaré electrónico con hash SHA-256."*
+**0:50–1:55 · Estudio de crédito.** Representante legal + autorización firmada → dictamen → firma del pagaré por el representante.
+> *"La autorización de Habeas Data la da el representante legal de la empresa, no el vendedor: guardamos quién autorizó, su soporte firmado y la fecha. El cupo no se activa hasta que ese mismo representante firma el pagaré con su OTP. La matriz pondera 40% central de riesgo, 25% historial interno, 25% capacidad y 10% antigüedad, con reglas knock-out."*
 
-### Minuto 1:55 – 3:00 | Facturación Electrónica DIAN (CUFE SHA-384) y Eventos RADIAN
-1. **En pantalla:** Enviar cotización a crédito con Triple A → aprobarla en **Pestaña 2** → facturarla en `/vendedor-b2b/cotizaciones` → abrir **`Representación Gráfica DIAN / RADIAN`**. Mostrar el QR, el CUFE de 96 caracteres, emitir `030` y `032`.
-2. **Qué decir en voz alta:**
-   > *"Al facturar, `MockDianService` aplica las reglas de validación previa del Anexo Técnico 1.9, calcula criptográficamente el **CUFE real en SHA-384** (96 caracteres hexadecimales) y genera el QR oficial. Además implementamos la máquina de estados **RADIAN**: exigimos prelación estricta `030` Acuse de recibo, `032` Recibo de mercancía y finalmente aceptación expresa `033` o tácita `034` tras 3 días hábiles para convertir la factura en **Título Valor** negociable."*
+**1:55–3:00 · DIAN y RADIAN.** Avalar, facturar, mostrar CUFE/QR y la consola RADIAN.
+> *"El CUFE es un SHA-384 real de los campos que exige la DIAN. En RADIAN, el comprador acusa recibo (030), confirma la mercancía (032) y tiene 3 días hábiles —con festivos colombianos y hora de Bogotá— para reclamar (031) o aceptar (033). Si no dice nada, nosotros registramos la aceptación tácita (034) y la factura queda como título valor. Los eventos no se pueden modificar ni borrar."*
 
-### Minuto 3:00 – 4:15 | Simulador `+35 días`, Cero Anatocismo, Bloqueo Día +1 y Ley 2157
-1. **En pantalla (`/vendedor-b2b/empresas`):** En el Laboratorio Sandbox, clic en **`+5d hábiles RADIAN (034 Tácita)`** y luego en **`Simular paso del tiempo (+35 días)`**. Mostrar el salto a la franja `31-60 días`, el interés sobre capital puro, el cupo en `$0` y abrir **`Aviso Previo Ley 2157 (20d)`**.
-2. **Qué decir en voz alta:**
-   > *"Para proteger el flujo de caja y cumplir la ley colombiana, al simular +35 días ocurren tres controles automáticos: primero, los intereses moratorios se liquidan a la tasa diaria equivalente al tope de usura (`1.5 × IBC`) **exclusivamente sobre el capital insoluto**, jamás sobre el IVA, evitando anatocismo ilegal; segundo, desde el día +1 de mora el cupo disponible cae automáticamente a `$0` bloqueando nuevos pedidos a crédito; y tercero, generamos la comunicación previa de 20 días calendario exigida por la Ley 2157 antes de reportar en centrales."*
+**3:00–4:00 · Cartera.** +35 días, mora, cupo $0, Ley 2157.
+> *"Desde el día 1 de mora el cupo efectivo es $0, y lo revalidamos al cotizar, al avalar y al facturar. El interés de mora se calcula sobre el capital, con la tasa diaria equivalente y nunca por encima de la usura del periodo, que se configura cada mes. Antes de reportar en centrales enviamos el aviso de la Ley 2157 y esperamos 20 días calendario. El simulador es solo de demo y viene apagado."*
 
 ---
 
-## 3. Preguntas Difíciles de Jurados / Evaluadores y Cómo Responderlas
+## 3. Preguntas difíciles y respuestas
 
-1. **«¿Por qué usaron un Mock y no se conectaron directamente al ambiente de habilitación de la DIAN o a Datacrédito real?»**
-   > **Respuesta:** Porque conectarse a la DIAN exige un certificado de firma digital `.p12` emitido por una entidad certificadora acreditada por ONAC (persona jurídica real y resolución vigente), y Datacrédito exige contrato corporativo. Por eso aplicamos **Clean Architecture y Adapter Pattern**: toda la matemática tributaria, el algoritmo Módulo 11, el hash **SHA-384 del CUFE** y la máquina de estados RADIAN son **100% reales en el dominio**, desacoplados detrás de los puertos `IFacturacionElectronicaGateway` e `ICentralRiesgoGateway`.
-
-2. **«¿Qué tendrían que cambiar exactamente en el código para salir a producción con un Proveedor Tecnológico real (ej. Siigo, Alegra, Carvajal)?»**
-   > **Respuesta:** **Cero líneas en `@inventa/core` y cero líneas en el Frontend.** Solo se crea una clase `ProveedorTecnologicoDianAdapter implements IFacturacionElectronicaGateway` en `packages/platform` que firme el XML UBL 2.1 o consuma la API REST del proveedor, y se intercambia una sola línea en el Composition Root (`Backend/packages/composition/src/container.ts`).
-
-3. **«¿Cómo garantizan matemáticamente y en base de datos que no cobran intereses sobre impuestos ni caen en anatocismo?»**
-   > **Respuesta:** En la tabla `creditos_b2b` separamos físicamente `capital_inicial` y `saldo_capital` (subtotal antes de impuestos) de `impuestos_factura` (IVA). El servicio puro `LiquidadorMoraYUsuraColombia` calcula el interés moratorio diario únicamente sobre `saldo_capital` usando conversión exponencial exacta `(1 + i_EA)^(1/365) - 1` acotada a `1.5 × IBC`, sin capitalizar intereses previos.
-
-4. **«¿Qué pasa si un cliente me paga la factura descontando ReteFuente y ReteIVA? ¿Queda la factura con saldo abierto eternamente?»**
-   > **Respuesta:** No. En el módulo de abonos (`RegistrarAbonoCreditoUseCase` y tabla append-only `abonos_credito_b2b`), registramos separadamente el efectivo recibido (`monto_efectivo`) y las retenciones certificadas por el cliente (`retefuente_practicada`, `reteiva_practicada`, `reteica_practicada` + número de certificado). La suma de efectivo más certificados amortiza el saldo total de la cuenta por cobrar y libera el cupo sin descuadrar tesorería.
-
-5. **«¿Cómo evitan que alguien manipule o borre un evento RADIAN o un abono en la base de datos?»**
-   > **Respuesta:** Aplicamos defensa en profundidad en MySQL 8 mediante triggers de inmutabilidad (`trg_eventos_radian_bloquea_delete`, `trg_eventos_radian_bloquea_update`, `trg_abonos_credito_b2b_bloquea_update/delete` y `trg_auditoria_inmutable`), garantizando trazabilidad forense append-only idéntica a la del Kardex.
-
-6. **«¿Por qué la aceptación tácita RADIAN (`034`) no se permite apenas se entrega la mercancía?»**
-   > **Respuesta:** Porque el artículo 773 del Código de Comercio y la Resolución DIAN 000085 de 2022 establecen que el comprador dispone de **3 días hábiles** siguientes a la recepción de la mercancía (evento `032`) para reclamar o aceptar expresamente (`033`). Solo vencidos esos 3 días hábiles sin reclamo puede el emisor radicar la aceptación tácita (`034`) que convierte la factura en Título Valor ejecutivo.
+1. **¿Por qué un Mock y no la DIAN o Datacrédito reales?** Requieren certificado digital, resolución de facturación y contratos. El dominio (Módulo 11, CUFE SHA-384, RADIAN, mora) es real y está detrás de puertos (`IFacturacionElectronicaGateway`, `ICentralRiesgoGateway`, `IPagareElectronicoGateway`). Pasar a producción = un adaptador nuevo en `packages/platform` y una línea en `container.ts`.
+2. **¿Qué falta para producción?** Adaptadores reales, firma del XML, numeración con resolución DIAN (rango autorizado), envío real del OTP y de la autorización de Habeas Data al correo del representante, y apagar el simulador.
+3. **¿Prohíbe la ley cobrar mora sobre el IVA?** No hay una prohibición expresa; es una **política conservadora** de la empresa. Lo que sí es legal: no cobrar interés sobre interés (art. 886 C.Co.) y no superar la usura (1,5 × IBC).
+4. **¿Y si alguien manda IVA 0% desde Postman?** El campo ya no existe en el contrato y el backend toma la tarifa del catálogo.
+5. **¿Cómo saben que el Habeas Data lo autorizó el cliente y no el vendedor?** Se guarda el representante legal (nombre, cédula, correo) y el soporte firmado; la IP es solo la del equipo que registró y así se rotula. El pagaré lo firma la misma cédula, si no, se rechaza.
+6. **¿Pueden alterar un evento RADIAN o un abono?** No: triggers `BEFORE UPDATE/DELETE` lo impiden (migración 017 cerró el hueco que dejaba mover fechas). El simulador usa un reloj simulado, no reescribe fechas.
+7. **¿Por qué no se acepta el 034 apenas llega la mercancía?** Art. 773 C.Co. / Res. DIAN 085 de 2022: el comprador tiene 3 días hábiles desde el 032 para reclamar (031) o aceptar (033). Solo después, sin reclamo, procede el 034.
+8. **¿Qué pasa con las retenciones al pagar?** El abono registra por separado efectivo y retenciones certificadas; ambos amortizan el saldo. Primero se cubren intereses de mora y luego capital (art. 1653 C.C.).
