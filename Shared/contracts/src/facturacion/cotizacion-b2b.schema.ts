@@ -26,7 +26,7 @@ export const itemCotizacionB2BSchema = z.object({
   cantidad: z.number().int().positive({ message: 'La cantidad debe ser un entero positivo.' }),
   precioUnitario: z.number().nonnegative({ message: 'El precio unitario no puede ser negativo.' }),
   descuento: z.number().nonnegative({ message: 'El descuento no puede ser negativo.' }).default(0),
-  tarifaIva: z.union([z.literal(0), z.literal(5), z.literal(19)]).optional(),
+  // La tarifa de IVA NO se recibe del cliente: el backend la toma siempre del catálogo de productos.
 });
 
 export const crearCotizacionB2BSchema = z.object({

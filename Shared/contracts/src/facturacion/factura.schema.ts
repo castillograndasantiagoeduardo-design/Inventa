@@ -26,7 +26,7 @@ export const itemFacturaInputSchema = z.object({
     .number()
     .min(0, { message: 'El descuento no puede ser negativo.' })
     .default(0),
-  tarifaIva: z.union([z.literal(0), z.literal(5), z.literal(19)]).optional(),
+  // La tarifa de IVA NO se recibe del cliente: el backend la toma siempre del catálogo de productos.
 });
 
 export const pagoFacturaInputSchema = z.object({
