@@ -40,6 +40,7 @@ interface DataTableProps<T> {
   total?: number;
   onPageChange?: (page: number) => void;
   caption?: string;
+  compacta?: boolean;
 }
 
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const;
@@ -57,6 +58,7 @@ export function DataTable<T>({
   total,
   onPageChange,
   caption,
+  compacta = false,
 }: DataTableProps<T>) {
   const alternarOrden = (key: string) => {
     if (!onSortChange) return;
@@ -65,9 +67,9 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="panel-card overflow-hidden">
+    <div className={compacta ? 'rounded-xl border border-border overflow-hidden' : 'panel-card overflow-hidden'}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className={compacta ? 'w-full text-sm' : 'w-full min-w-[640px] text-sm'}>
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="bg-slate-900/3 dark:bg-white/3 text-[11px] uppercase tracking-wider text-text-muted font-sans">
             <tr>
@@ -75,18 +77,18 @@ export function DataTable<T>({
                 const activo = sort?.key === col.key;
                 const ariaSort = activo ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined;
                 return (
-                  <th key={col.key} scope="col" aria-sort={ariaSort} className={`px-4 py-2 font-medium ${ALIGN[col.align ?? 'left']}`}>
+                  <th key={col.key} scope="col" aria-sort={ariaSort} className={`${compacta ? 'px-3 py-2' : 'px-4 py-2'} font-medium ${ALIGN[col.align ?? 'left']}`}>
                     {col.sortable && onSortChange ? (
                       <button
                         type="button"
                         onClick={() => alternarOrden(col.key)}
-                        className={`inline-flex min-h-[44px] items-center gap-1 uppercase tracking-wider cursor-pointer hover:text-text ${activo ? 'text-brand-600 dark:text-brand-300' : ''}`}
+                        className={`inline-flex ${compacta ? 'min-h-[32px]' : 'min-h-[44px]'} items-center gap-1 uppercase tracking-wider cursor-pointer hover:text-text ${activo ? 'text-brand-600 dark:text-brand-300' : ''}`}
                       >
                         {col.header}
                         <span aria-hidden="true">{activo ? (sort!.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </button>
                     ) : (
-                      <span className="inline-flex min-h-[44px] items-center">{col.header}</span>
+                      <span className={`inline-flex ${compacta ? 'min-h-[32px]' : 'min-h-[44px]'} items-center`}>{col.header}</span>
                     )}
                   </th>
                 );
@@ -106,9 +108,9 @@ export function DataTable<T>({
               ))}
             {!loading &&
               rows.map((row) => (
-                <tr key={rowKey(row)} className="hover:bg-slate-900/3 dark:hover:bg-white/3 transition-colors">
+                <tr key={rowKey(row)} className={`${compacta ? 'h-[52px]' : ''} hover:bg-slate-900/3 dark:hover:bg-white/3 transition-colors`}>
                   {columns.map((col) => (
-                    <td key={col.key} className={`px-4 py-3 text-text ${ALIGN[col.align ?? 'left']} ${col.className ?? ''}`}>
+                    <td key={col.key} className={`${compacta ? 'px-3 py-2' : 'px-4 py-3'} text-text ${ALIGN[col.align ?? 'left']} ${col.className ?? ''}`}>
                       {col.render ? col.render(row) : String((row as Record<string, unknown>)[col.key] ?? '—')}
                     </td>
                   ))}
