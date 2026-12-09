@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  Bot,
   Building2,
   LayoutDashboard,
   LogOut,
@@ -40,6 +41,7 @@ const ICONOS: Record<PanelMenuIcono, React.ReactNode> = {
   empleados: <Users2 className="w-4 h-4 shrink-0" />,
   auditoria: <ScrollText className="w-4 h-4 shrink-0" />,
   alertas: <AlertTriangle className="w-4 h-4 shrink-0" />,
+  asistente: <Bot className="w-4 h-4 shrink-0" />,
   cuenta: <UserCircle2 className="w-4 h-4 shrink-0" />,
 };
 

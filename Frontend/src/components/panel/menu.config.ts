@@ -9,7 +9,7 @@
 
 import { PERMISSIONS } from '@inventa/contracts';
 
-export type PanelMenuIcono = 'inicio' | 'sucursales' | 'usuarios' | 'empleados' | 'auditoria' | 'alertas' | 'cuenta';
+export type PanelMenuIcono = 'inicio' | 'sucursales' | 'usuarios' | 'empleados' | 'auditoria' | 'alertas' | 'asistente' | 'cuenta';
 
 export const PANEL_MENU_CATEGORIAS = ['Menú', 'Gestión', 'Control', 'Sistema'] as const;
 export type PanelMenuCategoria = (typeof PANEL_MENU_CATEGORIAS)[number];
@@ -32,5 +32,6 @@ export const PANEL_MENU: PanelMenuItem[] = [
   { href: '/dashboard/empleados', label: 'Empleados', icon: 'empleados', categoria: 'Gestión', permiso: PERMISSIONS.ADMIN_GESTIONAR_PERSONAL },
   { href: '/dashboard/auditoria', label: 'Auditoría', icon: 'auditoria', categoria: 'Control', permiso: PERMISSIONS.AUTH_VIEW_AUDIT },
   { href: '/dashboard/alertas', label: 'Alertas', icon: 'alertas', categoria: 'Control', permiso: PERMISSIONS.ADMIN_GESTIONAR_ALERTAS },
+  { href: '/dashboard/asistente', label: 'Asistente IA', icon: 'asistente', categoria: 'Control', permiso: PERMISSIONS.MCP_CONSULTAR },
   { href: '/dashboard/cuenta', label: 'Mi cuenta', icon: 'cuenta', categoria: 'Sistema' },
 ];

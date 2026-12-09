@@ -420,6 +420,10 @@ html[data-paleta="ambar"] {
   border-color: var(--border-hover);
 }
 
+.vidrio-estatico:hover {
+  transform: none;
+}
+
 .vidrio-fuerte {
   position: relative;
   background-color: var(--vidrio-fuerte-bg);

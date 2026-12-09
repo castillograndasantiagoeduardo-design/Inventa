@@ -113,10 +113,20 @@ Deno.test('createMcpHttpServer: responde a /health y rechaza /sse sin token', as
     assertEquals(healthJson.status, 'ok');
     assertEquals(healthJson.servidor, 'inventa-mcp-server');
 
-    // 2. OPTIONS /sse (CORS)
-    const optionsRes = await fetch(`${baseUrl}/sse`, { method: 'OPTIONS' });
+    // 2. OPTIONS /sse (CORS con lista explícita de orígenes)
+    const optionsRes = await fetch(`${baseUrl}/sse`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'http://localhost:3000' },
+    });
     assertEquals(optionsRes.status, 204);
-    assertEquals(optionsRes.headers.get('access-control-allow-origin'), '*');
+    assertEquals(optionsRes.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+
+    const optionsForbidden = await fetch(`${baseUrl}/sse`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    assertEquals(optionsForbidden.status, 403);
+    await optionsForbidden.body?.cancel();
 
     // 3. GET /sse sin token -> 401 Unauthorized
     const sseSinTokenRes = await fetch(`${baseUrl}/sse`);

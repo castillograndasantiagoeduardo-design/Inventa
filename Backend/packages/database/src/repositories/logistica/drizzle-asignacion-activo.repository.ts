@@ -1,13 +1,18 @@
-﻿import { and, desc, eq, isNull } from 'drizzle-orm';
+﻿import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { Database } from '../../client.ts';
 import { asignacionesActivos } from '../../schema/logistica.schema.ts';
 import { empleados, areas } from '../../schema/administracion.schema.ts';
+import { usuarios } from '../../schema/autenticacion.schema.ts';
 import {
   AsignacionActivo,
   DatosCrearAsignacion,
   IAsignacionActivoRepository,
 } from '@inventa/core';
 import { asignacionActivoFromRow, AsignacionJoinRow } from '../../mappers/logistica/asignacion-activo.mapper.ts';
+
+const asignadorUsuarios = alias(usuarios, 'asignador_usuarios');
+const asignadorEmpleados = alias(empleados, 'asignador_empleados');
 
 const SELECCION = {
   id: asignacionesActivos.id_asignacion_activo,
@@ -18,6 +23,7 @@ const SELECCION = {
   areaNombre: areas.nombre,
   sucursalId: asignacionesActivos.sucursal_id,
   asignadoPor: asignacionesActivos.asignado_por,
+  asignadoPorNombre: sql<string | null>`COALESCE(${asignadorEmpleados.nombre}, ${asignadorUsuarios.email})`,
   fechaAsignacion: asignacionesActivos.fecha_asignacion,
   fechaDevolucionEsperada: asignacionesActivos.fecha_devolucion_esperada,
   fechaDevolucionReal: asignacionesActivos.fecha_devolucion_real,
@@ -33,7 +39,9 @@ export class DrizzleAsignacionActivoRepository implements IAsignacionActivoRepos
       .select(SELECCION)
       .from(asignacionesActivos)
       .leftJoin(empleados, eq(asignacionesActivos.empleado_id, empleados.id_empleado))
-      .leftJoin(areas, eq(asignacionesActivos.area_id, areas.id_area));
+      .leftJoin(areas, eq(asignacionesActivos.area_id, areas.id_area))
+      .leftJoin(asignadorUsuarios, eq(asignacionesActivos.asignado_por, asignadorUsuarios.id_usuario))
+      .leftJoin(asignadorEmpleados, eq(asignadorUsuarios.empleado_id, asignadorEmpleados.id_empleado));
   }
 
   public async crear(datos: DatosCrearAsignacion): Promise<AsignacionActivo> {

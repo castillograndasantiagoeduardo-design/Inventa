@@ -29,6 +29,7 @@ export interface TarjetaKpiProps {
   conPunto?: boolean;
   textoSecundario?: string;
   periodo?: string;
+  compacta?: boolean;
   className?: string;
 }
 
@@ -45,12 +46,48 @@ export const TarjetaKpi: React.FC<TarjetaKpiProps> = ({
   conPunto = false,
   textoSecundario,
   periodo = 'vs. ayer',
+  compacta = false,
   className = '',
 }) => {
   const label = titulo || etiqueta || '';
   const badgeLabel = badgeTexto || variacion;
   const badgeVariant = badgeVariante || estadoVariacion;
   const secondaryText = textoSecundario || periodo;
+
+  if (compacta) {
+    return (
+      <div
+        className={`superficie-control rounded-xl px-3.5 py-3 flex flex-col gap-1.5 ${className}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-sans font-medium text-text-muted leading-snug">
+            {label}
+          </span>
+          {icono && (
+            <span className="text-brand-600 dark:text-brand-300 shrink-0">
+              {icono}
+            </span>
+          )}
+        </div>
+        <p className="font-titulos text-2xl font-semibold tracking-[-0.005em] text-text tabular-nums leading-tight">
+          {valor}
+        </p>
+        {badgeLabel && (
+          <div className="pt-0.5">
+            <Insignia
+              variante={badgeVariant}
+              icono={badgeIcono}
+              conPunto={conPunto}
+              tamano="sm"
+              className="tabular-nums"
+            >
+              {badgeLabel}
+            </Insignia>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <Tarjeta className={`h-full ${className}`}>
