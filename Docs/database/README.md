@@ -23,6 +23,11 @@ Este directorio contiene los esquemas maestros, semillas y scripts incrementales
   - `010-creditos-b2b.sql` (tabla aditiva `creditos_b2b` para obligaciones de crédito corporativo)
   - `011-abonos-credito-b2b.sql` (tabla aditiva `abonos_credito_b2b` append-only con triggers)
   - `012-avisos-pago-credito-b2b.sql` (tabla aditiva `avisos_pago_credito_b2b` para avisos de pago B2B)
+  - `013-perfil-tributario-y-tarifas-iva.sql` (perfil fiscal de clientes, tarifa IVA por producto y retenciones)
+  - `014-underwriting-habeas-data-y-pagares.sql` (solicitudes de crédito, Habeas Data y pagarés)
+  - `015-facturacion-electronica-dian-radian.sql` (factura electrónica, CUFE y eventos RADIAN)
+  - `016-cartera-mora-usura-ley2157.sql` (capital vs. impuestos, retenciones, mora y Ley 2157)
+  - `017-correcciones-b2b-fiscal-radian-underwriting.sql` (RUT→NIT, `agente_retenedor_ica` en vez de tarifa ICA del cliente, NITs demo con DV real, representante legal en solicitudes, evento RADIAN 031 y eventos 100% inmutables)
 
 ---
 

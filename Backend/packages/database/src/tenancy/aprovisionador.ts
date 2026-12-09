@@ -33,6 +33,7 @@ export const ARCHIVOS_ESQUEMA_EMPRESA = [
   'cambios/014-underwriting-habeas-data-y-pagares.sql',
   'cambios/015-facturacion-electronica-dian-radian.sql',
   'cambios/016-cartera-mora-usura-ley2157.sql',
+  'cambios/017-correcciones-b2b-fiscal-radian-underwriting.sql',
 ];
 
 export interface DatosNuevaEmpresa {
