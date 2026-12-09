@@ -5,6 +5,8 @@
  * o logotipo panorámico horizontal, claro, oscuro o a color) se vea equilibrado en todo el panel.
  */
 
+import { clasificarFondoLogo, type FondoLogo } from './fondo-logo';
+
 export type TonoLogo = 'color' | 'oscuro' | 'claro';
 
 export interface LogoNormalizado {
@@ -13,6 +15,8 @@ export interface LogoNormalizado {
   proporcion: number;
   /** Permite invertir o dar contraste si el logo es negro puro o blanco puro. */
   tonoLogo: TonoLogo;
+  /** Fondo sobre el que el logo se ve bien (avatar del perfil y vista previa). */
+  fondoLogo: FondoLogo;
 }
 
 const MAX_LADO_ANALISIS = 1024;
@@ -33,7 +37,7 @@ function canvasABlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 
 export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
   if (typeof document === 'undefined') {
-    return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color' };
+    return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color', fondoLogo: 'blanco' };
   }
 
   const tempUrl = URL.createObjectURL(blob);
@@ -42,7 +46,7 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
     if (!w0 || !h0) {
-      return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color' };
+      return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color', fondoLogo: 'blanco' };
     }
 
     const escala = Math.min(1, MAX_LADO_ANALISIS / Math.max(w0, h0));
@@ -54,7 +58,7 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
     canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
-      return { url: URL.createObjectURL(blob), proporcion: Math.max(0.25, Math.min(8, w0 / h0)), tonoLogo: 'color' };
+      return { url: URL.createObjectURL(blob), proporcion: Math.max(0.25, Math.min(8, w0 / h0)), tonoLogo: 'color', fondoLogo: 'blanco' };
     }
 
     ctx.drawImage(img, 0, 0, w, h);
@@ -96,9 +100,10 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
     }
 
     if (maxX < minX || maxY < minY || pesoTotal === 0) {
-      return { url: URL.createObjectURL(blob), proporcion: Math.max(0.25, Math.min(8, w0 / h0)), tonoLogo: 'color' };
+      return { url: URL.createObjectURL(blob), proporcion: Math.max(0.25, Math.min(8, w0 / h0)), tonoLogo: 'color', fondoLogo: 'blanco' };
     }
 
+    const fondoLogo = clasificarFondoLogo(data);
     const lumMedia = sumaLuminancia / pesoTotal;
     const satMedia = sumaSaturacion / pesoTotal;
     const tonoLogo: TonoLogo =
@@ -119,7 +124,7 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
 
     const tieneMargenSignificativo = cropW < w0 * 0.96 || cropH < h0 * 0.96;
     if (!tieneMargenSignificativo) {
-      return { url: URL.createObjectURL(blob), proporcion, tonoLogo };
+      return { url: URL.createObjectURL(blob), proporcion, tonoLogo, fondoLogo };
     }
 
     const recortado = document.createElement('canvas');
@@ -127,7 +132,7 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
     recortado.height = cropH;
     const ctxRecorte = recortado.getContext('2d');
     if (!ctxRecorte) {
-      return { url: URL.createObjectURL(blob), proporcion, tonoLogo };
+      return { url: URL.createObjectURL(blob), proporcion, tonoLogo, fondoLogo };
     }
     ctxRecorte.drawImage(img, origMinX, origMinY, cropW, cropH, 0, 0, cropW, cropH);
     const nuevoBlob = await canvasABlob(recortado);
@@ -135,9 +140,10 @@ export async function normalizarLogoBlob(blob: Blob): Promise<LogoNormalizado> {
       url: URL.createObjectURL(nuevoBlob ?? blob),
       proporcion,
       tonoLogo,
+      fondoLogo,
     };
   } catch {
-    return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color' };
+    return { url: URL.createObjectURL(blob), proporcion: 1, tonoLogo: 'color', fondoLogo: 'blanco' };
   } finally {
     URL.revokeObjectURL(tempUrl);
   }
@@ -170,4 +176,28 @@ export function calcularDimensionesMarcaAgua(proporcion: number): { ancho: numbe
     ancho: Math.round(ancho),
     alto: Math.round(alto),
   };
+}
+
+/**
+ * Detecta el fondo ideal de un logo a partir de una URL (data URL o URL de objeto).
+ * Se usa en la vista previa del selector, antes de que el logo llegue al servidor.
+ */
+export async function detectarFondoLogo(url: string): Promise<FondoLogo> {
+  if (typeof document === 'undefined') return 'blanco';
+  try {
+    const img = await cargarImagen(url);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    if (!w0 || !h0) return 'blanco';
+    const escala = Math.min(1, 256 / Math.max(w0, h0));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w0 * escala));
+    canvas.height = Math.max(1, Math.round(h0 * escala));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return 'blanco';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return clasificarFondoLogo(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+  } catch {
+    return 'blanco';
+  }
 }
