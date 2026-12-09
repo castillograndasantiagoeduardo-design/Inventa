@@ -23,7 +23,7 @@ import type {
   SimularCreditoB2BInput,
   ValidacionNitDto,
 } from '../types';
-import type { StockSucursalResponseDTO } from '@inventa/contracts';
+import type { ConfiguracionFiscalPublicaDto, StockSucursalResponseDTO } from '@inventa/contracts';
 
 export class VendedorB2bService implements IVendedorB2bService {
   constructor(private readonly http: IHttpClient = apiClient) {}
@@ -82,6 +82,10 @@ export class VendedorB2bService implements IVendedorB2bService {
       return (response as { items: ClienteDto[] }).items;
     }
     return [];
+  }
+
+  public obtenerParametrosFiscales(): Promise<ConfiguracionFiscalPublicaDto> {
+    return this.http.get<ConfiguracionFiscalPublicaDto>('/ventas/parametros-fiscales');
   }
 
   public validarNitColombia(nit: string): Promise<ValidacionNitDto> {
