@@ -6,7 +6,9 @@
  *    intereses diarios solo sobre capital (sin anatocismo, tope 1.5 x IBC), bloqueo de cupo a $0
  *    y habilitación del Aviso Previo Ley 2157 (20 días calendario).
  * 2. "+5 días hábiles RADIAN" para disparar la Aceptación Tácita 034 tras el recibo 032.
- * 3. Barra ejecutiva de Edades de Cartera (Al día, 1-30d, 31-60d, 61-90d, +90d).
+ *
+ * SOLO PARA DEMOS: el backend lo tiene apagado salvo B2B_SANDBOX_SIMULADOR_ACTIVO=true.
+ * Adelanta un reloj simulado para TODAS las obligaciones del cliente; no reescribe fechas ni eventos.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -21,7 +23,6 @@ import {
   Sparkles,
   Timer,
 } from 'lucide-react';
-import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
 import { ApiError } from '@/lib/api';
@@ -29,59 +30,10 @@ import { carterasService } from '../../api';
 import type {
   AvisoPrevioLey2157Dto,
   CreditoB2BDto,
-  EdadesCarteraResumenDto,
   ResultadoSimulacionTiempoB2BDto,
 } from '../../types';
 import { ModalVidrio } from '../shared/ModalVidrio';
-
-export interface EdadesCarteraBarProps {
-  edades?: EdadesCarteraResumenDto | null;
-  interesesMoraTotales?: number;
-}
-
-export function EdadesCarteraBar({
-  edades,
-  interesesMoraTotales = 0,
-}: EdadesCarteraBarProps) {
-  if (!edades) return null;
-
-  const tramos = [
-    { key: 'al_dia', label: 'Al día (Vigente)', valor: edades.alDia, color: 'text-green-500 border-green-500/30 bg-green-500/8' },
-    { key: '0_30', label: '1 - 30 días mora', valor: edades.de0a30, color: 'text-amber-500 border-amber-500/30 bg-amber-500/8' },
-    { key: '31_60', label: '31 - 60 días mora', valor: edades.de31a60, color: 'text-orange-500 border-orange-500/35 bg-orange-500/10' },
-    { key: '61_90', label: '61 - 90 días mora', valor: edades.de61a90, color: 'text-red-500 border-red-500/35 bg-red-500/10' },
-    { key: 'mas_90', label: '+90 días (Jurídico)', valor: edades.mas90, color: 'text-rose-500 border-rose-500/40 bg-rose-500/12' },
-  ];
-
-  return (
-    <Tarjeta
-      titulo="Clasificación de Cartera por Edades y Liquidación Legal de Mora"
-      subtitulo="Intereses calculados exclusivamente sobre capital insoluto (prohibido anatocismo / IVA) · Tope Usura 1.5 × IBC (29.25% E.A.)"
-      accion={
-        interesesMoraTotales > 0 ? (
-          <Insignia variante="danger" conPunto>
-            Interés mora causado (solo capital): {formatCOP(interesesMoraTotales)}
-          </Insignia>
-        ) : (
-          <Insignia variante="success" conPunto>
-            0 intereses moratorios activos
-          </Insignia>
-        )
-      }
-    >
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
-        {tramos.map((t) => (
-          <div key={t.key} className={`p-3 rounded-xl border ${t.color}`}>
-            <span className="text-[11px] font-medium block opacity-90">{t.label}</span>
-            <strong className="mt-1 block text-sm sm:text-base font-titulos font-semibold tabular-nums">
-              {formatCOP(t.valor)}
-            </strong>
-          </div>
-        ))}
-      </div>
-    </Tarjeta>
-  );
-}
+import { useConfiguracionFiscalB2B } from '../../hooks/useConfiguracionFiscalB2B';
 
 export interface SimuladorTiempoB2BPanelProps {
   creditos: CreditoB2BDto[];
@@ -92,6 +44,8 @@ export function SimuladorTiempoB2BPanel({
   creditos,
   onSimulacionAplicada,
 }: SimuladorTiempoB2BPanelProps) {
+  const configuracion = useConfiguracionFiscalB2B();
+  const simuladorActivo = Boolean(configuracion?.simuladorTiempoActivo);
   const creditosActivos = creditos.filter((c) => c.estado !== 'pagado' && c.saldo > 0);
   const [creditoSelId, setCreditoSelId] = useState<string>('');
   const [ejecutando, setEjecutando] = useState<string | null>(null);
@@ -168,20 +122,25 @@ export function SimuladorTiempoB2BPanel({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-titulos font-semibold text-sm text-text">
-                  Proyección de Vencimientos y Mora B2B
+                  Simulador de tiempo (solo demo)
                 </h3>
                 <Insignia variante="brand" tamano="sm" icono={<Sparkles className="w-3 h-3" />}>
-                  Control de Cartera
+                  Sandbox
                 </Insignia>
               </div>
               <p className="text-[11px] text-text-muted">
-                Proyecta fechas de corte sobre una obligación a crédito para evaluar mora, interés sin anatocismo, bloqueo de cupo y alerta Ley 2157.
+                Adelanta el reloj de TODO el cliente para ver mora, intereses, bloqueo de cupo, Ley 2157 y aceptación tácita RADIAN. No modifica facturas, abonos ni eventos ya registrados.
               </p>
             </div>
           </div>
         </div>
 
-        {creditosActivos.length === 0 ? (
+        {!simuladorActivo ? (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-[11px]">
+            El simulador de tiempo está <strong>apagado</strong> (es solo para demostraciones). Para la exposición,
+            activa <code className="font-mono">B2B_SANDBOX_SIMULADOR_ACTIVO=true</code> en el .env del backend y reinícialo.
+          </div>
+        ) : creditosActivos.length === 0 ? (
           <div className="p-3 rounded-xl superficie-control text-text-muted text-[11px]">
             Emite primero una factura B2B a <strong className="text-text">Crédito corporativo</strong> para habilitar los controles del simulador sobre esa obligación.
           </div>
