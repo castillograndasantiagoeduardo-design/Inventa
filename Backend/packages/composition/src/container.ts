@@ -110,6 +110,7 @@ import {
   hashearResetToken,
 } from '../../platform/src/crypto/reset-crypto.ts';
 import { GeminiAsistenteService } from '../../platform/src/asistente/gemini-asistente.service.ts';
+import { McpHttpClient } from '../../platform/src/asistente/mcp-http-client.ts';
 import { validarYObtenerJwtSecret } from '../../platform/src/config/jwt.config.ts';
 
 
@@ -217,6 +218,10 @@ import {
   ConsultarRankingProductosUseCase,
   ConsultarComparativoInventarioUseCase,
   ConsultarResumenDashboardUseCase,
+  ConsultarRankingVendedoresUseCase,
+  ConsultarVentasPorMetodoPagoUseCase,
+  ConsultarDevolucionesAnulacionesUseCase,
+  CompararSucursalesUseCase,
   CrearFacturaUseCase,
   ListarFacturasUseCase,
   ObtenerFacturaPorIdUseCase,
@@ -242,6 +247,8 @@ import {
   RegistrarLogMcpToolUseCase,
   ConsultarLogsMcpToolsUseCase,
   ConversarConAsistenteUseCase,
+  ConfirmarOperacionMcpUseCase,
+  EjecutarConsultaRapidaMcpUseCase,
   CrearCategoriaActivoUseCase,
   ListarCategoriasActivosUseCase,
   EditarCategoriaActivoUseCase,
@@ -327,6 +334,10 @@ export interface AppContainer {
     consultarRankingProductos: ConsultarRankingProductosUseCase;
     consultarComparativoInventario: ConsultarComparativoInventarioUseCase;
     consultarResumenDashboard: ConsultarResumenDashboardUseCase;
+    consultarRankingVendedores: ConsultarRankingVendedoresUseCase;
+    consultarVentasPorMetodoPago: ConsultarVentasPorMetodoPagoUseCase;
+    consultarDevolucionesAnulaciones: ConsultarDevolucionesAnulacionesUseCase;
+    compararSucursales: CompararSucursalesUseCase;
     generarReporteVentas: GenerarReporteVentasUseCase;
     generarReporteProductos: GenerarReporteProductosUseCase;
     generarReporteInventario: GenerarReporteInventarioUseCase;
@@ -442,6 +453,8 @@ export interface AppContainer {
   };
   asistente: {
     conversar: ConversarConAsistenteUseCase;
+    confirmarOperacion: ConfirmarOperacionMcpUseCase;
+    ejecutarConsultaRapida: EjecutarConsultaRapidaMcpUseCase;
   };
   /** Multiempresa: resolución de la empresa de cada petición (una base de datos por empresa). */
   multiempresa: ServicioMultiempresa;
@@ -1230,12 +1243,16 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
   const registrarLogMcpToolUseCase = new RegistrarLogMcpToolUseCase(logMcpToolRepository);
   const consultarLogsMcpToolsUseCase = new ConsultarLogsMcpToolsUseCase(logMcpToolRepository);
 
+  const mcpHttpClient = new McpHttpClient(getEnv('MCP_SERVER_URL'));
   const asistenteService = new GeminiAsistenteService({
     apiKey: getEnv('GEMINI_API_KEY'),
     modelName: getEnv('GEMINI_MODEL'),
     mcpServerUrl: getEnv('MCP_SERVER_URL'),
+    mcpToolClient: mcpHttpClient,
   });
   const conversarConAsistenteUseCase = new ConversarConAsistenteUseCase(asistenteService);
+  const confirmarOperacionMcpUseCase = new ConfirmarOperacionMcpUseCase(mcpHttpClient);
+  const ejecutarConsultaRapidaMcpUseCase = new EjecutarConsultaRapidaMcpUseCase(mcpHttpClient);
 
   return {
     autenticacion: {
@@ -1308,6 +1325,27 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
       consultarResumenDashboard: new ConsultarResumenDashboardUseCase(
         metricasAdminRepository,
         metricasAdminRepository,
+      ),
+      consultarRankingVendedores: new ConsultarRankingVendedoresUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      consultarVentasPorMetodoPago: new ConsultarVentasPorMetodoPagoUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      consultarDevolucionesAnulaciones: new ConsultarDevolucionesAnulacionesUseCase(
+        resolverAlcanceSucursalUseCase,
+        metricasAdminRepository,
+      ),
+      compararSucursales: new CompararSucursalesUseCase(
+        resolverAlcanceSucursalUseCase,
+        new ConsultarRendimientoSucursalesUseCase(
+          resolverAlcanceSucursalUseCase,
+          metricasAdminRepository,
+        ),
+        listarEmpleadosUseCase,
+        consultarAlertasStockUseCase,
       ),
       generarReporteVentas: new GenerarReporteVentasUseCase(
         resolverAlcanceSucursalUseCase,
@@ -1436,6 +1474,8 @@ export function createContainer(_env?: Record<string, string>): AppContainer {
     },
     asistente: {
       conversar: conversarConAsistenteUseCase,
+      confirmarOperacion: confirmarOperacionMcpUseCase,
+      ejecutarConsultaRapida: ejecutarConsultaRapidaMcpUseCase,
     },
     suscripciones: {
       registrarCuenta: new RegistrarCuentaUseCase(cuentaRepository, passwordHasher, tokenCuentaService, analizadorLogo),

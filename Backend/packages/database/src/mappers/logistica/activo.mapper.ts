@@ -7,11 +7,15 @@ export interface ActivoJoinRow {
   categoriaActivoId: number | null;
   categoriaNombre: string | null;
   sucursalId: number;
+  sucursalNombre?: string | null;
   estado: string;
   valorAdquisicion: string | null;
   fechaAdquisicion: string | null;
   condicion: string | null;
   isActive: number;
+  empleadoNombre?: string | null;
+  areaNombre?: string | null;
+  asignadoPorNombre?: string | null;
 }
 
 export function activoFromRow(row: ActivoJoinRow): Activo {
@@ -27,5 +31,9 @@ export function activoFromRow(row: ActivoJoinRow): Activo {
     row.fechaAdquisicion,
     row.condicion,
     row.isActive === 1,
+    row.sucursalNombre ?? null,
+    row.empleadoNombre ?? null,
+    row.areaNombre ?? null,
+    row.asignadoPorNombre ?? null,
   );
 }

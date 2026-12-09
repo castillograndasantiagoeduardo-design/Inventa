@@ -28,15 +28,7 @@ export const crearProductoTool: DefinicionToolMcp<CrearProductoMcpDTO, ProductoC
     'Crea y registra un nuevo artículo en el catálogo maestro de inventario (Exclusivo SuperAdmin / inventario:escribir).',
   permisoRequerido: PERMISSIONS.INVENTARIO_ESCRIBIR,
   schema: crearProductoMcpSchema,
-  shape: {
-    sku: z.string().min(3).max(50).describe('SKU único alfanumérico para el producto'),
-    nombre: z.string().min(2).max(150).describe('Nombre comercial completo del producto'),
-    precioVenta: z.number().positive().describe('Precio de venta al público (mayor a cero)'),
-    precioCompra: z.number().nonnegative().default(0).describe('Precio de compra o costo base de adquisición'),
-    categoriaId: z.number().int().positive().describe('ID de la categoría a la que pertenece'),
-    proveedorId: z.number().int().positive().describe('ID del proveedor principal'),
-    descripcion: z.string().optional().describe('Descripción o ficha técnica opcional'),
-  },
+  requiereConfirmacion: true,
 
   handler: async (
     args: CrearProductoMcpDTO,

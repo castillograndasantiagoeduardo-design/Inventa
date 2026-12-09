@@ -1,4 +1,8 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
+import type {
+  ConfirmacionPendienteToolDTO,
+  ResultadoToolChatDTO,
+} from '@inventa/contracts';
 
 export interface MensajeHistorial {
   rol: 'user' | 'model' | 'assistant';
@@ -16,6 +20,8 @@ export interface PeticionAsistenteInput {
 export interface RespuestaAsistenteOutput {
   respuesta: string;
   toolsEjecutadas: string[];
+  resultados?: ResultadoToolChatDTO[];
+  confirmacionPendiente?: ConfirmacionPendienteToolDTO;
 }
 
 /**

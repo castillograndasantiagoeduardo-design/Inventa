@@ -32,14 +32,7 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
     'Registra un ajuste justificado de inventario físico (entrada o salida de existencias) para conciliar inventario real (Exclusivo SuperAdmin / inventario:ajustar-stock).',
   permisoRequerido: PERMISSIONS.INVENTARIO_AJUSTAR_STOCK,
   schema: ajustarStockMcpSchema,
-  shape: {
-    productoId: z.string().optional().describe('UUID del producto a ajustar'),
-    sku: z.string().optional().describe('SKU del producto a ajustar si no se tiene el UUID'),
-    sucursalId: z.number().int().positive().describe('ID de la sucursal donde se concilia el stock'),
-    cantidad: z.number().int().positive().describe('Cantidad entera de unidades a incrementar o reducir'),
-    tipo: z.enum(['ajuste_entrada', 'ajuste_salida']).describe("Tipo de ajuste: 'ajuste_entrada' o 'ajuste_salida'"),
-    motivo: z.string().min(5).max(255).describe('Motivo y justificación obligatoria del ajuste (mínimo 5 caracteres)'),
-  },
+  requiereConfirmacion: true,
 
   handler: async (
     args: AjustarStockMcpDTO,
@@ -75,10 +68,12 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
       return Result.fail(new ProductoNoEncontradoError());
     }
 
+    const sucursalObjetivo = args.sucursalId ?? sessionContext.sucursalId ?? 1;
+
     // 2. Consultar el stock actual en la sucursal para determinar el stock físico resultante
     const stockActualResult = await container.inventario.consultarStockSucursal.execute({
       productoId,
-      sucursalId: args.sucursalId,
+      sucursalId: sucursalObjetivo,
       actor: sessionContext.actor,
     });
 
@@ -101,7 +96,7 @@ export const ajustarStockTool: DefinicionToolMcp<AjustarStockMcpDTO, AjusteStock
     // 3. Ejecutar el caso de uso central AjustarInventarioUseCase
     const ajusteResult = await container.inventario.ajustarInventario.execute({
       productoId,
-      sucursalId: args.sucursalId,
+      sucursalId: sucursalObjetivo,
       stockFisico,
       motivo: args.motivo,
       actor: sessionContext.actor,
