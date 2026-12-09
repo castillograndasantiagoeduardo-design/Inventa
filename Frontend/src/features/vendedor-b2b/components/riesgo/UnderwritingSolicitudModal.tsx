@@ -2,11 +2,13 @@
 
 /**
  * UnderwritingSolicitudModal.tsx — Flujo integral de Solicitud de Crédito y Motor de Riesgo B2B:
- * 1. Autorización obligatoria de Habeas Data (Ley 1266/2008 y Ley 1581/2012) con captura de fecha/hora/IP.
+ * 1. Autorización de Habeas Data (Ley 1266/2008 y Ley 1581/2012) otorgada por el REPRESENTANTE LEGAL
+ *    (nombre, cédula, correo y soporte firmado). La IP que se guarda es solo la del equipo que registra.
  * 2. Referencia de soportes documentales obligatorios (RUT DIAN y Cámara de Comercio <= 30 días).
  * 3. Consulta al Adaptador de Central de Riesgo (Datacrédito / TransUnion Sandbox) con 3 NITs semilla.
  * 4. Matriz de Scoring ponderado (40% externo / 25% interno / 25% capacidad / 10% antigüedad) y Knock-out.
- * 5. Suscripción de Pagaré Electrónico en blanco con código OTP (123456 en Sandbox) y firma SHA-256.
+ * 5. Firma del Pagaré Electrónico por el MISMO representante legal con el OTP que llega a su correo
+ *    (en Sandbox se acepta cualquier código de 4 a 6 dígitos distinto de 0000).
  */
 
 import React, { useEffect, useState } from 'react';
@@ -63,11 +65,13 @@ export function UnderwritingSolicitudModal({
   const [camaraRef, setCamaraRef] = useState<string>('CCB-CERTIFICADO-EXISTENCIA-2026.pdf');
   const [estadosRef, setEstadosRef] = useState<string>('EEFF-AUDITADOS-NIIF-2025.pdf');
   const [habeasData, setHabeasData] = useState<boolean>(false);
+  const [repNombre, setRepNombre] = useState<string>('');
+  const [repDocumento, setRepDocumento] = useState<string>('');
+  const [repCorreo, setRepCorreo] = useState<string>('');
+  const [autorizacionRef, setAutorizacionRef] = useState<string>('AUTORIZACION-HABEAS-DATA-FIRMADA.pdf');
 
-  const [firmanteNombre, setFirmanteNombre] = useState<string>('Carlos Andrés Mendoza Rojas');
-  const [firmanteDoc, setFirmanteDoc] = useState<string>('79845120');
-  const [otpCode, setOtpCode] = useState<string>('123456');
-  const [aceptaPagare, setAceptaPagare] = useState<boolean>(true);
+  const [otpCode, setOtpCode] = useState<string>('');
+  const [aceptaPagare, setAceptaPagare] = useState<boolean>(false);
 
   const [evaluando, setEvaluando] = useState<boolean>(false);
   const [firmando, setFirmando] = useState<boolean>(false);
@@ -91,7 +95,11 @@ export function UnderwritingSolicitudModal({
       setHabeasData(false);
       setResultado(null);
       setErrorMsg(null);
-      setOtpCode('123456');
+      setOtpCode('');
+      setAceptaPagare(false);
+      setRepNombre('');
+      setRepDocumento('');
+      setRepCorreo('');
     }
   }, [open, empresa]);
 
@@ -107,6 +115,10 @@ export function UnderwritingSolicitudModal({
       );
       return;
     }
+    if (!/^\d{5,12}$/.test(repDocumento.trim())) {
+      setErrorMsg('Ingresa la cédula del representante legal (solo números). El NIT es de la empresa, no de la persona que autoriza.');
+      return;
+    }
 
     setEvaluando(true);
     try {
@@ -120,7 +132,10 @@ export function UnderwritingSolicitudModal({
         documentoRutReferencia: rutRef.trim(),
         documentoCamaraComercioReferencia: camaraRef.trim(),
         estadosFinancierosReferencia: estadosRef.trim() || undefined,
-        autoFirmarPagareDemo: false,
+        representanteLegalNombre: repNombre.trim(),
+        representanteLegalDocumento: repDocumento.trim(),
+        representanteLegalCorreo: repCorreo.trim(),
+        autorizacionHabeasDataReferencia: autorizacionRef.trim(),
       });
       setResultado(res);
       onCompletado?.(res);
@@ -149,9 +164,10 @@ export function UnderwritingSolicitudModal({
 
     setFirmando(true);
     try {
+      const rep = resultado.solicitud.representanteLegal;
       const res = await carterasService.firmarPagareElectronico(resultado.solicitud.id, {
-        firmanteNombre: firmanteNombre.trim(),
-        firmanteDocumento: firmanteDoc.trim(),
+        firmanteNombre: (rep?.nombre ?? repNombre).trim(),
+        firmanteDocumento: (rep?.documento ?? repDocumento).trim(),
         codigoOtpFirma: otpCode.trim(),
         aceptaTerminosPagare: true,
       });
@@ -305,6 +321,58 @@ export function UnderwritingSolicitudModal({
               </div>
             </div>
 
+            {/* Representante legal: es QUIEN autoriza el Habeas Data y QUIEN firmará el pagaré */}
+            <div className="p-4 rounded-xl superficie-control space-y-3">
+              <p className="font-semibold text-text">Representante legal de la empresa (quien autoriza y firma)</p>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-text-muted font-medium mb-1">Nombre completo *</label>
+                  <input
+                    type="text"
+                    value={repNombre}
+                    onChange={(e) => setRepNombre(e.target.value)}
+                    placeholder="Ej. Carlos Andrés Mendoza"
+                    className="w-full superficie-control rounded-xl px-3 py-2 text-text focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-text-muted font-medium mb-1">Cédula (C.C.) *</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={repDocumento}
+                    onChange={(e) => setRepDocumento(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Solo números"
+                    className="w-full superficie-control rounded-xl px-3 py-2 font-mono text-text focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-text-muted font-medium mb-1">Correo (recibe el OTP) *</label>
+                  <input
+                    type="email"
+                    value={repCorreo}
+                    onChange={(e) => setRepCorreo(e.target.value)}
+                    placeholder="representante@empresa.co"
+                    className="w-full superficie-control rounded-xl px-3 py-2 text-text focus:outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-text-muted font-medium mb-1">Autorización firmada *</label>
+                  <input
+                    type="text"
+                    value={autorizacionRef}
+                    onChange={(e) => setAutorizacionRef(e.target.value)}
+                    placeholder="Formato firmado / radicado"
+                    className="w-full superficie-control rounded-xl px-3 py-2 font-mono text-[11px] text-text focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Cláusula Habeas Data obligatoria */}
             <label className="flex items-start gap-3 p-4 rounded-xl bg-brand-500/8 border border-brand-500/30 cursor-pointer">
               <input
@@ -318,7 +386,7 @@ export function UnderwritingSolicitudModal({
                   Autorización expresa de Habeas Data Financiero (Ley 1266 de 2008 y Ley 1581 de 2012) *
                 </span>
                 <span className="text-[11px] text-text-muted leading-relaxed block">
-                  El representante legal autoriza a Inventa ERP S.A.S. para consultar, reportar y procesar su comportamiento crediticio ante centrales de riesgo (Datacrédito / TransUnion). Se registrará huella inmutable de fecha, hora exacta y dirección IP del solicitante.
+                  Confirmo que el representante legal indicado arriba firmó la autorización para consultar y reportar el comportamiento crediticio de la empresa ante centrales de riesgo (Datacrédito / TransUnion). Se guarda quién autorizó, el soporte firmado, la fecha y hora, y la IP del equipo desde donde se registra.
                 </span>
               </div>
             </label>
@@ -413,10 +481,15 @@ export function UnderwritingSolicitudModal({
                   </strong>
                 </div>
                 <div className="p-2.5 rounded-xl bg-bg/60 border border-border">
-                  <span className="text-text-muted block">Habeas Data IP</span>
-                  <strong className="font-mono text-[11px] text-text truncate block">
-                    {sol.habeasDataIp}
+                  <span className="text-text-muted block">Autorizó (Habeas Data)</span>
+                  <strong className="text-[11px] text-text truncate block">
+                    {sol.representanteLegal
+                      ? `${sol.representanteLegal.nombre} · C.C. ${sol.representanteLegal.documento}`
+                      : 'Sin representante registrado'}
                   </strong>
+                  <span className="text-[10px] font-mono text-text-muted block truncate">
+                    IP de registro: {sol.habeasDataIp}
+                  </span>
                 </div>
               </div>
             </div>
@@ -505,34 +578,30 @@ export function UnderwritingSolicitudModal({
                 </div>
 
                 <p className="text-[11px] text-text-muted">
-                  Para desembolsar y activar inmediatamente el cupo aprobado de{' '}
-                  <strong className="text-text">{formatCOP(sol.cupoOtorgado)}</strong>, firma el pagaré desmaterializado con carta de instrucciones ingresando el código OTP de 6 dígitos enviado al representante legal.
+                  El pagaré respalda el cupo de{' '}
+                  <strong className="text-text">{formatCOP(sol.cupoOtorgado)}</strong>. Lo firma el representante legal
+                  {sol.representanteLegal ? (
+                    <>
+                      {' '}<strong className="text-text">{sol.representanteLegal.nombre}</strong> (C.C. {sol.representanteLegal.documento})
+                      con el código OTP enviado a <strong className="text-text">{sol.representanteLegal.correo}</strong>
+                    </>
+                  ) : (
+                    ' con el código OTP enviado a su correo'
+                  )}
+                  . El código lo digita ÉL, no el vendedor.
+                </p>
+                <p className="text-[10px] text-amber-600 dark:text-amber-300">
+                  Sandbox: no se envía correo real; se acepta cualquier código de 4 a 6 dígitos distinto de 0000.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-text-muted font-medium mb-1">
-                      Representante legal *
-                    </label>
-                    <input
-                      type="text"
-                      value={firmanteNombre}
-                      onChange={(e) => setFirmanteNombre(e.target.value)}
-                      className="w-full superficie-control rounded-xl px-3 py-2 text-text focus:outline-none"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-text-muted font-medium mb-1">
-                      Cédula representante *
-                    </label>
-                    <input
-                      type="text"
-                      value={firmanteDoc}
-                      onChange={(e) => setFirmanteDoc(e.target.value)}
-                      className="w-full superficie-control rounded-xl px-3 py-2 font-mono text-text focus:outline-none"
-                      required
-                    />
+                  <div className="sm:col-span-2">
+                    <label className="block text-text-muted font-medium mb-1">Firmante</label>
+                    <p className="w-full superficie-control rounded-xl px-3 py-2 text-text">
+                      {sol.representanteLegal
+                        ? `${sol.representanteLegal.nombre} · C.C. ${sol.representanteLegal.documento}`
+                        : 'Representante legal registrado en la solicitud'}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-text-muted font-medium mb-1">
@@ -572,7 +641,7 @@ export function UnderwritingSolicitudModal({
                     ) : (
                       <FileSignature className="w-3.5 h-3.5" />
                     )}
-                    <span>{firmando ? 'Firmando pagaré...' : 'Firmar Pagaré y Activar Cupo'}</span>
+                    <span>{firmando ? 'Firmando pagaré...' : 'Firmar pagaré'}</span>
                   </button>
                 </div>
               </form>
@@ -583,7 +652,10 @@ export function UnderwritingSolicitudModal({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-green-700 dark:text-green-300 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
-                    Pagaré Electrónico {sol.pagare.numeroPagare} Firmado — Cupo Operativo Activo
+                    Pagaré {sol.pagare.numeroPagare} firmado
+                    {sol.decision === 'pendiente_superadmin'
+                      ? ' — falta la aprobación del Super Admin para activar el cupo'
+                      : ' — cupo activo'}
                   </span>
                   <Insignia variante="success" tamano="sm">
                     SHA-256 Sellado

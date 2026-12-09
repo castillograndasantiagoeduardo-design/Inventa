@@ -12,23 +12,21 @@ import type {
   AvisarPagoInput,
   CreditoB2BDto,
   EmpresaB2BResumenDto,
-  SolicitarCreditoB2BInput,
 } from '../../types';
 import { CarteraKPIs } from './CarteraKPIs';
 import { EmpresaB2BTabla } from './EmpresaB2BTabla';
 import { CarteraPanel } from './CarteraPanel';
 import { MoraPanel } from './MoraPanel';
-import { SoltarCreditoModal } from './SoltarCreditoModal';
 import { AvisarPagoModal } from './AvisarPagoModal';
 import { UnderwritingSolicitudModal } from '../riesgo/UnderwritingSolicitudModal';
 import { RepresentacionGraficaDianModal } from '../dian/RepresentacionGraficaDianModal';
-import { EdadesCarteraBar, SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
+import { SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
+import { EdadesCarteraBar } from '../cartera/EdadesCarteraBar';
 
 type TabMisEmpresas = 'empresas' | 'cartera' | 'mora';
 
 export function MisEmpresasView() {
   const [tab, setTab] = useState<TabMisEmpresas>('empresas');
-  const [empresaSolicitud, setEmpresaSolicitud] = useState<EmpresaB2BResumenDto | null>(null);
   const [empresaUnderwriting, setEmpresaUnderwriting] = useState<EmpresaB2BResumenDto | null>(null);
   const [facturaIdDian, setFacturaIdDian] = useState<string | null>(null);
   const [creditoAviso, setCreditoAviso] = useState<CreditoB2BDto | null>(null);
@@ -44,7 +42,6 @@ export function MisEmpresasView() {
     error,
     sinPermiso,
     recargar,
-    solicitarCredito,
   } = useEmpresasB2B();
 
   const {
@@ -70,13 +67,6 @@ export function MisEmpresasView() {
     void recargar();
     void cargarCartera();
     void cargarMora();
-  };
-
-  const handleSolicitarCredito = async (clienteId: string, payload: SolicitarCreditoB2BInput) => {
-    const res = await solicitarCredito(clienteId, payload);
-    setNotificacion(
-      `Solicitud enviada para ${res.cliente.nombreRazonSocial} (cupo sugerido $${res.evaluacionCredito.cupoSugerido.toLocaleString('es-CO')} COP). Quedó pendiente de aprobación.`,
-    );
   };
 
   const handleAvisarPago = async (creditoId: string, payload: AvisarPagoInput) => {
@@ -203,7 +193,6 @@ export function MisEmpresasView() {
           filtros={filtros}
           onChangeFiltros={setFiltros}
           onLimpiarFiltros={limpiarFiltros}
-          onSoltarCredito={(emp) => setEmpresaSolicitud(emp)}
           onAbrirUnderwriting={(emp) => setEmpresaUnderwriting(emp)}
           cargando={cargando}
         />
@@ -229,13 +218,6 @@ export function MisEmpresasView() {
       {tab === 'mora' && (
         <MoraPanel empresasMora={mora} cargando={cargandoMora} error={errorMora} />
       )}
-
-      <SoltarCreditoModal
-        open={Boolean(empresaSolicitud)}
-        empresa={empresaSolicitud}
-        onClose={() => setEmpresaSolicitud(null)}
-        onSubmit={handleSolicitarCredito}
-      />
 
       <AvisarPagoModal
         open={Boolean(creditoAviso)}

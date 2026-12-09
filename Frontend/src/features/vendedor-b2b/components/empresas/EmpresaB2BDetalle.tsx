@@ -15,7 +15,6 @@ import {
   Lock,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Wallet,
   X,
@@ -24,34 +23,26 @@ import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
 import { useEmpresaB2BDetalle } from '../../hooks';
-import type { AvisarPagoInput, CreditoB2BDto, SolicitarCreditoB2BInput } from '../../types';
+import type { AvisarPagoInput, CreditoB2BDto } from '../../types';
 import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from '../shared/carteraBadges';
 import { EmpresaB2BHistorial } from './EmpresaB2BHistorial';
-import { SoltarCreditoModal } from './SoltarCreditoModal';
 import { AvisarPagoModal } from './AvisarPagoModal';
 import { UnderwritingSolicitudModal } from '../riesgo/UnderwritingSolicitudModal';
 import { RepresentacionGraficaDianModal } from '../dian/RepresentacionGraficaDianModal';
-import { EdadesCarteraBar, SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
+import { SimuladorTiempoB2BPanel } from '../demo/SimuladorTiempoB2BPanel';
+import { EdadesCarteraBar } from '../cartera/EdadesCarteraBar';
 
 export interface EmpresaB2BDetalleProps {
   clienteId: string;
 }
 
 export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
-  const { detalle, cargando, error, sinPermiso, recargar, solicitarCredito, avisarPago } =
+  const { detalle, cargando, error, sinPermiso, recargar, avisarPago } =
     useEmpresaB2BDetalle(clienteId);
   const [creditoAviso, setCreditoAviso] = useState<CreditoB2BDto | null>(null);
-  const [modalSolicitud, setModalSolicitud] = useState(false);
   const [modalUnderwriting, setModalUnderwriting] = useState(false);
   const [facturaIdDian, setFacturaIdDian] = useState<string | null>(null);
   const [notificacion, setNotificacion] = useState<string | null>(null);
-
-  const handleSolicitarCredito = async (_id: string, payload: SolicitarCreditoB2BInput) => {
-    const res = await solicitarCredito(payload);
-    setNotificacion(
-      `Solicitud enviada (cupo sugerido ${formatCOP(res.evaluacionCredito.cupoSugerido)}). Quedó pendiente de aprobación.`,
-    );
-  };
 
   const handleAvisarPago = async (creditoId: string, payload: AvisarPagoInput) => {
     const aviso = await avisarPago(creditoId, payload);
@@ -114,7 +105,6 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
 
   const badgeEstado = BADGE_ESTADO_CREDITO[detalle.estadoCredito];
   const badgeRiesgo = detalle.nivelRiesgoCredito ? BADGE_RIESGO[detalle.nivelRiesgoCredito] : null;
-  const puedeSoltarCredito = !detalle.creditoHabilitado && detalle.estadoCredito !== 'aprobado';
 
   return (
     <div className="space-y-6">
@@ -143,8 +133,8 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           </div>
           <p className="text-xs font-sans text-text-muted">
             <span className="font-mono">{detalle.tipoDocumento} {detalle.numeroDocumento}</span>
-            {detalle.regimenTributario ? ` · RUT ${detalle.regimenTributario}` : ''}
-            {detalle.tarifaIcaPorMil !== undefined ? ` · ICA ${detalle.tarifaIcaPorMil}‰` : ''}
+            {detalle.regimenTributario ? ` · Renta: ${detalle.regimenTributario === 'simple' ? 'Régimen Simple' : 'Ordinario'}` : ''}
+            {detalle.agenteRetenedorIca ? ' · Retenedor ICA' : ''}
             {detalle.telefono ? ` · ${detalle.telefono}` : ''}
             {detalle.email ? ` · ${detalle.email}` : ''}
           </p>
@@ -157,18 +147,8 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors cursor-pointer"
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Estudio Underwriting & Pagaré</span>
+            <span>Estudio de crédito y pagaré</span>
           </button>
-          {puedeSoltarCredito && (
-            <button
-              type="button"
-              onClick={() => setModalSolicitud(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl superficie-control text-text hover:text-brand-400 text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Solicitud manual</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -261,13 +241,6 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
         avisosPago={detalle.avisosPago}
         onAvisarPago={(cred) => setCreditoAviso(cred)}
         onVerDianFactura={(fid) => setFacturaIdDian(fid)}
-      />
-
-      <SoltarCreditoModal
-        open={modalSolicitud}
-        empresa={detalle}
-        onClose={() => setModalSolicitud(false)}
-        onSubmit={handleSolicitarCredito}
       />
 
       <AvisarPagoModal

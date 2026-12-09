@@ -31,10 +31,6 @@ export interface ICarterasService {
   listarCartera(filtros?: Partial<FiltrosCarteraB2B>): Promise<ListarCarteraResponseDto>;
   listarMora(): Promise<EmpresaEnMoraDto[]>;
   simularCredito(payload: SimularCreditoB2BInput): Promise<EvaluacionCreditoB2BDto>;
-  solicitarCredito(
-    clienteId: string,
-    payload: SolicitarCreditoB2BInput,
-  ): Promise<SolicitarCreditoB2BResponseDto>;
   evaluarUnderwriting(
     clienteId: string,
     payload: EvaluarUnderwritingCreditoInput,
