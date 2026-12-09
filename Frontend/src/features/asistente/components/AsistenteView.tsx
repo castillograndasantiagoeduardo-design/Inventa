@@ -34,26 +34,28 @@ export function AsistenteView({
   } = useAsistenteChat();
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader title="Asistente IA" subtitle={subtitulo} />
 
-      <AsistenteQuickChipsBar
-        cargando={cargando || confirmando}
-        modoSucursalUnica={modoSucursalUnica}
-        onEjecutarChip={ejecutarConsultaRapida}
-      />
+      <div className="flex flex-col gap-6">
+        <AsistenteQuickChipsBar
+          cargando={cargando || confirmando}
+          modoSucursalUnica={modoSucursalUnica}
+          onEjecutarChip={ejecutarConsultaRapida}
+        />
 
-      <AsistenteChatPanel
-        mensajes={mensajes}
-        cargando={cargando}
-        error={error}
-        puedeReintentar={puedeReintentar}
-        onEnviarMensaje={enviarMensaje}
-        onSeleccionarCandidato={seleccionarCandidatoAmbiguedad}
-        onAbrirConfirmacion={abrirConfirmacion}
-        onReintentar={reintentarUltimoMensaje}
-        onLimpiar={limpiarConversacion}
-      />
+        <AsistenteChatPanel
+          mensajes={mensajes}
+          cargando={cargando}
+          error={error}
+          puedeReintentar={puedeReintentar}
+          onEnviarMensaje={enviarMensaje}
+          onSeleccionarCandidato={seleccionarCandidatoAmbiguedad}
+          onAbrirConfirmacion={abrirConfirmacion}
+          onReintentar={reintentarUltimoMensaje}
+          onLimpiar={limpiarConversacion}
+        />
+      </div>
 
       <AsistenteConfirmModal
         confirmacion={confirmacionActiva}
