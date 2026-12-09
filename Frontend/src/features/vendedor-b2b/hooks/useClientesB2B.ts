@@ -23,7 +23,7 @@ const ESTADO_INICIAL_FORM: CrearClienteInput = {
   responsableIva: true,
   autorretenedor: false,
   regimenTributario: 'ordinario',
-  tarifaIcaPorMil: 9.66,
+  agenteRetenedorIca: false,
   actividadCiiu: '',
   solicitarCredito: false,
   gananciaNetaMensual: undefined,

@@ -123,7 +123,7 @@ export function CotizacionPanel({
             {/* Insignias de Perfil Fiscal RUT */}
             <div className="flex flex-wrap items-center gap-1">
               <Insignia variante="neutral" tamano="sm">
-                RUT: {clienteSeleccionado.regimenTributario === 'simple' ? 'Régimen Simple' : clienteSeleccionado.regimenTributario === 'no_responsable' ? 'No resp. IVA' : 'Régimen Ordinario'}
+                Renta: {clienteSeleccionado.regimenTributario === 'simple' ? 'Régimen Simple' : 'Régimen Ordinario'}
               </Insignia>
               {clienteSeleccionado.granContribuyente && (
                 <Insignia variante="brand" tamano="sm">Gran Contribuyente</Insignia>
@@ -131,10 +131,11 @@ export function CotizacionPanel({
               {clienteSeleccionado.autorretenedor && (
                 <Insignia variante="info" tamano="sm">Autorretenedor</Insignia>
               )}
-              {clienteSeleccionado.tarifaIcaPorMil !== undefined && (
-                <span className="text-[10px] font-mono text-text-muted px-1.5 py-0.5 rounded bg-bg/50 border border-border">
-                  ICA {clienteSeleccionado.tarifaIcaPorMil}‰
-                </span>
+              {clienteSeleccionado.responsableIva === false && (
+                <Insignia variante="neutral" tamano="sm">No responsable de IVA</Insignia>
+              )}
+              {clienteSeleccionado.agenteRetenedorIca && (
+                <Insignia variante="info" tamano="sm">Retenedor ICA</Insignia>
               )}
             </div>
 
