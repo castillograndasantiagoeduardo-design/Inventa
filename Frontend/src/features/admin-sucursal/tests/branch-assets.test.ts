@@ -5,13 +5,13 @@ import {
   editarActivoSchema,
   darBajaActivoSchema,
   filtrosActivosSchema,
-} from '../../../../../Shared/contracts/src/logistica/activo.schema';
-import { filtrosMantenimientosSchema } from '../../../../../Shared/contracts/src/logistica/mantenimiento.schema';
+} from '../../../../../Shared/contracts/src/logistica/activo.schema.ts';
+import { filtrosMantenimientosSchema } from '../../../../../Shared/contracts/src/logistica/mantenimiento.schema.ts';
 import {
   ASSETS_SECTION_TABS,
   BRANCH_NAV_ITEMS,
   isBranchRouteActive,
-} from '../config/branch-navigation.config';
+} from '../config/branch-navigation.config.ts';
 
 describe('branch-assets — Navegación, esquemas y validaciones de Activos', () => {
   describe('Navegación: ASSETS_SECTION_TABS', () => {
