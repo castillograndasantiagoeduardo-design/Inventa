@@ -13,5 +13,6 @@ export interface MensajeAsistenteItem {
   toolsEjecutadas?: string[];
   resultados?: ResultadoToolChatDTO[];
   confirmacionPendiente?: ConfirmacionPendienteToolDTO;
+  esConsultaDirecta?: boolean;
   error?: string;
 }
