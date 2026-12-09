@@ -211,3 +211,71 @@ export interface ResultadoEntradasPaginado {
   limit: number;
   offset: number;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Transferencias de Mercancía entre Sucursales (RF-ADM-B18)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface SucursalDestinoTransferencia {
+  id: number;
+  nombre: string;
+}
+
+export interface TransferirMercanciaDTO {
+  productoId: string;
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  cantidad: number;
+  motivo?: string | null;
+}
+
+export interface ResultadoTransferenciaMercancia {
+  mensaje: string;
+  productoId: string;
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  cantidad: number;
+  movimientoSalidaId: string;
+  movimientoEntradaId: string;
+  stockRestanteOrigen: number;
+  stockResultanteDestino: number;
+  fecha: string | Date;
+}
+
+export type DireccionMovimientoTransferencia = 'todas' | 'enviadas' | 'recibidas';
+
+export interface MovimientoTransferenciaItem {
+  id: string;
+  productoId: string;
+  productoNombre: string;
+  productoSku: string;
+  direccion: 'enviada' | 'recibida';
+  sucursalOrigenId: number | null;
+  sucursalOrigenNombre: string;
+  sucursalDestinoId: number | null;
+  sucursalDestinoNombre: string;
+  cantidad: number;
+  observacion: string | null;
+  usuarioId: string;
+  usuarioNombre: string | null;
+  fecha: string | Date;
+}
+
+export interface FiltrosMovimientosTransferencia {
+  sucursalId: number;
+  direccion?: DireccionMovimientoTransferencia;
+  texto?: string;
+  productoId?: string;
+  desde?: string;
+  hasta?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ResultadoMovimientosTransferenciaPaginado {
+  items: MovimientoTransferenciaItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+

@@ -24,6 +24,7 @@ export type BranchNavIconName =
   | 'clientes'
   | 'personal'
   | 'activos'
+  | 'transferencias'
   | 'reportes'
   | 'asistente'
   | 'configuracion'
@@ -105,6 +106,14 @@ export const BRANCH_NAV_ITEMS: readonly BranchNavItemConfig[] = [
     label: 'Activos',
     href: '/admin-sucursal/activos',
     icon: 'activos',
+    categoria: 'OPERACIONES',
+  },
+  {
+    id: 'transferencias',
+    permiso: PERMISSIONS.INVENTARIO_REGISTRAR_MOVIMIENTO,
+    label: 'Transferencias',
+    href: '/admin-sucursal/transferencias',
+    icon: 'transferencias',
     categoria: 'OPERACIONES',
   },
   {

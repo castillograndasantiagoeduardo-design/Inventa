@@ -110,7 +110,7 @@ describe('branch-clients — Funciones puras y reglas de clientes', () => {
     it('acepta un cliente B2B completo', () => {
       const input = {
         tipoDocumento: 'NIT',
-        numeroDocumento: '900987654-1',
+        numeroDocumento: '900987654-7', // DV real Módulo 11
         nombreRazonSocial: 'Tecnología Andina SAS',
         tipoCliente: 'B2B',
         telefono: '3109876543',

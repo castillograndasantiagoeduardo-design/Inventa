@@ -9,12 +9,14 @@
 import { env } from '@/lib/config/env';
 import { activarPaletaEmpresa, aplicarPaletaEmpresa, retirarPaletaEmpresa } from './paleta-empresa';
 import { normalizarLogoBlob, type TonoLogo } from './normalizar-logo';
+import type { FondoLogo } from './fondo-logo';
 
 export interface EstadoMarca {
   colorPrincipal: string | null;
   logoUrl: string | null;
   proporcion: number;
   tonoLogo: TonoLogo;
+  fondoLogo: FondoLogo;
   cargada: boolean;
 }
 
@@ -23,6 +25,7 @@ const INICIAL: EstadoMarca = {
   logoUrl: null,
   proporcion: 1,
   tonoLogo: 'color',
+  fondoLogo: 'blanco',
   cargada: false,
 };
 let estado: EstadoMarca = INICIAL;
@@ -46,6 +49,7 @@ async function cargar(): Promise<void> {
     let logoUrl: string | null = null;
     let proporcion = 1;
     let tonoLogo: TonoLogo = 'color';
+    let fondoLogo: FondoLogo = 'blanco';
     if (marca.logoVersion) {
       const l = await fetch(`${base()}/empresa/logo?v=${encodeURIComponent(marca.logoVersion)}`, { credentials: 'include' });
       if (l.ok) {
@@ -53,11 +57,12 @@ async function cargar(): Promise<void> {
         logoUrl = normalizado.url;
         proporcion = normalizado.proporcion;
         tonoLogo = normalizado.tonoLogo;
+        fondoLogo = normalizado.fondoLogo;
       }
     }
     if (marca.colorPrincipal) aplicarPaletaEmpresa(marca.colorPrincipal);
     else retirarPaletaEmpresa();
-    publicar({ colorPrincipal: marca.colorPrincipal, logoUrl, proporcion, tonoLogo, cargada: true });
+    publicar({ colorPrincipal: marca.colorPrincipal, logoUrl, proporcion, tonoLogo, fondoLogo, cargada: true });
   } catch {
     publicar({ ...INICIAL, cargada: true });
   }

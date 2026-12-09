@@ -28,6 +28,10 @@ export function AbonoCreditoDirectoModal({
   const [creditos, setCreditos] = useState<CreditoB2BDto[]>([]);
   const [creditoId, setCreditoId] = useState<string>('');
   const [monto, setMonto] = useState<string>('');
+  const [reteFuente, setReteFuente] = useState<string>('0');
+  const [reteIva, setReteIva] = useState<string>('0');
+  const [reteIca, setReteIca] = useState<string>('0');
+  const [certificadoRef, setCertificadoRef] = useState<string>('');
   const [cargando, setCargando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,13 +84,29 @@ export function AbonoCreditoDirectoModal({
       return;
     }
 
-    const parsed = registrarAbonoCreditoSchema.safeParse({ monto });
+    const parsed = registrarAbonoCreditoSchema.safeParse({
+      monto,
+      reteFuentePracticada: reteFuente || 0,
+      reteIvaPracticada: reteIva || 0,
+      reteIcaPracticada: reteIca || 0,
+      certificadoRetencionRef: certificadoRef.trim() || undefined,
+      pagarInteresesMora: true,
+    });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Monto inválido.');
       return;
     }
-    if (parsed.data.monto > creditoSeleccionado.saldo + 0.01) {
-      setError(`El monto supera el saldo pendiente (${formatCOP(creditoSeleccionado.saldo)}).`);
+    const maxExigible =
+      creditoSeleccionado.saldo + (creditoSeleccionado.interesesMoraCausados ?? 0) + 0.01;
+    const sumaCruce =
+      parsed.data.monto +
+      (parsed.data.reteFuentePracticada ?? 0) +
+      (parsed.data.reteIvaPracticada ?? 0) +
+      (parsed.data.reteIcaPracticada ?? 0);
+    if (sumaCruce > maxExigible) {
+      setError(
+        `El cruce total supera el saldo más intereses exigibles (${formatCOP(maxExigible)}).`,
+      );
       return;
     }
 
@@ -144,26 +164,80 @@ export function AbonoCreditoDirectoModal({
             </div>
 
             {creditoSeleccionado && (
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
-                <span className="text-text-muted">Saldo actual de la obligación:</span>
-                <span className="text-sm font-titulos font-semibold text-text tabular-nums">
-                  {formatCOP(creditoSeleccionado.saldo)}
-                </span>
+              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-text-muted">Saldo actual de la obligación:</span>
+                  <span className="text-sm font-titulos font-semibold text-text tabular-nums">
+                    {formatCOP(creditoSeleccionado.saldo)}
+                  </span>
+                </div>
+                {(creditoSeleccionado.interesesMoraCausados ?? 0) > 0 && (
+                  <div className="flex items-center justify-between text-[11px] text-amber-400">
+                    <span>Interés mora causado (solo capital):</span>
+                    <span className="font-mono tabular-nums">
+                      +{formatCOP(creditoSeleccionado.interesesMoraCausados ?? 0)}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
             <div>
               <label className="block text-text-muted font-medium mb-1">
-                Monto del abono (COP) *
+                Efectivo / transferencia recibida (COP) *
               </label>
               <input
                 type="number"
-                min={1}
-                max={creditoSeleccionado?.saldo}
+                min={0}
                 step="100"
                 value={monto}
                 onChange={(e) => setMonto(e.target.value)}
                 className="w-full superficie-control rounded-xl px-3 py-2 text-text tabular-nums focus:outline-none"
+              />
+            </div>
+
+            <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.08] space-y-2.5">
+              <span className="text-[11px] font-semibold text-text block">
+                Cruce de Retenciones Practicadas por el Cliente (Opcional)
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[10px] text-text-muted mb-1">ReteFuente</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={reteFuente}
+                    onChange={(e) => setReteFuente(e.target.value)}
+                    className="w-full superficie-control rounded-lg px-2 py-1.5 text-text tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-text-muted mb-1">ReteIVA</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={reteIva}
+                    onChange={(e) => setReteIva(e.target.value)}
+                    className="w-full superficie-control rounded-lg px-2 py-1.5 text-text tabular-nums focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-text-muted mb-1">ReteICA</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={reteIca}
+                    onChange={(e) => setReteIca(e.target.value)}
+                    className="w-full superficie-control rounded-lg px-2 py-1.5 text-text tabular-nums focus:outline-none"
+                  />
+                </div>
+              </div>
+              <input
+                type="text"
+                placeholder="Ref. certificado de retención (ej. CERT-RET-2026-009)..."
+                value={certificadoRef}
+                onChange={(e) => setCertificadoRef(e.target.value)}
+                className="w-full superficie-control rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-text focus:outline-none"
               />
             </div>
           </>

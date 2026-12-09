@@ -74,6 +74,9 @@ export const filtrosKardexSchema = z.object({
       'ajuste_negativo',
       'venta',
       'devolucion',
+      'transferencia',
+      'transferencia_salida',
+      'transferencia_entrada',
     ], {
       errorMap: () => ({ message: "Tipo de movimiento no válido." }),
     })
@@ -250,3 +253,88 @@ export const transferirMercanciaResponseSchema = z.object({
 });
 
 export type TransferirMercanciaResponse = z.infer<typeof transferirMercanciaResponseSchema>;
+
+/**
+ * Esquemas para listar sucursales destino activas de una transferencia (RF-ADM-B18).
+ */
+export const destinosTransferenciaQuerySchema = z.object({
+  sucursalOrigenId: z.coerce
+    .number({
+      required_error: 'El id de sucursal origen es obligatorio.',
+      invalid_type_error: 'El id de sucursal origen debe ser un número entero positivo.',
+    })
+    .int({ message: 'El id de sucursal origen debe ser un entero.' })
+    .positive({ message: 'El id de sucursal origen debe ser positivo.' }),
+});
+
+export type DestinosTransferenciaQueryDTO = z.infer<typeof destinosTransferenciaQuerySchema>;
+
+export const sucursalDestinoTransferenciaSchema = z.object({
+  id: z.number().int().positive(),
+  nombre: z.string(),
+});
+
+export type SucursalDestinoTransferenciaDTO = z.infer<typeof sucursalDestinoTransferenciaSchema>;
+
+export const destinosTransferenciaResponseSchema = z.array(sucursalDestinoTransferenciaSchema);
+
+export type DestinosTransferenciaResponse = z.infer<typeof destinosTransferenciaResponseSchema>;
+
+/**
+ * Esquemas para consultar el historial paginado de movimientos de transferencia (RF-ADM-B18).
+ */
+export const direccionTransferenciaEnum = z.enum(['todas', 'enviadas', 'recibidas']);
+export type DireccionTransferencia = z.infer<typeof direccionTransferenciaEnum>;
+
+export const filtrosMovimientosTransferenciaSchema = z.object({
+  sucursalId: z.coerce
+    .number({
+      required_error: 'El id de sucursal es obligatorio.',
+      invalid_type_error: 'El id de sucursal debe ser un entero positivo.',
+    })
+    .int({ message: 'El id de sucursal debe ser un entero.' })
+    .positive({ message: 'El id de sucursal debe ser positivo.' }),
+  direccion: direccionTransferenciaEnum.default('todas'),
+  texto: z.string().trim().max(120).optional(),
+  productoId: z.string().trim().uuid().optional(),
+  desde: z.coerce.date().optional(),
+  hasta: z.coerce.date().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(15),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export type FiltrosMovimientosTransferenciaDTO = z.infer<
+  typeof filtrosMovimientosTransferenciaSchema
+>;
+
+export const itemMovimientoTransferenciaSchema = z.object({
+  id: z.string().uuid(),
+  productoId: z.string().uuid(),
+  productoNombre: z.string(),
+  productoSku: z.string(),
+  direccion: z.enum(['enviada', 'recibida']),
+  sucursalOrigenId: z.number().int().nullable(),
+  sucursalOrigenNombre: z.string(),
+  sucursalDestinoId: z.number().int().nullable(),
+  sucursalDestinoNombre: z.string(),
+  cantidad: z.number().int().positive(),
+  observacion: z.string().nullable(),
+  usuarioId: z.string(),
+  usuarioNombre: z.string().nullable(),
+  fecha: z.union([z.string(), z.date()]),
+});
+
+export type ItemMovimientoTransferenciaDTO = z.infer<typeof itemMovimientoTransferenciaSchema>;
+
+export const movimientosTransferenciaPaginadosSchema = z.object({
+  items: z.array(itemMovimientoTransferenciaSchema),
+  total: z.number().int().nonnegative(),
+  limit: z.number().int().positive(),
+  offset: z.number().int().nonnegative(),
+});
+
+export type MovimientosTransferenciaPaginadosResponse = z.infer<
+  typeof movimientosTransferenciaPaginadosSchema
+>;
+
+

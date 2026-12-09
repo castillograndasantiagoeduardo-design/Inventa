@@ -32,11 +32,20 @@ export const creditos_b2b = mysqlTable('creditos_b2b', {
     sucursal_id: int('sucursal_id')
         .notNull()
         .references(() => sucursales.id_sucursal, { onDelete: 'restrict' }),
+    capital_inicial: decimal('capital_inicial', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    impuestos_factura: decimal('impuestos_factura', { precision: 14, scale: 2 }).notNull().default('0.00'),
     monto: decimal('monto', { precision: 14, scale: 2 }).notNull(),
     saldo: decimal('saldo', { precision: 14, scale: 2 }).notNull(),
+    saldo_capital: decimal('saldo_capital', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    retenciones_aplicadas: decimal('retenciones_aplicadas', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    intereses_mora_pagados: decimal('intereses_mora_pagados', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    tasa_ibc_ea_referencia: decimal('tasa_ibc_ea_referencia', { precision: 6, scale: 3 }).notNull().default('19.000'),
     fecha_emision: datetime('fecha_emision', { mode: 'date' }).notNull(),
     fecha_vencimiento: datetime('fecha_vencimiento', { mode: 'date' }).notNull(),
     estado: varchar('estado', { length: 20 }).notNull().default('vigente'),
+    aviso_ley2157_fecha: datetime('aviso_ley2157_fecha', { mode: 'date' }),
+    aviso_ley2157_estado: varchar('aviso_ley2157_estado', { length: 30 }).notNull().default('sin_aviso'),
+    dias_simulados_offset: int('dias_simulados_offset').notNull().default(0),
     created_at: datetime('created_at', { mode: 'date' })
         .notNull()
         .default(sql.raw('CURRENT_TIMESTAMP')),
@@ -71,6 +80,13 @@ export const abonos_credito_b2b = mysqlTable('abonos_credito_b2b', {
         .notNull()
         .references(() => creditos_b2b.id_credito, { onDelete: 'restrict' }),
     monto: decimal('monto', { precision: 14, scale: 2 }).notNull(),
+    monto_efectivo: decimal('monto_efectivo', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    retefuente_practicada: decimal('retefuente_practicada', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    reteiva_practicada: decimal('reteiva_practicada', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    reteica_practicada: decimal('reteica_practicada', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    certificado_retencion_ref: varchar('certificado_retencion_ref', { length: 80 }),
+    interes_mora_cobrado: decimal('interes_mora_cobrado', { precision: 14, scale: 2 }).notNull().default('0.00'),
+    capital_amortizado: decimal('capital_amortizado', { precision: 14, scale: 2 }).notNull().default('0.00'),
     fecha: datetime('fecha', { mode: 'date' })
         .notNull()
         .default(sql.raw('CURRENT_TIMESTAMP')),

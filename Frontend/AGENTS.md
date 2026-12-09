@@ -30,18 +30,24 @@ El módulo del Vendedor B2B (`/vendedor-b2b`) se rige bajo el estándar visual d
 - `ModalVidrio.tsx`: Diálogo modal accesible renderizado en Portal con superficie `.vidrio-popover`, tecla Escape y bloqueo de scroll.
 - Modales del módulo: `MisCotizacionesB2BModal`, `HistorialVentasB2BModal`, `ComprobanteB2BModal` y `NuevoClienteB2BModal`.
 
-### Vendedor B2B — Mis empresas y Cartera B2B
-- **Rutas:** `/vendedor-b2b/empresas` (listado, KPIs, cartera y mora) y `/vendedor-b2b/empresas/[id]` (detalle financiero, rentabilidad frente al cupo, obligaciones, abonos y avisos de pago).
-- **Servicio y hooks:** `carteras.service.ts` (`ICarterasService`), `useEmpresasB2B`, `useCarteraB2B` y `useEmpresaB2BDetalle`.
-- **Componentes en `src/features/vendedor-b2b/components/`:**
-  - `CarteraKPIs.tsx`: tarjetas `.vidrio` de empresas B2B, cupo disponible, saldo/mora y ganancia generada.
-  - `EmpresaB2BTabla.tsx`: listado filtrable por búsqueda, estado de crédito, mora y cartera activa, con botón **"Soltar crédito"** y enlace al detalle.
-  - `EmpresaB2BDetalle.tsx` y `EmpresaB2BHistorial.tsx`: ficha completa con cupos, ganancia vs. crédito otorgado, créditos vigentes/pagados/en mora, abonos confirmados y avisos reportados.
-  - `CarteraPanel.tsx`: tabla paginada de obligaciones de crédito con antigüedad ("tiempo pagando") y botón **"Avisar pago"**.
-  - `MoraPanel.tsx`: empresas con obligaciones vencidas ordenadas por mayor atraso.
-  - `SoltarCreditoModal.tsx`: carga de ganancia neta mensual, antigüedad y plazo con simulación previa (`EvaluadorCreditoB2B`) y envío a `pendiente_aprobacion`.
-  - `AvisarPagoModal.tsx`: reporte de transferencia/recibo (`facturacion:avisar-pago-credito`) sin modificar saldos directamente.
-- **Separación de funciones en `/admin-sucursal/clientes`:** `AvisosPagoTab.tsx` (bandeja para confirmar o rechazar avisos) y `AbonoCreditoDirectoModal.tsx` (abono directo administrativo con `facturacion:registrar-abono-credito`).
+### Vendedor B2B — Mis empresas, Underwriting, Facturación DIAN/RADIAN y Cartera Colombia
+- **Rutas:** `/vendedor-b2b` (Terminal y motor tributario RUT), `/vendedor-b2b/cotizaciones` (seguimiento de avales y emisión FE DIAN), `/vendedor-b2b/historial` (facturas electrónicas y eventos RADIAN), `/vendedor-b2b/empresas` (listado, KPIs, edades de cartera, mora y simulador de tiempo) y `/vendedor-b2b/empresas/[id]` (detalle integral).
+- **Organización de componentes en `src/features/vendedor-b2b/components/`:**
+  - `layout/`: `VendedorB2BLayout`, `VendedorB2BSidebar`, `VendedorB2BHeader`, `vendedor-b2b.navigation.config`.
+  - `terminal/`: `CatalogoMultiBodega` (IVA `0/5/19%`), `CotizacionPanel` (desglose RUT + bloqueo día +1), `NuevoClienteB2BModal` (validador NIT Módulo 11 DIAN), `ComprobanteB2BModal`.
+  - `riesgo/`: `UnderwritingSolicitudModal` (Habeas Data, Mock Central de Riesgo, matriz `40/25/25/10`, Knock-out y Pagaré Electrónico OTP).
+  - `dian/`: `RepresentacionGraficaDianModal` (CUFE SHA-384 de 96 hex, QR SVG y consola RADIAN `030/032/033/034` Título Valor).
+  - `demo/`: `SimuladorTiempoB2BPanel` (`+35d` mora, `+5d` RADIAN `034`, Aviso Previo Ley 2157 de 20 días) y `EdadesCarteraBar`.
+  - `empresas/`, `cotizaciones/`, `historial/`, `shared/`: vistas y modales de gestión de cartera.
+- **Separación de funciones en `/admin-sucursal/clientes`:** `AvisosPagoTab.tsx` y `AbonoCreditoDirectoModal.tsx` (incluye cruce de `ReteFuente`, `ReteIVA` y `ReteICA` practicadas por el adquirente).
+
+## Módulo Admin de Sucursal — Transferencias de Mercancía (`src/features/admin-sucursal`)
+- **Ruta:** `/admin-sucursal/transferencias` (acceso desde el ítem **Transferencias** en la categoría `OPERACIONES` del `BranchSidebar`, protegido por `inventario:registrar-movimiento`).
+- **Servicio y hooks:** `BranchInventoryService.listarDestinosTransferencia` (`GET /inventario/transferencias/destinos?sucursalOrigenId=N`), `BranchInventoryService.transferirMercancia` (`POST /inventario/transferencias`), `BranchInventoryService.listarMovimientosTransferencia` (`GET /inventario/transferencias`), junto con los hooks `useTransferenciaMercancia` y `useMovimientosTransferencia`.
+- **Componentes en `src/features/admin-sucursal/components/transfers/`:**
+  - `TransferForm.tsx`: sucursal origen de solo lectura, selector de sucursal destino activa, buscador/selector de productos activos con stock > 0, validación cliente de cantidad entera positiva y motivo opcional (máx. 255 caracteres), más vista previa del saldo resultante en origen.
+  - `TransferResultCard.tsx`: tarjeta de confirmación con `stockRestanteOrigen`, `stockResultanteDestino` y enlace directo a `/admin-sucursal/inventario/movimientos?productoId=<id>`.
+  - `TransferMovementsSection.tsx`: apartado dedicado de control histórico de transferencias con filtros rápidos (`Todos` | `Enviados` | `Recibidos`), rango de fechas (`Todo`, `Hoy`, `7 días`, `30 días`), búsqueda por producto/SKU, paginación y refresco automático al confirmar una transferencia.
 
 ### Reglas de Diseño Obligatorias
 - Cero colores hexadecimales sueltos: usar siempre tokens de Tailwind (`bg-bg`, `text-text`, `text-text-muted`, `border-border`, etc.).

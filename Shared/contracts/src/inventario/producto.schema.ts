@@ -49,6 +49,10 @@ export const crearProductoSchema = z.object({
   precioCompra: validarPrecio('precio de compra'),
   precioVenta: validarPrecio('precio de venta'),
   precioCorporativo: validarPrecioOpcional('precio corporativo').nullable().optional(),
+  tarifaIva: z
+    .union([z.literal(0), z.literal(5), z.literal(19)])
+    .optional()
+    .default(19),
   stockInicial: z
     .number()
     .int({ message: 'El stock inicial debe ser un número entero.' })
@@ -90,6 +94,7 @@ export const editarProductoSchema = z
     precioCompra: validarPrecioOpcional('precio de compra').optional(),
     precioVenta: validarPrecioOpcional('precio de venta').optional(),
     precioCorporativo: validarPrecioOpcional('precio corporativo').nullable().optional(),
+    tarifaIva: z.union([z.literal(0), z.literal(5), z.literal(19)]).optional(),
     isActive: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
@@ -137,6 +142,7 @@ export const productoResponseSchema = z.object({
   precioVenta: z.number(),
   precioCorporativo: z.number().nullable(),
   precioCorporativoActualizadoEn: z.string().nullable(),
+  tarifaIva: z.number().optional(),
   isActive: z.boolean(),
   advertencia: z.string().nullable().optional(),
   stockActual: z.number().optional(),

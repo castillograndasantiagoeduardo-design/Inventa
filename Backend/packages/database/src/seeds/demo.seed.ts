@@ -228,7 +228,17 @@ async function asegurarCatalogo(db: Database): Promise<{ productoIds: Map<string
         proveedor_id: proveedorIds[p.proveedor],
         precio_compra: dinero(p.compra),
         precio_venta: dinero(p.venta),
+        precio_corporativo: p.corporativo !== undefined ? dinero(p.corporativo) : null,
+        tarifa_iva: dinero(p.tarifaIva ?? 19),
       });
+    } else {
+      await db
+        .update(productos)
+        .set({
+          precio_corporativo: p.corporativo !== undefined ? dinero(p.corporativo) : null,
+          tarifa_iva: dinero(p.tarifaIva ?? 19),
+        })
+        .where(eq(productos.id_producto, id));
     }
     productoIds.set(p.sku, id);
   }
@@ -295,16 +305,27 @@ async function asegurarClientes(db: Database): Promise<string[]> {
     const id = existente?.id ?? crypto.randomUUID();
     if (!existente) {
       const conCredito = 'creditoHabilitado' in c ? Boolean(c.creditoHabilitado) : false;
+      const cupoAprobado = 'cupoAprobado' in c && typeof c.cupoAprobado === 'number' ? c.cupoAprobado : 0;
       await db.insert(clientes).values({
         id_cliente: id,
         tipo_documento: c.tipoDocumento,
         numero_documento: c.numero,
+        digito_verificacion: 'dv' in c ? (c.dv ?? null) : null,
         nombre_razon_social: c.nombre,
         tipo_cliente: c.tipo,
         email: 'email' in c ? c.email : null,
         telefono: 'telefono' in c ? c.telefono : null,
         direccion: 'direccion' in c ? c.direccion : null,
+        gran_contribuyente: 'granContribuyente' in c && c.granContribuyente ? 1 : 0,
+        responsable_iva: 'responsableIva' in c && c.responsableIva === false ? 0 : (c.tipo === 'B2B' ? 1 : 0),
+        autorretenedor: 'autorretenedor' in c && c.autorretenedor ? 1 : 0,
+        regimen_tributario: 'regimenTributario' in c && c.regimenTributario ? c.regimenTributario : 'ordinario',
+        agente_retenedor_ica: 'agenteRetenedorIca' in c && c.agenteRetenedorIca ? 1 : 0,
         credito_habilitado: conCredito ? 1 : 0,
+        cupo_credito_aprobado: dinero(cupoAprobado),
+        plazo_credito_dias: 'plazoDias' in c && typeof c.plazoDias === 'number' ? c.plazoDias : 30,
+        nivel_riesgo_credito: 'nivelRiesgo' in c ? (c.nivelRiesgo ?? null) : null,
+        estado_credito: 'estadoCredito' in c && c.estadoCredito ? c.estadoCredito : (conCredito ? 'aprobado' : 'sin_solicitud'),
       });
     }
     ids.push(id);
@@ -682,6 +703,13 @@ export async function seedDemo(db: Database): Promise<void> {
 
   console.log('\n✅ Datos de demostración listos.');
   console.log('   Usuarios: admin.norte, cajero1, cajero2 y vendedor.b2b (@inventa.local) con SEED_DEMO_PASSWORD.');
+
+  try {
+    const { sembrarCentral } = await import('./central.seed.ts');
+    await sembrarCentral();
+  } catch {
+    // Si inventa_central aún no está creada en el entorno local, la API usa DB_NAME por defecto.
+  }
 }
 
 if (import.meta.main) {

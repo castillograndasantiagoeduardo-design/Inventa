@@ -1,9 +1,11 @@
 import {
   ajustarInventarioSchema,
   anularEntradaSchema,
+  destinosTransferenciaQuerySchema,
   filtrosEntradasSchema,
   filtrosKardexSchema,
   filtrosExportarKardexSchema,
+  filtrosMovimientosTransferenciaSchema,
   registrarEntradaSchema,
   registrarSalidaSchema,
   transferirMercanciaSchema,
@@ -150,6 +152,39 @@ export function transferirMercanciaController(container: AppContainer) {
       return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
     }
     const result = await container.inventario.transferirMercancia.execute({
+      ...parsed.data,
+      actor: obtenerActor(c),
+    });
+    return presentResult(c, result, 200);
+  });
+}
+
+/**
+ * RF-ADM-B18: Listado liviano de sucursales destino activas (excluyendo la origen).
+ */
+export function listarSucursalesDestinoTransferenciaController(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const parsed = destinosTransferenciaQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) {
+      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
+    }
+    const result = await container.inventario.listarSucursalesDestinoTransferencia.execute({
+      sucursalOrigenId: parsed.data.sucursalOrigenId,
+    });
+    return presentResult(c, result, 200);
+  });
+}
+
+/**
+ * RF-ADM-B18: Historial paginado de movimientos de transferencia (enviadas y recibidas) de una sucursal.
+ */
+export function listarMovimientosTransferenciaController(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const parsed = filtrosMovimientosTransferenciaSchema.safeParse(c.req.query());
+    if (!parsed.success) {
+      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
+    }
+    const result = await container.inventario.listarMovimientosTransferencia.execute({
       ...parsed.data,
       actor: obtenerActor(c),
     });

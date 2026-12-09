@@ -7,7 +7,7 @@
  * - Dependency Inversion (DIP): Inyecta IHttpClient desacoplando la capa de transporte.
  */
 
-import { IHttpClient, apiClient } from '@/lib/api';
+import { type IHttpClient, apiClient } from '@/lib/api';
 import type { IBranchInventoryService } from './branch-inventory.interface';
 import type {
   ProductoInventarioSede,
@@ -24,10 +24,19 @@ import type {
   MovimientoKardexItem,
   ResultadoKardexPaginado,
   ResultadoEntradasPaginado,
+  SucursalDestinoTransferencia,
+  TransferirMercanciaDTO,
+  ResultadoTransferenciaMercancia,
+  FiltrosMovimientosTransferencia,
+  ResultadoMovimientosTransferenciaPaginado,
 } from '../types/branch-inventory.types';
 
 export class BranchInventoryService implements IBranchInventoryService {
-  constructor(private readonly http: IHttpClient = apiClient) {}
+  private readonly http: IHttpClient;
+
+  constructor(http: IHttpClient = apiClient) {
+    this.http = http;
+  }
 
   public async listarInventarioSede(
     sucursalId: number,
@@ -469,6 +478,106 @@ export class BranchInventoryService implements IBranchInventoryService {
     return new Blob(['\uFEFF', csvTexto ?? ''], {
       type: 'text/csv;charset=utf-8',
     });
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Transferencias de Mercancía entre Sucursales (RF-ADM-B18)
+  // ───────────────────────────────────────────────────────────────────────────
+
+  public async listarDestinosTransferencia(
+    sucursalOrigenId: number,
+  ): Promise<SucursalDestinoTransferencia[]> {
+    const res = await this.http.get<Array<{ id: number; nombre: string }>>(
+      '/inventario/transferencias/destinos',
+      {
+        params: { sucursalOrigenId: Number(sucursalOrigenId) },
+      },
+    );
+
+    const items = Array.isArray(res) ? res : [];
+    return items.map((s) => ({
+      id: Number(s.id),
+      nombre: String(s.nombre),
+    }));
+  }
+
+  public async transferirMercancia(
+    dto: TransferirMercanciaDTO,
+  ): Promise<ResultadoTransferenciaMercancia> {
+    const res = await this.http.post<ResultadoTransferenciaMercancia>(
+      '/inventario/transferencias',
+      {
+        productoId: dto.productoId,
+        sucursalOrigenId: Number(dto.sucursalOrigenId),
+        sucursalDestinoId: Number(dto.sucursalDestinoId),
+        cantidad: Number(dto.cantidad),
+        motivo: dto.motivo?.trim() || null,
+      },
+    );
+
+    return {
+      ...res,
+      sucursalOrigenId: Number(res.sucursalOrigenId),
+      sucursalDestinoId: Number(res.sucursalDestinoId),
+      cantidad: Number(res.cantidad),
+      stockRestanteOrigen: Number(res.stockRestanteOrigen),
+      stockResultanteDestino: Number(res.stockResultanteDestino),
+    };
+  }
+
+  public async listarMovimientosTransferencia(
+    filtros: FiltrosMovimientosTransferencia,
+  ): Promise<ResultadoMovimientosTransferenciaPaginado> {
+    const params: Record<string, string | number> = {
+      sucursalId: Number(filtros.sucursalId),
+    };
+    if (filtros.direccion && filtros.direccion !== 'todas') {
+      params.direccion = filtros.direccion;
+    }
+    if (filtros.texto && filtros.texto.trim().length > 0) {
+      params.texto = filtros.texto.trim();
+    }
+    if (filtros.productoId && filtros.productoId.trim().length > 0) {
+      params.productoId = filtros.productoId.trim();
+    }
+    if (filtros.desde) params.desde = filtros.desde;
+    if (filtros.hasta) params.hasta = filtros.hasta;
+    if (filtros.limit !== undefined) params.limit = Number(filtros.limit);
+    if (filtros.offset !== undefined) params.offset = Number(filtros.offset);
+
+    const res = await this.http.get<ResultadoMovimientosTransferenciaPaginado>(
+      '/inventario/transferencias',
+      { params },
+    );
+
+    const items = Array.isArray(res?.items) ? res.items : [];
+    return {
+      items: items.map((m) => ({
+        id: String(m.id),
+        productoId: String(m.productoId),
+        productoNombre: String(m.productoNombre ?? 'Producto'),
+        productoSku: String(m.productoSku ?? ''),
+        direccion: m.direccion === 'recibida' ? 'recibida' : 'enviada',
+        sucursalOrigenId:
+          m.sucursalOrigenId !== null && m.sucursalOrigenId !== undefined
+            ? Number(m.sucursalOrigenId)
+            : null,
+        sucursalOrigenNombre: String(m.sucursalOrigenNombre ?? 'Origen'),
+        sucursalDestinoId:
+          m.sucursalDestinoId !== null && m.sucursalDestinoId !== undefined
+            ? Number(m.sucursalDestinoId)
+            : null,
+        sucursalDestinoNombre: String(m.sucursalDestinoNombre ?? 'Destino'),
+        cantidad: Number(m.cantidad),
+        observacion: m.observacion ?? null,
+        usuarioId: String(m.usuarioId ?? ''),
+        usuarioNombre: m.usuarioNombre ?? null,
+        fecha: m.fecha,
+      })),
+      total: Number(res?.total ?? 0),
+      limit: Number(res?.limit ?? filtros.limit ?? 15),
+      offset: Number(res?.offset ?? filtros.offset ?? 0),
+    };
   }
 }
 

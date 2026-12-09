@@ -5,18 +5,18 @@ import {
   reporteProductosQuerySchema,
   reporteInventarioQuerySchema,
   exportarReporteQuerySchema,
-} from '../../../../../Shared/contracts/src/administracion/reportes.schema';
+} from '../../../../../Shared/contracts/src/administracion/reportes.schema.ts';
 import {
   REPORTS_SECTION_TABS,
   BRANCH_NAV_ITEMS,
   isBranchRouteActive,
-} from '../config/branch-navigation.config';
+} from '../config/branch-navigation.config.ts';
 import {
   obtenerRangoPreset,
   validarRangoFechas,
   formatearVariacion,
   formatearFechaCorta,
-} from '../lib/date-range.utils';
+} from '../lib/date-range.utils.ts';
 
 describe('branch-reports — Navegación, utilidades de fecha y contratos de Reportes', () => {
   describe('Navegación: REPORTS_SECTION_TABS', () => {

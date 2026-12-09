@@ -19,6 +19,11 @@ import type {
   MovimientoKardexItem,
   ResultadoKardexPaginado,
   ResultadoEntradasPaginado,
+  SucursalDestinoTransferencia,
+  TransferirMercanciaDTO,
+  ResultadoTransferenciaMercancia,
+  FiltrosMovimientosTransferencia,
+  ResultadoMovimientosTransferenciaPaginado,
 } from '../types/branch-inventory.types';
 
 export interface IBranchInventoryService {
@@ -77,4 +82,11 @@ export interface IBranchInventoryService {
     desde?: string;
     hasta?: string;
   }): Promise<Blob>;
+
+  // Transferencias de mercancía entre sucursales (RF-ADM-B18)
+  listarDestinosTransferencia(sucursalOrigenId: number): Promise<SucursalDestinoTransferencia[]>;
+  transferirMercancia(dto: TransferirMercanciaDTO): Promise<ResultadoTransferenciaMercancia>;
+  listarMovimientosTransferencia(
+    filtros: FiltrosMovimientosTransferencia,
+  ): Promise<ResultadoMovimientosTransferenciaPaginado>;
 }

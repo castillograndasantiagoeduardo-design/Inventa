@@ -23,6 +23,13 @@ export interface RegistrarAbonoAtomicoParams {
   monto: number;
   registradoPor: string;
   avisoId?: string | null;
+  montoEfectivo?: number;
+  reteFuentePracticada?: number;
+  reteIvaPracticada?: number;
+  reteIcaPracticada?: number;
+  certificadoRetencionRef?: string | null;
+  interesMoraCobrado?: number;
+  capitalAmortizado?: number;
 }
 
 export interface RegistrarAbonoAtomicoResult {
@@ -44,6 +51,8 @@ export interface ICarteraRepository {
     clienteId: string;
     sucursalId: number;
     monto: number;
+    capitalInicial?: number;
+    impuestosFactura?: number;
     fechaEmision: Date;
     plazoDias: number;
   }): Promise<CreditoB2B>;
@@ -91,4 +100,10 @@ export interface ICarteraRepository {
     revisadoPor: string;
     motivoRechazo: string;
   }): Promise<AvisoPagoCreditoDto>;
+
+  obtenerDiasMoraMaximaActivaCliente?(clienteId: string): Promise<number>;
+
+  registrarAvisoLey2157?(creditoId: string, fechaAviso: Date): Promise<CreditoB2B>;
+
+  actualizarOffsetSimulacionTiempo?(creditoId: string, nuevoOffsetDias: number): Promise<CreditoB2B>;
 }

@@ -1,31 +1,25 @@
 'use client';
 
 /**
- * page.tsx — Terminal Punto de Venta (POS) para Cajeros de Inventa.
+ * pos/page.tsx — Vista Principal de la Terminal Punto de Venta (POS) para el rol Cajero.
  *
- * Implementación completa de punta a punta:
- * - Ciclo de vida de turnos de caja (apertura con fondo inicial, estado activo, arqueo y cierre con diferencia).
- * - Búsqueda ultra-rápida de productos por SKU / lector de código de barras o nombre.
- * - Carrito reactivo con control de cantidades, subtotales y cálculo financiero instantáneo.
- * - Gestión de clientes B2C / B2B con selección por defecto de Consumidor Final.
- * - Pasarela de cobro multi-medio (efectivo con calculadora de cambio, tarjeta, transferencia).
- * - Emisión transaccional de facturas validadas por triggers de base de datos.
- * - Comprobante térmico imprimible (80mm) con soporte para reimpresión desde historial.
- * - Alertas operativas prioritarias al Administrador de Sucursal.
- * - Atajos de teclado ergonómicos para cajeros (F2, F4, F8, F9, ESC).
+ * Responsabilidades:
+ * 1. Proteger la ruta para usuarios autenticados con rol Cajero (rolId === 3) o SuperAdmin (rolId === 1).
+ * 2. Gestionar el ciclo completo de venta de mostrador:
+ *    Apertura de Turno -> Selección/Creación de Cliente -> Escaneo/Catálogo -> Carrito -> Cobro -> Ticket Térmico.
+ * 3. Habilitar atajos de teclado de alta velocidad (F2, F4, F8, F9, ESC).
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { Building2, LogOut, AlertTriangle, X, Loader2 } from 'lucide-react';
 import { useAuth } from '@/features/autenticacion';
-import { FondoAmbiental } from '@/components/FondoAmbiental';
 import { MarcaDeAgua } from '@/features/marca';
 import {
   usePosTurno,
   usePosVenta,
   usePosClientes,
   usePosCobro,
-  posService,
   PosHeader,
   PosTurnoModal,
   PosCatalogo,
@@ -37,25 +31,34 @@ import {
   PosHistorialDrawer,
   PosShortcutsBar,
   type FacturaDto,
-  type ClienteDto,
   type ProductoPos,
 } from '@/features/facturacion';
 
-export default function PosTerminalPage() {
+export default function PosPage() {
   const router = useRouter();
-  const { usuario, isAuthenticated, logout, isLoading: isAuthLoading } = useAuth();
+  const { usuario, isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
 
-  // 1. Hooks de estado de la terminal
+  // Hooks de dominio POS
   const {
-    turno,
+    turnoActivo,
     tieneTurnoAbierto,
     isLoading: isTurnoLoading,
+    isSubmitting: isTurnoSubmitting,
+    error: errorTurno,
+    limpiarError: limpiarErrorTurno,
+    ventasEfectivoTurno,
+    ventasOtrosMediosTurno,
+    cantidadFacturasTurno,
+    efectivoEsperadoEnCaja,
     abrirTurno,
     cerrarTurno,
+    registrarVentaEnTurno,
   } = usePosTurno();
 
   const {
     items,
+    errorStock,
+    limpiarErrorStock,
     totales,
     agregarProducto,
     actualizarCantidad,
@@ -68,16 +71,19 @@ export default function PosTerminalPage() {
     clientesEncontrados,
     terminoBusqueda,
     setTerminoBusqueda,
-    isBuscando: isBuscandoCliente,
-    isCreando: isCreandoCliente,
+    terminoValido,
+    busquedaRealizada,
+    isBuscando,
+    isCreando,
+    error: errorClientes,
+    limpiarError: limpiarErrorClientes,
     seleccionarCliente,
-    limpiarCliente,
-    crearClienteRapido,
+    crearYSeleccionarCliente,
   } = usePosClientes();
 
   const {
-    medioPagoPrincipal,
-    setMedioPagoPrincipal,
+    medioPagoSeleccionado,
+    setMedioPagoSeleccionado,
     montoEfectivoRecibido,
     setMontoEfectivoRecibido,
     referenciaTarjeta,
@@ -86,325 +92,372 @@ export default function PosTerminalPage() {
     setReferenciaTransferencia,
     isEmitiendo,
     errorEmision,
-    facturaEmitida,
+    limpiarError: limpiarErrorCobro,
+    ultimaFacturaEmitida,
+    setUltimaFacturaEmitida,
+    ultimoCambioEntregado,
     calcularCambio,
+    calcularFaltante,
     esPagoValido,
-    establecerMontoEfectivo,
-    agregarDenominacion,
-    procesarCobro,
-    reiniciarCobro,
+    agregarDenominacionEfectivo,
+    reiniciarFormularioCobro,
+    confirmarYEmitirFactura,
   } = usePosCobro();
 
-  // 2. Estados de modales
+  // Estados de Modales y Cajones
   const [modalTurnoAbierto, setModalTurnoAbierto] = useState<boolean>(false);
   const [modalCobroAbierto, setModalCobroAbierto] = useState<boolean>(false);
   const [modalTicketAbierto, setModalTicketAbierto] = useState<boolean>(false);
   const [modalClienteAbierto, setModalClienteAbierto] = useState<boolean>(false);
   const [modalAlertaAbierto, setModalAlertaAbierto] = useState<boolean>(false);
   const [drawerHistorialAbierto, setDrawerHistorialAbierto] = useState<boolean>(false);
-  const [facturaSeleccionadaTicket, setFacturaSeleccionadaTicket] = useState<FacturaDto | null>(null);
-  // Datos del ticket congelados al cobrar (el carrito y el cliente se limpian para la siguiente venta)
-  const [clienteTicket, setClienteTicket] = useState<ClienteDto | null>(null);
-  const [cambioTicket, setCambioTicket] = useState<number>(0);
+  const [catalogoKey, setCatalogoKey] = useState<number>(0);
+  // Nombres de producto de la última venta cobrada (la factura devuelta por la API solo incluye productoId)
   const [nombresTicket, setNombresTicket] = useState<Record<string, string>>({});
-  // Se incrementa tras cada venta para recargar el stock real de la sede en el catálogo
-  const [versionStock, setVersionStock] = useState<number>(0);
+  const [esTicketDeHistorial, setEsTicketDeHistorial] = useState<boolean>(false);
 
-  // Referencia al input de búsqueda para el atajo F2
-  const inputBuscarRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Apertura automática del modal de turno si no hay turno abierto al cargar
+  // Guardián de Autenticación y Rol
   useEffect(() => {
-    if (!isTurnoLoading && !tieneTurnoAbierto) {
+    if (isAuthLoading) return;
+    if (!isAuthenticated || !usuario) {
+      router.replace('/login');
+      return;
+    }
+    // Solo Cajero (3) o SuperAdmin (1) pueden operar la terminal POS
+    if (usuario.rolId !== 3 && usuario.rolId !== 1) {
+      if (usuario.rolId === 2) router.replace('/admin-sucursal');
+      else if (usuario.rolId === 4) router.replace('/b2b');
+      else router.replace('/');
+    }
+  }, [isAuthLoading, isAuthenticated, usuario, router]);
+
+  // Si el cajero no tiene turno abierto al terminar de cargar, solicitar apertura automáticamente
+  useEffect(() => {
+    if (!isTurnoLoading && !tieneTurnoAbierto && isAuthenticated) {
       setModalTurnoAbierto(true);
     }
-  }, [isTurnoLoading, tieneTurnoAbierto]);
+  }, [isTurnoLoading, tieneTurnoAbierto, isAuthenticated]);
 
-  // Manejo de atajos de teclado globales
-  const handleKeyDownGlobal = useCallback(
-    (e: KeyboardEvent) => {
-      // F2: Foco en búsqueda de productos
-      if (e.key === 'F2') {
-        e.preventDefault();
-        inputBuscarRef.current?.focus();
-        inputBuscarRef.current?.select();
-        return;
-      }
+  const handleFocusBusqueda = useCallback(() => {
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  }, []);
 
-      // F4: Cobrar orden
-      if (e.key === 'F4') {
-        e.preventDefault();
-        if (totales.tieneItems && tieneTurnoAbierto && clienteSeleccionado && !modalCobroAbierto) {
-          setModalCobroAbierto(true);
-        }
-        return;
-      }
+  const handleIniciarCobro = useCallback(() => {
+    if (!tieneTurnoAbierto) {
+      limpiarErrorTurno();
+      setModalTurnoAbierto(true);
+      return;
+    }
+    if (!totales.tieneItems) return;
+    if (!clienteSeleccionado) {
+      limpiarErrorClientes();
+      setModalClienteAbierto(true);
+      return;
+    }
+    limpiarErrorCobro();
+    reiniciarFormularioCobro(0);
+    setModalCobroAbierto(true);
+  }, [
+    tieneTurnoAbierto,
+    totales.tieneItems,
+    clienteSeleccionado,
+    limpiarErrorTurno,
+    limpiarErrorClientes,
+    limpiarErrorCobro,
+    reiniciarFormularioCobro,
+  ]);
 
-      // F8: Historial de comprobantes
-      if (e.key === 'F8') {
-        e.preventDefault();
-        setDrawerHistorialAbierto((prev) => !prev);
-        return;
-      }
-
-      // F9: Alerta al Administrador
-      if (e.key === 'F9') {
-        e.preventDefault();
-        setModalAlertaAbierto((prev) => !prev);
-        return;
-      }
-
-      // ESC: Cerrar modales abiertos
-      if (e.key === 'Escape') {
-        if (modalCobroAbierto) setModalCobroAbierto(false);
-        if (modalTicketAbierto) setModalTicketAbierto(false);
-        if (modalClienteAbierto) setModalClienteAbierto(false);
-        if (modalAlertaAbierto) setModalAlertaAbierto(false);
-        if (drawerHistorialAbierto) setDrawerHistorialAbierto(false);
-        if (modalTurnoAbierto && tieneTurnoAbierto) setModalTurnoAbierto(false);
-      }
-    },
-    [
-      totales.tieneItems,
-      tieneTurnoAbierto,
-      clienteSeleccionado,
-      modalCobroAbierto,
-      modalTicketAbierto,
-      modalClienteAbierto,
-      modalAlertaAbierto,
-      drawerHistorialAbierto,
-      modalTurnoAbierto,
-    ],
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDownGlobal);
-    return () => window.removeEventListener('keydown', handleKeyDownGlobal);
-  }, [handleKeyDownGlobal]);
-
-  // Manejador de confirmación del cobro
   const handleConfirmarCobro = async () => {
-    if (!clienteSeleccionado) return;
+    if (!clienteSeleccionado) {
+      setModalCobroAbierto(false);
+      limpiarErrorClientes();
+      setModalClienteAbierto(true);
+      return;
+    }
     try {
-      const cambio = calcularCambio(totales.total);
-      const factura = await procesarCobro(items, totales.total, clienteSeleccionado);
-      setFacturaSeleccionadaTicket(factura);
-      setClienteTicket(clienteSeleccionado);
-      setCambioTicket(cambio);
-      setNombresTicket(Object.fromEntries(items.map((i) => [i.productoId, i.nombre])));
+      const mapaNombres = Object.fromEntries(items.map((it) => [it.productoId, it.nombre]));
+      const resultado = await confirmarYEmitirFactura({
+        cliente: clienteSeleccionado,
+        items,
+        totalVenta: totales.total,
+      });
+
+      setNombresTicket(mapaNombres);
+      setEsTicketDeHistorial(false);
+      registrarVentaEnTurno(resultado.montoEfectivo, resultado.montoOtros);
       setModalCobroAbierto(false);
       setModalTicketAbierto(true);
-      limpiarCarrito();
-      limpiarCliente();
-      setVersionStock((v) => v + 1);
+      // Refrescar stock del catálogo tras descontar inventario
+      setCatalogoKey((prev) => prev + 1);
     } catch {
-      // El hook captura y expone el mensaje de error
+      // El error queda visible en el modal de cobro
     }
   };
 
-  // Manejador para reiniciar venta tras emitir ticket
-  const handleNuevaVenta = () => {
+  const handleNuevaVentaTrasTicket = () => {
     setModalTicketAbierto(false);
-    setFacturaSeleccionadaTicket(null);
-    reiniciarCobro();
-    inputBuscarRef.current?.focus();
+    limpiarCarrito();
+    reiniciarFormularioCobro(0);
+    handleFocusBusqueda();
   };
 
-  // Manejador para reimpresión de comprobante desde historial
-  const handleSeleccionarParaReimprimir = (factura: FacturaDto) => {
-    setFacturaSeleccionadaTicket(factura);
-    // El historial no trae los datos del cliente ni el cambio entregado: no se inventan
-    setClienteTicket(null);
-    setCambioTicket(0);
+  const handleVerTicketDesdeHistorial = (factura: FacturaDto) => {
+    setUltimaFacturaEmitida(factura);
     setNombresTicket({});
+    setEsTicketDeHistorial(true);
     setDrawerHistorialAbierto(false);
     setModalTicketAbierto(true);
   };
 
-  const handleLogout = async () => {
-    await logout();
-    router.replace('/acceso');
+  const handleSeleccionarProducto = (producto: ProductoPos) => {
+    agregarProducto(producto);
   };
 
+  // Atajos globales de teclado (F2, F4, F8, F9, ESC)
   useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      router.replace('/acceso');
-    }
-  }, [isAuthLoading, isAuthenticated, router]);
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        handleFocusBusqueda();
+      } else if (e.key === 'F4') {
+        e.preventDefault();
+        handleIniciarCobro();
+      } else if (e.key === 'F8') {
+        e.preventDefault();
+        setDrawerHistorialAbierto((prev) => !prev);
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        setModalAlertaAbierto((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        if (modalCobroAbierto) setModalCobroAbierto(false);
+        else if (modalClienteAbierto) setModalClienteAbierto(false);
+        else if (modalAlertaAbierto) setModalAlertaAbierto(false);
+        else if (drawerHistorialAbierto) setDrawerHistorialAbierto(false);
+        else if (modalTicketAbierto) handleNuevaVentaTrasTicket();
+        else if (modalTurnoAbierto && tieneTurnoAbierto) setModalTurnoAbierto(false);
+      }
+    };
 
-  if (isAuthLoading || isTurnoLoading || !isAuthenticated) {
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  });
+
+  if (isAuthLoading || !usuario) {
     return (
-      <div className="min-h-screen bg-bg text-text flex flex-col items-center justify-center gap-3 select-none relative isolate">
-        <FondoAmbiental />
-        <div className="w-10 h-10 border-3 border-brand-500 border-t-transparent rounded-full animate-spin" />
-        <p className="font-sans text-sm text-text-muted tracking-wider uppercase">
-          {!isAuthLoading && !isAuthenticated
-            ? 'Cerrando sesión...'
-            : 'Iniciando Terminal de Punto de Venta...'}
-        </p>
+      <div className="min-h-screen flex items-center justify-center bg-bg text-text font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-500" />
+          <p className="text-xs text-text-muted uppercase tracking-widest">
+            Iniciando Terminal POS Inventa...
+          </p>
+        </div>
       </div>
     );
   }
 
-  // La sede sale de la sesión (empleado vinculado); sin sede no se puede operar la caja
-  if (!usuario?.sucursalId) {
+  // Nunca asumir sucursal 1 si el token no trae sucursalId (salvo SuperAdmin en modo inspección)
+  const sucursalId = usuario.sucursalId ?? (usuario.rolId === 1 ? 1 : null);
+
+  if (!sucursalId) {
     return (
-      <div className="min-h-screen bg-bg text-text flex flex-col items-center justify-center gap-4 p-6 text-center relative isolate">
-        <FondoAmbiental />
-        <p className="text-lg font-semibold text-red-600 dark:text-rose-300">Tu usuario no tiene una sucursal asignada.</p>
-        <p className="text-sm text-text-muted max-w-md">Pide al administrador que vincule tu cuenta a una sede antes de abrir turno.</p>
-        <button type="button" onClick={handleLogout} className="btn-3d btn-3d-panel px-5 py-2 text-sm">Cerrar sesión</button>
+      <div className="min-h-screen flex items-center justify-center bg-bg text-text p-6 font-sans">
+        <div className="max-w-md w-full vidrio-fuerte rounded-2xl border border-border p-6 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-300 flex items-center justify-center mx-auto">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold font-titulos text-text">Sin sucursal asignada</h2>
+            <p className="text-xs text-text-muted leading-relaxed">
+              Tu cuenta de cajero no tiene una sucursal activa vinculada. Solicita al Super
+              Administrador o al Administrador de Sucursal que asigne tu sede antes de operar la
+              terminal POS.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              router.replace('/login');
+            }}
+            className="btn-3d btn-3d-neutro px-4 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
       </div>
     );
   }
 
-  const sucursalId = usuario.sucursalId;
-  const sucursalNombre = usuario.sucursalNombre ?? `Sucursal #${usuario.sucursalId}`;
+  const sucursalNombre = usuario.sucursalNombre || `Sucursal #${sucursalId}`;
+  const cajeroNombre = usuario.nombre || usuario.email.split('@')[0];
 
   return (
-    <div className="h-screen flex flex-col bg-bg text-text font-sans overflow-hidden relative isolate transition-colors duration-300">
-      <FondoAmbiental />
-      <MarcaDeAgua alineacion="pos" />
-      {/* 1. Barra Superior de Control */}
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-bg text-text font-sans relative">
+      {/* Marca de agua corporativa homologada con /admin-sucursal y /super-admin */}
+      <MarcaDeAgua />
+
+      {/* 1. Barra Superior Operativa */}
       <PosHeader
-        usuarioNombre={usuario?.nombre || usuario?.email?.split('@')[0] || 'Cajero'}
-        usuarioEmail={usuario?.email || ''}
+        cajeroNombre={cajeroNombre}
         sucursalNombre={sucursalNombre}
-        turno={turno}
-        onAbrirModalTurno={() => setModalTurnoAbierto(true)}
-        onAbrirModalAlerta={() => setModalAlertaAbierto(true)}
+        turnoActivo={turnoActivo}
+        efectivoEnCaja={efectivoEsperadoEnCaja}
+        cantidadFacturas={cantidadFacturasTurno}
+        onAbrirModalTurno={() => {
+          limpiarErrorTurno();
+          setModalTurnoAbierto(true);
+        }}
         onAbrirHistorial={() => setDrawerHistorialAbierto(true)}
-        onLogout={handleLogout}
+        onAbrirAlertaAdmin={() => setModalAlertaAbierto(true)}
+        onLogout={() => {
+          logout();
+          router.replace('/login');
+        }}
       />
 
-      {/* 2. Cuerpo Principal: Catálogo (Izquierda) + Carrito / Orden (Derecha) */}
-      <main className="flex-1 flex overflow-hidden">
-        {/* Catálogo de Productos y Búsqueda */}
-        <PosCatalogo
-          onAgregarProducto={(prod: ProductoPos) => {
-            if (!tieneTurnoAbierto) {
-              setModalTurnoAbierto(true);
-              return;
-            }
-            agregarProducto(prod);
-          }}
-          onProductoInactivado={(productoId: string) => {
-            eliminarItem(productoId);
-          }}
-          onCatalogoSincronizado={(idsActivos: Set<string>) => {
-            // Si algún producto que ya estaba en el carrito dejó de aparecer en el catálogo activo,
-            // verificamos su estado en el servidor y lo retiramos si fue inactivado.
-            items.forEach((item) => {
-              if (!idsActivos.has(item.productoId)) {
-                void posService.verificarProductoActivo(item.productoId).then((res) => {
-                  if (!res.activo) {
-                    eliminarItem(item.productoId);
-                  }
-                });
-              }
-            });
-          }}
-          inputBuscarRef={inputBuscarRef}
-          sucursalId={sucursalId}
-          versionStock={versionStock}
-        />
+      {/* Aviso flotante de stock insuficiente */}
+      {errorStock && (
+        <div className="mx-4 mt-2 px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/35 text-red-600 dark:text-red-300 text-xs flex items-center justify-between animate-in fade-in duration-150 relative z-20">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorStock}</span>
+          </div>
+          <button
+            type="button"
+            onClick={limpiarErrorStock}
+            aria-label="Cerrar alerta de stock"
+            className="text-red-600 dark:text-red-300 hover:text-text ml-4 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
-        {/* Carrito de Venta y Cobro */}
+      {/* 2. Área Central: Catálogo (Izquierda) + Carrito (Derecha) */}
+      <main className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto lg:overflow-hidden relative z-10 custom-scrollbar">
+        <div className="flex-1 min-h-[320px] lg:min-h-0 flex flex-col overflow-hidden">
+          <PosCatalogo
+            key={catalogoKey}
+            sucursalId={sucursalId}
+            onSeleccionarProducto={handleSeleccionarProducto}
+            searchInputRef={searchInputRef}
+            tieneTurnoAbierto={tieneTurnoAbierto}
+            onAbrirModalTurno={() => {
+              limpiarErrorTurno();
+              setModalTurnoAbierto(true);
+            }}
+          />
+        </div>
+
         <PosCarrito
           items={items}
-          totales={totales}
           cliente={clienteSeleccionado}
-          tieneTurnoAbierto={tieneTurnoAbierto}
+          onAbrirModalCliente={() => {
+            limpiarErrorClientes();
+            setModalClienteAbierto(true);
+          }}
           onActualizarCantidad={actualizarCantidad}
           onEliminarItem={eliminarItem}
           onLimpiarCarrito={limpiarCarrito}
-          onAbrirModalCliente={() => setModalClienteAbierto(true)}
-          onIniciarCobro={() => {
-            if (!tieneTurnoAbierto) {
-              setModalTurnoAbierto(true);
-              return;
-            }
-            setModalCobroAbierto(true);
-          }}
+          onIniciarCobro={handleIniciarCobro}
+          totales={totales}
+          tieneTurnoAbierto={tieneTurnoAbierto}
         />
       </main>
 
-      {/* 3. Barra Inferior de Atajos de Teclado */}
-      <PosShortcutsBar />
+      {/* 3. Barra Inferior de Atajos */}
+      <PosShortcutsBar
+        onFocusBusqueda={handleFocusBusqueda}
+        onAbrirCobro={handleIniciarCobro}
+        onAbrirHistorial={() => setDrawerHistorialAbierto(true)}
+        onAbrirAlerta={() => setModalAlertaAbierto(true)}
+        onLimpiarOrden={limpiarCarrito}
+      />
 
-      {/* ========================================================
-          MODALES DE LA TERMINAL POS
-         ======================================================== */}
+      {/* ====================================================================
+          MODALES Y DRAWERS OPERATIVOS
+          ==================================================================== */}
 
-      {/* Modal de Turno (Apertura o Cierre) */}
       <PosTurnoModal
         isOpen={modalTurnoAbierto}
         onClose={() => setModalTurnoAbierto(false)}
-        turno={turno}
+        turnoActivo={turnoActivo}
+        sucursalNombre={sucursalNombre}
+        ventasEfectivo={ventasEfectivoTurno}
+        ventasOtros={ventasOtrosMediosTurno}
+        cantidadFacturas={cantidadFacturasTurno}
+        efectivoEsperado={efectivoEsperadoEnCaja}
+        isSubmitting={isTurnoSubmitting}
+        error={errorTurno}
         onAbrirTurno={abrirTurno}
         onCerrarTurno={cerrarTurno}
+        esObligatorioAbrir={!tieneTurnoAbierto}
       />
 
-      {/* Modal de Cobro y Liquidación */}
       <PosCobroModal
         isOpen={modalCobroAbierto}
         onClose={() => setModalCobroAbierto(false)}
         totalVenta={totales.total}
-        medioPago={medioPagoPrincipal}
-        onCambiarMedioPago={setMedioPagoPrincipal}
+        medioPago={medioPagoSeleccionado}
+        onCambiarMedioPago={setMedioPagoSeleccionado}
         montoEfectivoRecibido={montoEfectivoRecibido}
         onCambiarMontoEfectivo={setMontoEfectivoRecibido}
-        onAgregarDenominacion={agregarDenominacion}
+        onAgregarDenominacion={agregarDenominacionEfectivo}
         referenciaTarjeta={referenciaTarjeta}
         onCambiarReferenciaTarjeta={setReferenciaTarjeta}
         referenciaTransferencia={referenciaTransferencia}
         onCambiarReferenciaTransferencia={setReferenciaTransferencia}
         cambioDevuelta={calcularCambio(totales.total)}
+        faltanteEfectivo={calcularFaltante(totales.total)}
         esPagoValido={esPagoValido(totales.total)}
         isEmitiendo={isEmitiendo}
         errorEmision={errorEmision}
         onConfirmarCobro={handleConfirmarCobro}
       />
 
-      {/* Modal de Ticket / Comprobante Térmico */}
       <PosTicketModal
         isOpen={modalTicketAbierto}
         onClose={() => setModalTicketAbierto(false)}
-        factura={facturaSeleccionadaTicket}
-        cliente={clienteTicket}
+        factura={ultimaFacturaEmitida}
+        cliente={esTicketDeHistorial ? null : clienteSeleccionado}
         sucursalNombre={sucursalNombre}
-        cambioEntregado={cambioTicket}
+        cambioEntregado={esTicketDeHistorial ? 0 : ultimoCambioEntregado}
         nombresProducto={nombresTicket}
-        onNuevaVenta={handleNuevaVenta}
+        onNuevaVenta={handleNuevaVentaTrasTicket}
       />
 
-      {/* Modal de Selección / Registro de Clientes */}
       <PosClienteModal
         isOpen={modalClienteAbierto}
         onClose={() => setModalClienteAbierto(false)}
         clienteActual={clienteSeleccionado}
         onSeleccionarCliente={seleccionarCliente}
-        onCrearCliente={crearClienteRapido}
+        onCrearCliente={crearYSeleccionarCliente}
         clientesEncontrados={clientesEncontrados}
         terminoBusqueda={terminoBusqueda}
         onCambiarTerminoBusqueda={setTerminoBusqueda}
-        isBuscando={isBuscandoCliente}
-        isCreando={isCreandoCliente}
+        terminoValido={terminoValido}
+        busquedaRealizada={busquedaRealizada}
+        errorBusqueda={errorClientes}
+        isBuscando={isBuscando}
+        isCreando={isCreando}
       />
 
-      {/* Modal de Alerta Operativa al Administrador */}
       <PosAlertModal
         isOpen={modalAlertaAbierto}
         onClose={() => setModalAlertaAbierto(false)}
         sucursalId={sucursalId}
+        sucursalNombre={sucursalNombre}
       />
 
-      {/* Drawer Lateral de Historial de Facturas */}
       <PosHistorialDrawer
         isOpen={drawerHistorialAbierto}
         onClose={() => setDrawerHistorialAbierto(false)}
         sucursalId={sucursalId}
-        onSeleccionarParaReimprimir={handleSeleccionarParaReimprimir}
+        onVerTicket={handleVerTicketDesdeHistorial}
       />
     </div>
   );

@@ -28,8 +28,8 @@ function makeCredito(saldo = 1_000_000, estado: 'vigente' | 'pagado' = 'vigente'
     1,
     1_000_000,
     saldo,
-    new Date('2026-11-01T12:00:00.000Z'),
-    new Date('2026-12-01T12:00:00.000Z'),
+    new Date(Date.now() - 5 * 86_400_000),
+    new Date(Date.now() + 25 * 86_400_000), // vigente: sin mora, el abono va completo a capital
     estado,
   );
 }

@@ -2,6 +2,7 @@ import { DomainError, Result } from '@inventa/shared-kernel';
 import type { PlazoCreditoDias } from '@inventa/contracts';
 import { Cliente } from '../../domain/entities/Cliente.ts';
 import { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
+import type { ISolicitudCreditoB2BRepository } from '../../domain/repositories/ISolicitudCreditoB2BRepository.ts';
 import {
   ClienteNoEncontradoError,
   DecisionCreditoInvalidaError,
@@ -32,6 +33,7 @@ export class DecidirCreditoClienteB2BUseCase {
   constructor(
     private readonly clienteRepository: IClienteRepository,
     private readonly auditor: IAuditor,
+    private readonly solicitudRepository?: ISolicitudCreditoB2BRepository,
   ) {}
 
   public async execute(
@@ -62,6 +64,40 @@ export class DecidirCreditoClienteB2BUseCase {
       return Result.fail(
         new DecisionCreditoInvalidaError('Para rechazar el crédito debes indicar un motivo (mínimo 5 caracteres).'),
       );
+    }
+
+    // Regla: el Super Admin decide SOLO sobre un estudio de crédito (Underwriting) existente.
+    // No puede otorgar cupo sin Habeas Data + Central de Riesgo + pagaré firmado, ni contra un knock-out.
+    if (aprobar && this.solicitudRepository) {
+      const [ultima] = await this.solicitudRepository.listarPorCliente(cliente.id, 1);
+      if (!ultima) {
+        return Result.fail(
+          new DecisionCreditoInvalidaError(
+            'No hay estudio de crédito (Underwriting) para esta empresa. Primero debe hacerse la solicitud con Habeas Data y consulta a centrales.',
+          ),
+        );
+      }
+      if (ultima.decision === 'rechazado_knockout') {
+        return Result.fail(
+          new DecisionCreditoInvalidaError(
+            'El último estudio de crédito disparó una regla knock-out (reporte negativo o score crítico): no se puede aprobar cupo.',
+          ),
+        );
+      }
+      if (ultima.pagare.estado !== 'firmado') {
+        return Result.fail(
+          new DecisionCreditoInvalidaError(
+            'El pagaré electrónico aún no está firmado por el representante legal: no se puede liberar el cupo.',
+          ),
+        );
+      }
+      if (cupoSolicitado > ultima.cupoBaseCapacidad) {
+        return Result.fail(
+          new DecisionCreditoInvalidaError(
+            `El cupo ($${cupoSolicitado.toLocaleString('es-CO')}) supera la capacidad de pago calculada en el estudio ($${ultima.cupoBaseCapacidad.toLocaleString('es-CO')}).`,
+          ),
+        );
+      }
     }
 
     if (!this.clienteRepository.decidirCredito) {
