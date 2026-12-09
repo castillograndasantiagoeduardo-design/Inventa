@@ -1,8 +1,10 @@
 import { DomainError, Result } from '@inventa/shared-kernel';
+import type { RegimenTributarioRut } from '@inventa/contracts';
 import { Cliente } from '../../domain/entities/Cliente.ts';
 import {
     ClienteNoEncontradoError,
     DatosClienteB2BIncompletosError,
+    DecisionCreditoInvalidaError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { PermisoDenegadoError } from '../../../autenticacion/domain/errors/AutenticacionErrors.ts';
 import {
@@ -23,6 +25,12 @@ export interface ActualizarClienteRequest {
     telefono?: string | null;
     direccion?: string | null;
     creditoHabilitado?: boolean;
+    granContribuyente?: boolean;
+    responsableIva?: boolean;
+    autorretenedor?: boolean;
+    regimenTributario?: RegimenTributarioRut;
+    agenteRetenedorIca?: boolean;
+    actividadCiiu?: string | null;
     actor: ActorAuditoria;
 }
 
@@ -54,6 +62,19 @@ export class ActualizarClienteUseCase {
             if (!tienePermisoAdmin) {
                 return Result.fail(
                     new PermisoDenegadoError('facturacion:gestionar-credito-cliente'),
+                );
+            }
+
+            // Regla: este interruptor solo SUSPENDE o REACTIVA un crédito ya aprobado por el flujo de
+            // Underwriting (Habeas Data + Central de Riesgo + Pagaré). Nunca otorga cupo por sí mismo.
+            if (
+                request.creditoHabilitado === true &&
+                (clienteExistente.estadoCredito !== 'aprobado' || clienteExistente.cupoCreditoAprobado <= 0)
+            ) {
+                return Result.fail(
+                    new DecisionCreditoInvalidaError(
+                        'No se puede habilitar crédito manualmente: la empresa debe aprobar primero el estudio de crédito (Underwriting) y firmar el pagaré.',
+                    ),
                 );
             }
         }
@@ -95,6 +116,36 @@ export class ActualizarClienteUseCase {
             datosAActualizar.creditoHabilitado = request.creditoHabilitado;
             antes.creditoHabilitado = clienteExistente.creditoHabilitado;
             despues.creditoHabilitado = request.creditoHabilitado;
+        }
+        if (request.granContribuyente !== undefined && request.granContribuyente !== clienteExistente.granContribuyente) {
+            datosAActualizar.granContribuyente = request.granContribuyente;
+            antes.granContribuyente = clienteExistente.granContribuyente;
+            despues.granContribuyente = request.granContribuyente;
+        }
+        if (request.responsableIva !== undefined && request.responsableIva !== clienteExistente.responsableIva) {
+            datosAActualizar.responsableIva = request.responsableIva;
+            antes.responsableIva = clienteExistente.responsableIva;
+            despues.responsableIva = request.responsableIva;
+        }
+        if (request.autorretenedor !== undefined && request.autorretenedor !== clienteExistente.autorretenedor) {
+            datosAActualizar.autorretenedor = request.autorretenedor;
+            antes.autorretenedor = clienteExistente.autorretenedor;
+            despues.autorretenedor = request.autorretenedor;
+        }
+        if (request.regimenTributario !== undefined && request.regimenTributario !== clienteExistente.regimenTributario) {
+            datosAActualizar.regimenTributario = request.regimenTributario;
+            antes.regimenTributario = clienteExistente.regimenTributario;
+            despues.regimenTributario = request.regimenTributario;
+        }
+        if (request.agenteRetenedorIca !== undefined && request.agenteRetenedorIca !== clienteExistente.agenteRetenedorIca) {
+            datosAActualizar.agenteRetenedorIca = request.agenteRetenedorIca;
+            antes.agenteRetenedorIca = clienteExistente.agenteRetenedorIca;
+            despues.agenteRetenedorIca = request.agenteRetenedorIca;
+        }
+        if (request.actividadCiiu !== undefined && request.actividadCiiu !== clienteExistente.actividadCiiu) {
+            datosAActualizar.actividadCiiu = request.actividadCiiu;
+            antes.actividadCiiu = clienteExistente.actividadCiiu;
+            despues.actividadCiiu = request.actividadCiiu;
         }
 
         const actualizado = await this.clienteRepository.actualizar(request.id, datosAActualizar);

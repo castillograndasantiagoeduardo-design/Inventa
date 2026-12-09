@@ -53,7 +53,7 @@ de comprobantes de venta.
  | Requisito         | Descripción corta                                                               | Estado       | Dónde está en el código                                                                                                                                                                                                                                                                                                                                                |
  | ----------------- | ------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
  | **RF-FMC-B4**     | Identificación de cliente en ventas (B2C o B2B)                                 | IMPLEMENTADO | [cliente.controller.ts](../../Backend/apps/api/src/controllers/facturacion/cliente.controller.ts), [RegistrarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/RegistrarClienteUseCase.ts)                                                                                                                                  |
- | **RF-FMC-B5**     | Validación estricta de clientes corporativos B2B (NIT/RUT, dirección, teléfono) | IMPLEMENTADO | [Cliente.ts](../../Backend/packages/core/src/modules/facturacion/domain/entities/Cliente.ts), [RegistrarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/RegistrarClienteUseCase.ts), [ActualizarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/ActualizarClienteUseCase.ts) |
+ | **RF-FMC-B5**     | Validación estricta de clientes corporativos B2B (NIT con DV Módulo 11, dirección, teléfono)    | IMPLEMENTADO | [Cliente.ts](../../Backend/packages/core/src/modules/facturacion/domain/entities/Cliente.ts), [RegistrarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/RegistrarClienteUseCase.ts), [ActualizarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/ActualizarClienteUseCase.ts) |
  | **RF-FMC-B7**     | Reutilización de clientes existentes por documento                              | IMPLEMENTADO | [RegistrarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/RegistrarClienteUseCase.ts)                                                                                                                                                                                                                                     |
  | **RF-FMC-D1**     | Búsqueda y filtrado de clientes en tiempo real                                  | IMPLEMENTADO | [BuscarClientesUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/BuscarClientesUseCase.ts)                                                                                                                                                                                                                                         |
  | **RF-FMC-A1**     | Apertura de turno de caja con fondo inicial y sucursal                          | IMPLEMENTADO | [AbrirTurnoCajaUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/AbrirTurnoCajaUseCase.ts)                                                                                                                                                                                                                                         |
@@ -166,7 +166,7 @@ Representa al comprador final o corporativo:
 
 - **Campos:**
   - `id: string` (UUID CHAR(36) generado por BD)
-  - `tipoDocumento: 'CC' | 'NIT' | 'RUT'`
+  - `tipoDocumento: 'CC' | 'NIT'`
   - `numeroDocumento: string`
   - `nombreRazonSocial: string` (nombre o razón social)
   - `tipoCliente: 'B2C' | 'B2B'`
@@ -249,7 +249,7 @@ Representa una jornada de facturación de un cajero:
   [RegistrarClienteUseCase.ts](../../Backend/packages/core/src/modules/facturacion/application/use-cases/RegistrarClienteUseCase.ts)
 - **Dependencias:** `IClienteRepository`, `IAuditor`
 - **Entrada:**
-  `{ tipo: 'B2C' | 'B2B'; nombre: string; tipoDocumento: 'CC' | 'NIT' | 'RUT'; numeroDocumento: string; direccion?: string | null; telefono?: string | null; email?: string | null; actor: ActorAuditoria }`
+  `{ tipo: 'B2C' | 'B2B'; nombre: string; tipoDocumento: 'CC' | 'NIT'; numeroDocumento: string; direccion?: string | null; telefono?: string | null; email?: string | null; actor: ActorAuditoria }`
 - **Salida:** `Result<{ cliente: Cliente; yaExistia: boolean }, DomainError>`
 - **Reglas de negocio:**
   1. Si `tipo === 'B2B'`, valida que `direccion` y `telefono` no sean vacíos ni
@@ -360,7 +360,7 @@ Representa una jornada de facturación de un cajero:
 
 - **`clientes`**: `id_cliente` (char 36 PK UUID default UUID()), `tipo_cliente`
   (varchar 10 def 'B2C'), `nombre_razon_social` (varchar 200), `tipo_documento`
-  (varchar 10 'CC','NIT','RUT'), `numero_documento` (`varcharBin(30)`),
+  (varchar 10 'CC','NIT'), `numero_documento` (`varcharBin(30)`),
   `direccion` (varchar 255), `telefono` (varchar 30), `email` (varchar 150),
   `credito_habilitado` (tinyint def 0), `deleted_at`.
   - Índice único: `uq_clientes_documento` (`tipo_documento`,
@@ -491,7 +491,7 @@ _Nota sobre códigos de respuesta en clientes:_
 
   export interface ClienteDto {
     id: string;
-    tipoDocumento: "CC" | "NIT" | "RUT";
+    tipoDocumento: "CC" | "NIT";
     numeroDocumento: string;
     nombreRazonSocial: string;
     tipoCliente: "B2C" | "B2B";

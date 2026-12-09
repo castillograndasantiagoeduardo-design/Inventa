@@ -5,7 +5,7 @@ import {
   filtrosEmpresasB2BSchema,
   registrarAbonoCreditoSchema,
   resolverAvisoPagoSchema,
-  solicitarCreditoB2BSchema,
+  simularTiempoCreditoSchema,
 } from '@inventa/contracts';
 import type { AppContainer } from '@inventa/composition';
 import { presentResult } from '../../presenters/result.presenter.ts';
@@ -82,31 +82,6 @@ export function listarAvisosPagoController(container: AppContainer) {
   });
 }
 
-export function solicitarCreditoB2BController(container: AppContainer) {
-  return safeHandler(async (c) => {
-    const id = c.req.param('id');
-    if (!id || id.trim() === '') {
-      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de cliente requerido.' }, 400);
-    }
-    const parsed = solicitarCreditoB2BSchema.safeParse(await leerJson(c));
-    if (!parsed.success) {
-      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
-    }
-    const actor = obtenerActor(c);
-    const result = await container.facturacion.solicitarCreditoB2B.execute({
-      clienteId: id,
-      ...parsed.data,
-      actor,
-    });
-    if (result.isFailure) return presentResult(c, result);
-    return c.json({
-      cliente: result.value.cliente.toJSON(),
-      evaluacionCredito: result.value.evaluacionCredito,
-      alertaSuperAdminEnviada: result.value.alertaSuperAdminEnviada,
-    });
-  });
-}
-
 export function registrarAbonoCreditoController(container: AppContainer) {
   return safeHandler(async (c) => {
     const id = c.req.param('id');
@@ -121,9 +96,51 @@ export function registrarAbonoCreditoController(container: AppContainer) {
     const result = await container.facturacion.registrarAbonoCredito.execute({
       creditoId: id,
       monto: parsed.data.monto,
+      reteFuentePracticada: parsed.data.reteFuentePracticada,
+      reteIvaPracticada: parsed.data.reteIvaPracticada,
+      reteIcaPracticada: parsed.data.reteIcaPracticada,
+      certificadoRetencionRef: parsed.data.certificadoRetencionRef ?? null,
+      pagarInteresesMora: parsed.data.pagarInteresesMora,
       actor,
     });
     return presentResult(c, result, 201);
+  });
+}
+
+export function enviarAvisoLey2157Controller(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const id = c.req.param('id');
+    if (!id || id.trim() === '') {
+      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de crédito requerido.' }, 400);
+    }
+    const actor = obtenerActor(c);
+    const result = await container.facturacion.enviarAvisoPrevioLey2157.execute({
+      creditoId: id,
+      actor,
+    });
+    return presentResult(c, result, 201);
+  });
+}
+
+export function simularPasoTiempoCreditoController(container: AppContainer) {
+  return safeHandler(async (c) => {
+    const id = c.req.param('id');
+    if (!id || id.trim() === '') {
+      return c.json({ error: 'VALIDATION_ERROR', message: 'ID de crédito requerido.' }, 400);
+    }
+    const rawBody = await leerJson(c).catch(() => ({}));
+    const parsed = simularTiempoCreditoSchema.safeParse(rawBody ?? {});
+    if (!parsed.success) {
+      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.errors }, 400);
+    }
+    const actor = obtenerActor(c);
+    const result = await container.facturacion.simularPasoTiempoCredito.execute({
+      creditoId: id,
+      modo: parsed.data.modo,
+      dias: parsed.data.dias,
+      actor,
+    });
+    return presentResult(c, result, 200);
   });
 }
 

@@ -13,7 +13,7 @@ describe('branch-navigation.config — Navegación de Admin de Sucursal', () => 
     assert.deepEqual(BRANCH_NAV_CATEGORIES, ['MENÚ', 'OPERACIONES', 'SISTEMA']);
   });
 
-  it('define los 10 ítems del sidebar con rutas reales', () => {
+  it('define los 10 ítems del sidebar con rutas reales (incluidos POS y transferencias)', () => {
     assert.equal(BRANCH_NAV_ITEMS.length, 10);
     const hrefs = BRANCH_NAV_ITEMS.map((item) => item.href);
     assert.deepEqual(hrefs, [

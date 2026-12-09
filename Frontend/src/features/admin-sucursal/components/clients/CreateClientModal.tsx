@@ -20,7 +20,7 @@ export function CreateClientModal({
   onSubmit,
 }: CreateClientModalProps) {
   const [tipoCliente, setTipoCliente] = useState<'B2C' | 'B2B'>('B2C');
-  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT' | 'RUT'>('CC');
+  const [tipoDocumento, setTipoDocumento] = useState<'CC' | 'NIT'>('CC');
   const [numeroDocumento, setNumeroDocumento] = useState('');
   const [nombreRazonSocial, setNombreRazonSocial] = useState('');
   const [telefono, setTelefono] = useState('');
@@ -152,12 +152,11 @@ export function CreateClientModal({
             </label>
             <select
               value={tipoDocumento}
-              onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT' | 'RUT')}
+              onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT')}
               className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-[#e3b341]/60"
             >
               <option value="CC" className="bg-[#1a0b16]">CC</option>
               <option value="NIT" className="bg-[#1a0b16]">NIT</option>
-              <option value="RUT" className="bg-[#1a0b16]">RUT</option>
             </select>
           </div>
           <div className="col-span-2">

@@ -104,7 +104,7 @@ Deno.test('ActualizarCliente: cajero NO puede modificar creditoHabilitado (403 P
     assertEquals(auditor.eventos.length, 0);
 });
 
-Deno.test('ActualizarCliente: admin SÍ puede modificar creditoHabilitado', async () => {
+Deno.test('ActualizarCliente: admin NO puede habilitar crédito sin estudio aprobado (Underwriting + pagaré)', async () => {
     const { useCase, auditor, getCliente } = armar(makeCliente('B2B', false));
 
     const result = await useCase.execute({
@@ -113,8 +113,23 @@ Deno.test('ActualizarCliente: admin SÍ puede modificar creditoHabilitado', asyn
         actor: actorAdmin,
     });
 
+    assertEquals(result.isFailure, true);
+    assertEquals(result.error.code, 'DECISION_CREDITO_INVALIDA');
+    assertEquals(getCliente()?.creditoHabilitado, false);
+    assertEquals(auditor.eventos.length, 0);
+});
+
+Deno.test('ActualizarCliente: admin SÍ puede suspender un crédito habilitado', async () => {
+    const { useCase, auditor, getCliente } = armar(makeCliente('B2B', true));
+
+    const result = await useCase.execute({
+        id: 'cli-1',
+        creditoHabilitado: false,
+        actor: actorAdmin,
+    });
+
     assertEquals(result.isSuccess, true);
-    assertEquals(getCliente()?.creditoHabilitado, true);
+    assertEquals(getCliente()?.creditoHabilitado, false);
     assertEquals(auditor.eventos.length, 1);
 });
 

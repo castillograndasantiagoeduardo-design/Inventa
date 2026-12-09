@@ -22,3 +22,6 @@ export * from './src/crypto/reset-crypto.ts';
 export * from './src/asistente/gemini-asistente.service.ts';
 export * from './src/jwt/jwt-cuenta-token-service.ts';
 export * from './src/pagos/pasarela-simulada.ts';
+export * from './src/riesgo/mock-central-riesgo.adapter.ts';
+export * from './src/riesgo/mock-pagare-electronico.adapter.ts';
+export * from './src/dian/mock-dian.service.ts';

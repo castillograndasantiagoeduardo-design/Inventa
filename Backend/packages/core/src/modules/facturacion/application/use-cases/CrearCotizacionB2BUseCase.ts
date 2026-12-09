@@ -4,14 +4,21 @@ import type { MedioPago } from '../../domain/entities/FacturaPago.ts';
 import {
   ClienteNoEncontradoError,
   ClienteRequeridoParaVentaB2BError,
-  CreditoNoHabilitadoError,
-  CupoCreditoInsuficienteError,
   PagoInvalidoError,
 } from '../../domain/errors/FacturacionErrors.ts';
 import { OperadorSinSucursalError } from '../../domain/errors/TurnoCajaErrors.ts';
 import { IClienteRepository } from '../../domain/repositories/IClienteRepository.ts';
 import { ICotizacionB2BRepository } from '../../domain/repositories/ICotizacionB2BRepository.ts';
+import { ICarteraRepository } from '../../domain/repositories/ICarteraRepository.ts';
 import { ISucursalOperadorRepository } from '../../domain/repositories/ISucursalOperadorRepository.ts';
+import type { IProductoRepository } from '../../../inventario/domain/repositories/IProductoRepository.ts';
+import {
+  CONFIGURACION_FISCAL_DEFAULT,
+  type ConfiguracionFiscalB2B,
+  MotorTributarioColombia,
+} from '../../domain/services/MotorTributarioColombia.ts';
+import { verificarCreditoDisponibleB2B } from '../services/VerificadorCreditoB2B.ts';
+import { ProductoNoEncontradoError } from '../../../inventario/domain/errors/InventarioErrors.ts';
 import { IAlertaAdminRepository } from '../../../administracion/domain/repositories/IAlertaAdminRepository.ts';
 import { IAuditor } from '../../../auditoria/domain/repositories/IAuditoriaRepository.ts';
 import {
@@ -54,6 +61,9 @@ export class CrearCotizacionB2BUseCase {
     private readonly sucursalOperadorRepository: ISucursalOperadorRepository,
     private readonly auditor: IAuditor,
     private readonly alertaAdminRepository?: IAlertaAdminRepository,
+    private readonly carteraRepository?: ICarteraRepository,
+    private readonly productoRepository?: IProductoRepository,
+    private readonly configuracionFiscal: ConfiguracionFiscalB2B = CONFIGURACION_FISCAL_DEFAULT,
   ) {}
 
   public async execute(request: CrearCotizacionB2BRequest): Promise<CrearCotizacionB2BResponse> {
@@ -78,18 +88,40 @@ export class CrearCotizacionB2BUseCase {
       return Result.fail(new ClienteRequeridoParaVentaB2BError());
     }
 
-    const { subtotal, iva, total } = CotizacionB2B.calcularTotales(request.items);
+    // La tarifa de IVA SIEMPRE sale del catálogo de productos (nunca del request),
+    // para que nadie pueda facturar al 0% un producto gravado al 19%.
+    const tarifasCatalogo = new Map<string, number>();
+    if (this.productoRepository) {
+      const idsUnicos = Array.from(new Set(request.items.map((i) => i.productoId)));
+      for (const pid of idsUnicos) {
+        const prod = await this.productoRepository.findById(pid);
+        if (!prod) {
+          return Result.fail(new ProductoNoEncontradoError());
+        }
+        tarifasCatalogo.set(pid, prod.tarifaIva);
+      }
+    }
+
+    const itemsConTarifa = request.items.map((i) => ({
+      ...i,
+      tarifaIva: tarifasCatalogo.get(i.productoId) ?? 0,
+    }));
+
+    const desglose = MotorTributarioColombia.calcularDesglose(
+      itemsConTarifa,
+      cliente.perfilFiscal,
+      this.configuracionFiscal,
+    );
+    const subtotal = desglose.subtotalBase;
+    const iva = desglose.totalIva;
+    const total = desglose.totalFacturaBruto;
     const medioPagoSugerido = request.medioPagoSugerido ?? 'transferencia';
 
-    // Si el vendedor cotiza a crédito corporativo, el cliente debe tener crédito aprobado y cupo disponible.
+    // Si el vendedor cotiza a crédito corporativo: bloqueo por mora (día +1), crédito aprobado y cupo.
     if (medioPagoSugerido === 'credito_corporativo') {
-      if (!cliente.puedePagarConCredito) {
-        return Result.fail(new CreditoNoHabilitadoError());
-      }
-      if (!cliente.tieneCupoDisponible(total)) {
-        return Result.fail(
-          new CupoCreditoInsuficienteError(cliente.cupoCreditoDisponible, total),
-        );
+      const verificacion = await verificarCreditoDisponibleB2B(cliente, total, this.carteraRepository);
+      if (verificacion.isFailure) {
+        return Result.fail(verificacion.error);
       }
     }
 
@@ -98,7 +130,7 @@ export class CrearCotizacionB2BUseCase {
     const diasVigencia = Math.min(30, Math.max(1, request.diasVigencia ?? 7));
     const validaHasta = new Date(ahora.getTime() + diasVigencia * 24 * 60 * 60 * 1000);
 
-    const itemsEntidades = request.items.map((item) =>
+    const itemsEntidades = itemsConTarifa.map((item) =>
       CotizacionB2BItem.crear(
         crypto.randomUUID(),
         cotizacionId,
@@ -106,6 +138,10 @@ export class CrearCotizacionB2BUseCase {
         item.cantidad,
         item.precioUnitario,
         item.descuento ?? 0,
+        null,
+        null,
+        null,
+        item.tarifaIva ?? 0,
       ),
     );
 
@@ -131,6 +167,17 @@ export class CrearCotizacionB2BUseCase {
       ahora,
       ahora,
       itemsEntidades,
+      null,
+      null,
+      null,
+      null,
+      null,
+      desglose.reteFuente,
+      desglose.reteIva,
+      desglose.reteIca,
+      desglose.totalRetenciones,
+      desglose.netoAPagar,
+      desglose,
     );
 
     const guardada = await this.cotizacionRepository.crear({

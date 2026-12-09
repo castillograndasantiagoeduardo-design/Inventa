@@ -1,7 +1,8 @@
 import { Producto } from '@inventa/core';
 import { ProductoRecord } from '../../schema/inventario.schema.ts';
 
-export interface ProductoRowExtendido extends ProductoRecord {
+export interface ProductoRowExtendido extends Omit<ProductoRecord, 'tarifa_iva'> {
+  tarifa_iva?: number | string | null;
   categoria_nombre?: string | null;
   proveedor_nombre?: string | null;
   stock_actual?: number | string | null;
@@ -27,5 +28,6 @@ export function productoFromRow(row: ProductoRowExtendido): Producto {
     row.stock_minimo !== undefined && row.stock_minimo !== null ? Number(row.stock_minimo) : undefined,
     row.estado_stock ?? undefined,
     row.proveedor_nombre ?? undefined,
+    row.tarifa_iva !== undefined && row.tarifa_iva !== null ? Number(row.tarifa_iva) : 19,
   );
 }

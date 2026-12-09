@@ -9,6 +9,7 @@ import { AppContainer } from '@inventa/composition';
 import { presentResult } from '../../presenters/result.presenter.ts';
 import { leerJson, safeHandler } from '../../utils/handler.ts';
 import { obtenerActor } from '../../utils/actor.ts';
+import { toFacturaDto } from './factura.controller.ts';
 
 export function crearCotizacionB2BController(container: AppContainer) {
   return safeHandler(async (c) => {
@@ -109,7 +110,20 @@ export function facturarCotizacionB2BController(container: AppContainer) {
       ...parsed.data,
       actor,
     });
-    return presentResult(c, result, 201);
+    if (result.isFailure) return presentResult(c, result);
+    const facturaDto = toFacturaDto(result.value.factura);
+    if (result.value.dian) {
+      facturaDto.dian = result.value.dian;
+    }
+    const cotRaw = result.value.cotizacion as { toJSON?: () => unknown };
+    return c.json(
+      {
+        cotizacion: typeof cotRaw?.toJSON === 'function' ? cotRaw.toJSON() : result.value.cotizacion,
+        factura: facturaDto,
+        dian: facturaDto.dian ?? null,
+      },
+      201,
+    );
   });
 }
 
