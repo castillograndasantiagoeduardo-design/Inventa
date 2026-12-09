@@ -11,6 +11,8 @@ export * from './components/AsistenteChipPopover';
 export * from './components/AsistenteQuickChipsBar';
 export * from './components/AsistenteQuickDrawer';
 export * from './components/AsistenteConfirmModal';
+export * from './components/MarkdownBasico';
+export * from './components/AsistenteEmptyState';
 export * from './components/AsistenteMessageBubble';
 export * from './components/AsistenteChatPanel';
 export * from './components/AsistenteView';

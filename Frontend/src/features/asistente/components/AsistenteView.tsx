@@ -85,7 +85,10 @@ export function AsistenteView({
             cargando={cargando}
             error={error}
             puedeReintentar={puedeReintentar}
+            modoSucursalUnica={modoSucursalUnica}
+            chipEjecutandoId={chipEjecutandoId}
             onEnviarMensaje={enviarMensaje}
+            onEjecutarChipDestacado={manejarEjecutarChip}
             onSeleccionarCandidato={seleccionarCandidatoAmbiguedad}
             onAbrirConfirmacion={abrirConfirmacion}
             onReintentar={reintentarUltimoMensaje}
