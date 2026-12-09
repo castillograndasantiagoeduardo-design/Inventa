@@ -218,8 +218,8 @@ export class ClienteBloqueadoPorMoraError extends DomainError {
 
 export class HabeasDataRequeridoError extends DomainError {
   public readonly code = 'HABEAS_DATA_REQUERIDO';
-  constructor() {
-    super(
+  constructor(mensaje?: string) {
+    super(mensaje ??
       'Es obligatoria la autorización expresa de Habeas Data (Ley 1266 / Ley 1581) para consultar centrales de riesgo.',
     );
   }
@@ -278,7 +278,7 @@ export class AvisoLey2157NoProcedeError extends DomainError {
 
 export class SimulacionSandboxNoPermitidaError extends DomainError {
   public readonly code = 'SIMULACION_SANDBOX_NO_PERMITIDA';
-  constructor(mensaje = 'El simulador de paso del tiempo solo está habilitado en modo demostración / Sandbox.') {
+  constructor(mensaje = 'El simulador de paso del tiempo está apagado. Es solo para demostraciones: actívalo con B2B_SANDBOX_SIMULADOR_ACTIVO=true en el .env del backend.') {
     super(mensaje);
   }
 }
