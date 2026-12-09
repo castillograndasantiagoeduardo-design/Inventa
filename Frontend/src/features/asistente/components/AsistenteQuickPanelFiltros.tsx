@@ -187,7 +187,7 @@ export function AsistenteQuickPanelFiltros({
                 type="button"
                 onClick={() => setPopoverAbierto(false)}
                 disabled={!filtros.rangoPersonalizadoValido}
-                className="superficie-control rounded-lg px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 disabled:opacity-50 cursor-pointer"
+                className="superficie-control rounded-lg px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
               >
                 Aplicar
               </button>
