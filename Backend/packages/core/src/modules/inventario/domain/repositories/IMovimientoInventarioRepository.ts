@@ -32,10 +32,23 @@ export interface MovimientoInventario {
 
 export interface FiltrosKardex {
   productoId?: string;
+  texto?: string;
   sucursalId?: number;
   sucursalIds?: number[];
   proveedorId?: number;
-  tipo?: 'entrada' | 'salida' | 'ajuste_entrada' | 'ajuste_salida' | 'ajuste_positivo' | 'ajuste_negativo' | 'venta' | 'devolucion' | string;
+  tipo?:
+    | 'entrada'
+    | 'salida'
+    | 'ajuste_entrada'
+    | 'ajuste_salida'
+    | 'ajuste_positivo'
+    | 'ajuste_negativo'
+    | 'venta'
+    | 'devolucion'
+    | 'transferencia'
+    | 'transferencia_salida'
+    | 'transferencia_entrada'
+    | string;
   desde?: Date;
   hasta?: Date;
   limit: number;
