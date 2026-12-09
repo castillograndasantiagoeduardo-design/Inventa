@@ -10,6 +10,7 @@ export * from './components/AsistenteQuickPanelFiltros';
 export * from './components/AsistenteChipPopover';
 export * from './components/AsistenteQuickChipsBar';
 export * from './components/AsistenteQuickDrawer';
+export * from './components/AsistenteResultadosModal';
 export * from './components/AsistenteConfirmModal';
 export * from './components/MarkdownBasico';
 export * from './components/AsistenteEmptyState';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { AsistenteChipConfig } from '../data/chips.config';
 import type {
@@ -31,14 +31,27 @@ export function AsistenteQuickDrawer({
   filtros,
   onEjecutarChip,
 }: AsistenteQuickDrawerProps) {
+  const cerrarBtnRef = useRef<HTMLButtonElement | null>(null);
+  const onCerrarRef = useRef(onCerrar);
+  onCerrarRef.current = onCerrar;
+
   useEffect(() => {
     if (!abierto) return;
+    const previoFoco = document.activeElement as HTMLElement | null;
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cerrarBtnRef.current?.focus();
+
     const manejarEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCerrar();
+      if (e.key === 'Escape') onCerrarRef.current();
     };
     document.addEventListener('keydown', manejarEscape);
-    return () => document.removeEventListener('keydown', manejarEscape);
-  }, [abierto, onCerrar]);
+    return () => {
+      document.removeEventListener('keydown', manejarEscape);
+      document.body.style.overflow = overflowPrevio;
+      previoFoco?.focus();
+    };
+  }, [abierto]);
 
   if (!abierto) return null;
 
@@ -64,10 +77,11 @@ export function AsistenteQuickDrawer({
       >
         <div className="flex items-center justify-end">
           <button
+            ref={cerrarBtnRef}
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar panel de consultas rápidas"
-            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text cursor-pointer"
+            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
             <X className="w-4 h-4" />
           </button>

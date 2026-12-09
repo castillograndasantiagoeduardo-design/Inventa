@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import type { McpStructuredData } from '@inventa/contracts';
 import { RotateCcw } from 'lucide-react';
 import { PageHeader } from '@/components/panel/PageHeader';
 import type { AsistenteChipConfig } from '../data/chips.config';
@@ -13,6 +14,7 @@ import { AsistenteChatPanel } from './AsistenteChatPanel';
 import { AsistenteQuickChipsBar } from './AsistenteQuickChipsBar';
 import { AsistenteQuickDrawer } from './AsistenteQuickDrawer';
 import { AsistenteConfirmModal } from './AsistenteConfirmModal';
+import { AsistenteResultadosModal } from './AsistenteResultadosModal';
 
 interface AsistenteViewProps {
   modoSucursalUnica?: boolean;
@@ -43,6 +45,8 @@ export function AsistenteView({
   const filtros = useAsistenteFiltros({ modoSucursalUnica });
   const [chipEjecutandoId, setChipEjecutandoId] = useState<string | null>(null);
   const [drawerAbierto, setDrawerAbierto] = useState(false);
+  const [modalResultadosData, setModalResultadosData] =
+    useState<McpStructuredData | null>(null);
 
   const manejarEjecutarChip = async (
     chip: AsistenteChipConfig,
@@ -91,6 +95,7 @@ export function AsistenteView({
             onEjecutarChipDestacado={manejarEjecutarChip}
             onSeleccionarCandidato={seleccionarCandidatoAmbiguedad}
             onAbrirConfirmacion={abrirConfirmacion}
+            onVerTodasFilas={setModalResultadosData}
             onReintentar={reintentarUltimoMensaje}
             onAbrirConsultasRapidas={() => setDrawerAbierto(true)}
           />
@@ -119,6 +124,11 @@ export function AsistenteView({
         modoSucursalUnica={modoSucursalUnica}
         filtros={filtros}
         onEjecutarChip={manejarEjecutarChip}
+      />
+
+      <AsistenteResultadosModal
+        data={modalResultadosData}
+        onCerrar={() => setModalResultadosData(null)}
       />
 
       <AsistenteConfirmModal

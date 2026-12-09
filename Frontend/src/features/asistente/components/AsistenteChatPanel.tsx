@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   chatMensajeSchema,
   type ConfirmacionPendienteToolDTO,
+  type McpStructuredData,
 } from '@inventa/contracts';
 import { AlertCircle, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { Button3D, Spinner } from '@/components/ui';
@@ -32,6 +33,7 @@ interface AsistenteChatPanelProps {
   onEjecutarChipDestacado?: (chip: AsistenteChipConfig) => Promise<void>;
   onSeleccionarCandidato?: (candidato: CandidatoAmbiguedadItem) => Promise<void>;
   onAbrirConfirmacion?: (pendiente: ConfirmacionPendienteToolDTO) => void;
+  onVerTodasFilas?: (data: McpStructuredData) => void;
   onReintentar: () => Promise<void>;
   onAbrirConsultasRapidas?: () => void;
 }
@@ -47,6 +49,7 @@ export function AsistenteChatPanel({
   onEjecutarChipDestacado,
   onSeleccionarCandidato,
   onAbrirConfirmacion,
+  onVerTodasFilas,
   onReintentar,
   onAbrirConsultasRapidas,
 }: AsistenteChatPanelProps) {
@@ -137,6 +140,7 @@ export function AsistenteChatPanel({
                 mensaje={msg}
                 onSeleccionarCandidato={onSeleccionarCandidato}
                 onAbrirConfirmacion={onAbrirConfirmacion}
+                onVerTodasFilas={onVerTodasFilas}
               />
             ))
           )}
