@@ -173,7 +173,7 @@ export function useAsistenteChat(
       const msgUsuario: MensajeAsistenteItem = {
         id: crearIdMensaje(),
         rol: 'user',
-        texto: `Consulta rápida: ${etiqueta}`,
+        texto: etiqueta,
         fecha: new Date().toISOString(),
       };
       setMensajes((prev) => [...prev, msgUsuario]);
@@ -186,6 +186,7 @@ export function useAsistenteChat(
           texto: res.respuesta,
           fecha: res.fecha,
           toolsEjecutadas: [res.tool],
+          esConsultaDirecta: true,
           ...(res.data ? { resultados: [{ tool: res.tool, data: res.data }] } : {}),
         };
         setMensajes((prev) => [...prev, msgAsistente]);
