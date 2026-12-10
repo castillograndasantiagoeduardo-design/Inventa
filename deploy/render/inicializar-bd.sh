@@ -98,10 +98,20 @@ log "    triggers creados: $("${MYSQL[@]}" -N -e "SELECT COUNT(*) FROM informati
 log "5/6 Sembrando datos de demo"
 cd "$BACKEND_DIR"
 export DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME DB_CENTRAL_NAME
+# Cada seed tiene un tope de 600 s: si un pool queda abierto y Deno no termina, el build
+# falla rápido con un mensaje claro en vez de colgarse hasta el timeout de Render.
+SEED_TIMEOUT=600
+ejecutar_seed() {
+  local seed="$1"; shift
+  if ! timeout "$SEED_TIMEOUT" "$@"; then
+    log "ERROR: el seed $seed falló o no terminó en ${SEED_TIMEOUT} s (¿un pool de MySQL quedó abierto?)"
+    exit 1
+  fi
+}
 # run.ts solo crea el super-admin con NODE_ENV=development (únicamente para este proceso).
-NODE_ENV=development deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/run.ts
-deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/demo.seed.ts
-deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/central.seed.ts
+ejecutar_seed run.ts env NODE_ENV=development deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/run.ts
+ejecutar_seed demo.seed.ts deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/demo.seed.ts
+ejecutar_seed central.seed.ts deno run "${DENO_FLAGS[@]}" packages/database/src/seeds/central.seed.ts
 
 log "6/6 Apagando MySQL temporal"
 mysqladmin --socket="$SOCKET" -uroot shutdown
