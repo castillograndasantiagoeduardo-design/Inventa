@@ -68,9 +68,9 @@ export function SectionCard({
   }
 
   return (
-    <section className={`panel-card p-5 ${className}`}>
+    <section className={`panel-card p-4 sm:p-5 ${className}`}>
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-titulos font-semibold tracking-[-0.005em] text-lg text-text">{title}</h2>
           {subtitle && <p className="text-xs text-text-muted">{subtitle}</p>}
         </div>

@@ -19,7 +19,7 @@ export function SuperAdminDashboard() {
   const d = useDashboardGlobal();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title="Dashboard global"
         subtitle="Administración, ventas & logística de todas las sedes"
@@ -60,7 +60,7 @@ export function SuperAdminDashboard() {
       )}
 
       {d.puede.metricas && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
           <RendimientoCard
             datos={d.rendimiento.data}
             loading={d.rendimiento.loading}

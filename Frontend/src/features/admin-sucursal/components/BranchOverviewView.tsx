@@ -87,7 +87,7 @@ export function BranchOverviewView({
   const totalEquipos = data.kpis.activos?.total ?? 142;
 
   return (
-    <div className={`space-y-6 ${className}`}>
+    <div className={`space-y-4 sm:space-y-6 ${className}`}>
       {/* ─── 6.1. ENCABEZADO DE PÁGINA ───────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
         <div>
@@ -100,12 +100,12 @@ export function BranchOverviewView({
         </div>
 
         {/* Botones de Acción (Sin "Nueva factura" ya que el admin audita y gestiona) */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* Botón Secundario: Exportar */}
           <button
             type="button"
             onClick={handleExportar}
-            className="superficie-control rounded-xl px-4 py-2 text-xs font-sans font-medium flex items-center gap-2 cursor-pointer shadow-sm hover:bg-white/[0.04]"
+            className="superficie-control rounded-xl px-4 py-2 pointer-coarse:min-h-11 text-xs font-sans font-medium flex items-center gap-2 cursor-pointer shadow-sm hover:bg-white/[0.04]"
           >
             <Download className="w-4 h-4 text-text-muted" />
             <span>Exportar</span>
@@ -115,7 +115,7 @@ export function BranchOverviewView({
           <button
             type="button"
             onClick={() => router.push('/admin-sucursal/inventario')}
-            className="rounded-xl px-4 py-2 text-xs font-sans font-semibold flex items-center gap-2 bg-gradient-to-b from-brand-500 to-brand-600 text-btn-primario-texto shadow-sm hover:brightness-110 active:brightness-95 transition-all cursor-pointer"
+            className="rounded-xl px-4 py-2 pointer-coarse:min-h-11 text-xs font-sans font-semibold flex items-center gap-2 bg-gradient-to-b from-brand-500 to-brand-600 text-btn-primario-texto shadow-sm hover:brightness-110 active:brightness-95 transition-all cursor-pointer"
           >
             <Package className="w-4 h-4" />
             <span>Ver inventario</span>
@@ -124,7 +124,7 @@ export function BranchOverviewView({
       </div>
 
       {/* ─── 6.2. FILA 1: 4 TARJETAS KPI ─────────────────────────────────────── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 items-stretch">
         {/* KPI 1: Ventas del día */}
         <TarjetaKpi
           titulo="Ventas del día"
@@ -181,7 +181,7 @@ export function BranchOverviewView({
       </section>
 
       {/* ─── 6.3. FILA 2: RENDIMIENTO DE VENTAS (2/3) + REQUIERE ATENCIÓN (1/3) ── */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         <div className="lg:col-span-2 flex flex-col h-full">
           <GraficoVentas
             sucursalNombre={data.sucursalNombre}
@@ -204,7 +204,7 @@ export function BranchOverviewView({
       </section>
 
       {/* ─── 6.4. FILA 3: ÚLTIMAS FACTURAS (2/3) + MÉTODOS DE PAGO (1/3) ──────── */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         <div className="lg:col-span-2 flex flex-col h-full">
           <TablaFacturas
             facturas={data.ultimasFacturas}

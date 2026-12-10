@@ -147,7 +147,7 @@ export function TarjetaRequiereAtencion({
               <button
                 type="button"
                 onClick={onVerInventario}
-                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer pointer-coarse:py-3 pointer-coarse:-my-3"
               >
                 Ver inventario
                 <ArrowRight className="w-3 h-3" />
@@ -189,7 +189,7 @@ export function TarjetaRequiereAtencion({
               <button
                 type="button"
                 onClick={onVerInventario}
-                className="w-full text-center py-1 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
+                className="w-full text-center py-1 pointer-coarse:min-h-11 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
               >
                 +{stockRestantes} productos más en alerta
               </button>
@@ -210,7 +210,7 @@ export function TarjetaRequiereAtencion({
               <button
                 type="button"
                 onClick={onVerFacturas}
-                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer pointer-coarse:py-3 pointer-coarse:-my-3"
               >
                 Ver facturas
                 <ArrowRight className="w-3 h-3" />
@@ -244,7 +244,7 @@ export function TarjetaRequiereAtencion({
             <button
               type="button"
               onClick={onVerFacturas}
-              className="w-full text-center py-1 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
+              className="w-full text-center py-1 pointer-coarse:min-h-11 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
             >
               +{anuladasRestantes} facturas anuladas más
             </button>
@@ -262,7 +262,7 @@ export function TarjetaRequiereAtencion({
               <button
                 type="button"
                 onClick={onVerTurnos}
-                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer pointer-coarse:py-3 pointer-coarse:-my-3"
               >
                 Ver turnos
                 <ArrowRight className="w-3 h-3" />
@@ -293,7 +293,7 @@ export function TarjetaRequiereAtencion({
             <button
               type="button"
               onClick={onVerTurnos}
-              className="w-full text-center py-1 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
+              className="w-full text-center py-1 pointer-coarse:min-h-11 text-[11px] font-sans font-medium text-brand-400 hover:text-brand-300 transition-colors cursor-pointer"
             >
               +{turnosRestantes} turnos más
             </button>

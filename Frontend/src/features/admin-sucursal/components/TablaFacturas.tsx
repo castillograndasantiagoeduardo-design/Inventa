@@ -11,6 +11,7 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowRight, FileText } from 'lucide-react';
 import { Tarjeta } from './Tarjeta';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 import { Insignia } from './Insignia';
 import { formatCOP } from '@/lib/format/moneda';
 
@@ -139,7 +140,7 @@ export function TablaFacturas({
               key={t.id}
               type="button"
               onClick={() => setFiltro(t.id)}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2.5 py-1 pointer-coarse:min-h-11 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 filtro === t.id
                   ? 'bg-brand-600 text-btn-primario-texto font-semibold shadow-xs'
                   : 'text-text-muted hover:text-text'
@@ -154,8 +155,8 @@ export function TablaFacturas({
       <div className="flex flex-col justify-between h-full">
         {/* 2. Tabla sin Scroll Horizontal con 4 Columnas Exactas */}
         <div className="px-1 sm:px-2">
-      <div className="w-full overflow-hidden">
-        <table className="w-full border-collapse table-fixed">
+      <TablaDesplazable etiqueta="Últimas facturas">
+        <table className="w-full min-w-[520px] sm:min-w-0 border-collapse table-fixed">
           <thead>
             <tr className="border-b border-border text-[11px] uppercase tracking-wider font-medium text-text-muted">
               <th className="w-[26%] text-left py-2 px-2 font-medium">Consecutivo</th>
@@ -231,11 +232,11 @@ export function TablaFacturas({
             )}
           </tbody>
         </table>
-      </div>
+      </TablaDesplazable>
       </div>
 
         {/* 3. Pie de Tabla: Contador y Enlace */}
-        <div className="px-5 py-3 border-t border-border flex items-center justify-between text-xs font-sans mt-auto">
+        <div className="px-4 sm:px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-sans mt-auto">
           <span className="text-text-muted font-sans font-medium tabular-nums">
             Mostrando {mostradas.length} de {filtradas.length} facturas
           </span>
@@ -243,7 +244,7 @@ export function TablaFacturas({
             <button
               type="button"
               onClick={onVerTodas}
-              className="text-text-muted hover:text-text font-sans font-medium transition-colors flex items-center gap-1.5 cursor-pointer group"
+              className="text-text-muted hover:text-text font-sans font-medium transition-colors flex items-center gap-1.5 cursor-pointer group pointer-coarse:min-h-11"
             >
               <span>Ver todas las facturas</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

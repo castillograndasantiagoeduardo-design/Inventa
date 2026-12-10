@@ -23,10 +23,10 @@ export function DashboardFiltros({ rango, onRangoChange, sucursalId, onSucursalC
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <SegmentedControl ariaLabel="Rango de fechas" options={RANGOS} value={rango} onChange={onRangoChange} />
       {mostrarSucursal && (
-        <label className="flex items-center gap-2.5 text-xs uppercase tracking-wider text-text-muted font-sans">
+        <label className="flex w-full sm:w-auto items-center gap-2.5 text-xs uppercase tracking-wider text-text-muted font-sans">
           Sucursal
           <select
-            className="panel-input w-auto min-w-[200px] cursor-pointer normal-case tracking-normal"
+            className="panel-input min-w-0 flex-1 sm:flex-none sm:w-auto sm:min-w-[200px] cursor-pointer normal-case tracking-normal"
             value={sucursalId ?? ''}
             onChange={(e) => onSucursalChange(e.target.value ? Number(e.target.value) : undefined)}
           >

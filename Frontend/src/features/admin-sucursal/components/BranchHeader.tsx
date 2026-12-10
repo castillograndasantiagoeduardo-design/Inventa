@@ -101,7 +101,7 @@ export function BranchHeader({
 
   return (
     <header className={`sticky top-4 z-30 w-full overflow-visible ${className}`}>
-      <div className="vidrio-fuerte px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 sm:gap-4 overflow-visible">
+      <div className="vidrio-fuerte px-3 sm:px-5 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-4 overflow-visible">
         {/* Lado Izquierdo: Botón Menú Móvil + Cápsula de Sucursal + Buscador Rápido (si está habilitado) */}
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
           {onOpenMobileMenu && (
@@ -149,25 +149,11 @@ export function BranchHeader({
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Selector de Período (Hoy | 7D | 30D) */}
           {showPeriodoSelector && (
-            <div className="hidden md:flex items-center p-1 rounded-xl superficie-control text-xs">
-              {PERIODOS.map((p) => {
-                const isActive = periodo === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onPeriodoChange?.(p.id)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
-                        : 'text-text-muted hover:text-text'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
+            <SelectorPeriodo
+              periodo={periodo}
+              onPeriodoChange={onPeriodoChange}
+              className="hidden md:flex"
+            />
           )}
 
           {/* Panel SelectorPaleta (Apariencia del Dashboard) */}
@@ -215,8 +201,51 @@ export function BranchHeader({
             </div>
           </div>
         </div>
+
+        {/* Selector de período en móvil: segunda fila a todo el ancho (< md) */}
+        {showPeriodoSelector && (
+          <SelectorPeriodo
+            periodo={periodo}
+            onPeriodoChange={onPeriodoChange}
+            className="flex md:hidden basis-full"
+            botonClassName="flex-1 justify-center pointer-coarse:min-h-11"
+          />
+        )}
       </div>
     </header>
+  );
+}
+
+interface SelectorPeriodoProps {
+  periodo: DashboardPeriodo;
+  onPeriodoChange?: (periodo: DashboardPeriodo) => void;
+  className?: string;
+  botonClassName?: string;
+}
+
+/** Selector segmentado Hoy | 7D | 30D (compartido por la variante de escritorio y la de móvil). */
+function SelectorPeriodo({ periodo, onPeriodoChange, className = '', botonClassName = '' }: SelectorPeriodoProps) {
+  return (
+    <div role="group" aria-label="Período del resumen" className={`items-center p-1 rounded-xl superficie-control text-xs ${className}`}>
+      {PERIODOS.map((p) => {
+        const isActive = periodo === p.id;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => onPeriodoChange?.(p.id)}
+            className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${botonClassName} ${
+              isActive
+                ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
+                : 'text-text-muted hover:text-text'
+            }`}
+          >
+            {p.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
