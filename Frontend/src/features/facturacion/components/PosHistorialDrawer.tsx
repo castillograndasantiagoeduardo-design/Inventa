@@ -63,7 +63,7 @@ export function PosHistorialDrawer({
           disabled={isLoading}
           title="Actualizar listado"
           aria-label="Actualizar historial de comprobantes"
-          className="w-8 h-8 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+          className="w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
         </button>

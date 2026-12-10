@@ -43,11 +43,13 @@ interface PosCobroModalProps {
 const MEDIOS_PAGO: ReadonlyArray<{
   id: MedioPago;
   etiqueta: string;
+  /** Etiqueta abreviada para pantallas angostas (< sm). */
+  etiquetaCorta?: string;
   icono: React.ReactNode;
 }> = [
   { id: 'efectivo', etiqueta: 'Efectivo', icono: <Banknote className="w-5 h-5" /> },
   { id: 'tarjeta', etiqueta: 'Tarjeta', icono: <CreditCard className="w-5 h-5" /> },
-  { id: 'transferencia', etiqueta: 'Transferencia', icono: <Smartphone className="w-5 h-5" /> },
+  { id: 'transferencia', etiqueta: 'Transferencia', etiquetaCorta: 'Transf.', icono: <Smartphone className="w-5 h-5" /> },
 ];
 
 export function PosCobroModal({
@@ -136,7 +138,7 @@ export function PosCobroModal({
         )}
 
         {/* Selector de Medios de Pago */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
           {MEDIOS_PAGO.map((m) => {
             const activo = medioPago === m.id;
             return (
@@ -144,14 +146,18 @@ export function PosCobroModal({
                 key={m.id}
                 type="button"
                 onClick={() => onCambiarMedioPago(m.id)}
-                className={`p-3 rounded-xl flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
+                aria-pressed={activo}
+                className={`p-2.5 sm:p-3 min-w-0 min-h-11 rounded-xl flex flex-col items-center gap-1.5 cursor-pointer transition-all ${
                   activo
                     ? 'bg-brand-500/15 border border-brand-500/35 text-brand-600 dark:text-brand-300 shadow-sm'
                     : 'superficie-control text-text-muted hover:text-text'
                 }`}
               >
                 {m.icono}
-                <span className="text-xs font-bold uppercase tracking-wide">{m.etiqueta}</span>
+                <span className="text-xs font-bold uppercase tracking-wide max-w-full truncate">
+                  <span className="sm:hidden">{m.etiquetaCorta ?? m.etiqueta}</span>
+                  <span className="hidden sm:inline">{m.etiqueta}</span>
+                </span>
               </button>
             );
           })}
