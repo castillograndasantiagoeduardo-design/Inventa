@@ -133,7 +133,7 @@ export function ClientDrawer({
             type="button"
             onClick={onClose}
             aria-label="Cerrar panel lateral"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+            className="shrink-0 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
             <X className="w-5 h-5" />
           </button>
@@ -288,7 +288,7 @@ export function ClientDrawer({
         </div>
 
         {/* Pie del Drawer */}
-        <div className="p-4 border-t border-white/[0.08] flex items-center justify-end gap-2 bg-[#120710]">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2 bg-[#120710]">
           {!esGen && (
             <button
               type="button"

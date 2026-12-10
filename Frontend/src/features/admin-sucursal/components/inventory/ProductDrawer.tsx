@@ -150,7 +150,7 @@ export function ProductDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg border border-border superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 shrink-0 rounded-lg border border-border superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Cerrar panel"
           >
             ✕
@@ -344,7 +344,7 @@ export function ProductDrawer({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-border bg-white/95 dark:bg-[#0d0914]/90 backdrop-blur-md flex flex-col gap-2 sticky bottom-0">
+        <div className="p-4 border-t border-border bg-white/95 dark:bg-[#0d0914]/90 backdrop-blur-md flex flex-col gap-2 sticky bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

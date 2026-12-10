@@ -61,7 +61,7 @@ export function PosModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={() => {
         if (!bloqueado) onClose();
       }}
@@ -72,10 +72,10 @@ export function PosModalShell({
         aria-labelledby={titleId}
         aria-describedby={subtitulo ? subtitleId : undefined}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} vidrio-fuerte rounded-2xl border border-border shadow-2xl text-text flex flex-col max-h-[90vh] overflow-hidden select-none`}
+        className={`w-full ${maxWidthClass} vidrio-fuerte rounded-t-2xl rounded-b-none sm:rounded-2xl border border-border shadow-2xl text-text flex flex-col max-h-[92dvh] sm:max-h-[90dvh] overflow-hidden select-none`}
       >
         {/* Cabecera */}
-        <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border shrink-0">
+        <header className="flex items-start justify-between gap-3 px-4 sm:px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {iconeSlot && (
               <div className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-500/30 text-brand-600 dark:text-brand-300 flex items-center justify-center shrink-0">
@@ -101,7 +101,7 @@ export function PosModalShell({
               onClick={onClose}
               disabled={bloqueado}
               aria-label="Cerrar ventana"
-              className="w-8 h-8 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-8 h-8 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             >
               <X className="w-4 h-4" />
             </button>
@@ -109,11 +109,11 @@ export function PosModalShell({
         </header>
 
         {/* Cuerpo scrollable */}
-        <div className="p-5 overflow-y-auto custom-scrollbar flex-1">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain custom-scrollbar flex-1">{children}</div>
 
         {/* Pie opcional */}
         {footer && (
-          <footer className="px-5 py-3.5 border-t border-border flex items-center justify-end gap-2.5 shrink-0">
+          <footer className="px-4 sm:px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-border flex items-center justify-end gap-2.5 shrink-0">
             {footer}
           </footer>
         )}

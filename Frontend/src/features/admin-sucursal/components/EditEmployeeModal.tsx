@@ -77,17 +77,17 @@ export function EditEmployeeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
       <div
         className="
-          relative w-full max-w-lg overflow-hidden rounded-2xl
+          relative w-full max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain custom-scrollbar pb-[env(safe-area-inset-bottom)] max-w-lg rounded-t-2xl rounded-b-none sm:rounded-2xl
           bg-[#0d1630] border border-white/[0.12] shadow-2xl
           text-white font-[family-name:var(--font-archivo)]
         "
       >
         {/* Cabecera */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#111d3f]/60">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08] bg-[#111d3f]/60">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e3b341]/15 text-[#e3b341] border border-[#e3b341]/30">
               <UsersRoundIcon size={20} />
             </div>
@@ -101,15 +101,17 @@ export function EditEmployeeModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white text-lg font-bold p-1 rounded-lg transition-colors cursor-pointer"
+            aria-label="Cerrar"
+            className="shrink-0 text-slate-400 hover:text-white text-lg font-bold p-1 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
             ✕
           </button>
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
               {errorMsg}

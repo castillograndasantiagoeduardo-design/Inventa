@@ -80,7 +80,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         tabIndex={-1}
         className={`vidrio-popover text-text toast-in relative w-full ${SIZE_CLASSES[size]} max-h-[90dvh] flex flex-col rounded-b-none sm:rounded-2xl outline-none pb-[env(safe-area-inset-bottom)]`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div>
             <h2 id={titleId} className="font-titulos font-semibold tracking-[-0.005em] text-xl text-text">
               {title}
@@ -102,8 +102,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             ×
           </button>
         </header>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="flex flex-wrap justify-end gap-3 border-t border-border px-5 py-4">{footer}</footer>}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        {footer && <footer className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border px-5 py-4">{footer}</footer>}
       </div>
     </div>,
     document.body,
