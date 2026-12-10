@@ -21,6 +21,7 @@
 import * as argon2 from 'argon2';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { closeDatabase, Database, getDatabase } from '../client.ts';
+import { cerrarBasesEmpresa } from '../tenancy/bases-empresa.ts';
 import { areas, empleados, sucursales } from '../schema/administracion.schema.ts';
 import { alertas_admin, historial_salarios, roles, usuarios } from '../schema/autenticacion.schema.ts';
 import { clientes, factura_items, factura_pagos, facturas } from '../schema/facturacion.schema.ts';
@@ -720,6 +721,8 @@ if (import.meta.main) {
     console.error(error instanceof Error ? error.message : error);
     Deno.exitCode = 1;
   } finally {
+    // sembrarCentral() abre el pool de inventa_central: sin cerrarlo, Deno nunca termina.
+    await cerrarBasesEmpresa();
     await closeDatabase();
   }
 }
