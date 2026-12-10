@@ -1,0 +1,5 @@
+# Scripts y configuración del contenedor de Render: siempre con fin de línea LF
+# (un CRLF en el shebang rompe la ejecución en Linux).
+deploy/render/*.sh   text eol=lf
+deploy/render/my.cnf text eol=lf
+deploy/render/Dockerfile text eol=lf
