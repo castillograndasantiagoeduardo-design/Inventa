@@ -6,8 +6,11 @@
 #                 dominio para que las cookies de sesión sean del mismo sitio.
 #
 # Guía completa: Docs/demo/DESPLIEGUE-RENDER-DEMO.md
-# IMPORTANTE: si Render asigna a la API una URL distinta de https://inventa-api.onrender.com,
-# actualiza API_ORIGIN en inventa-web y CORS_ORIGENES/FRONTEND_URL en inventa-api, y redespliega.
+# URLs reales asignadas por Render:
+#   inventa-api : https://inventa-api-f9q5.onrender.com
+#   inventa-web : https://inventa-web-yaaw.onrender.com
+# Si alguna cambia, actualiza API_ORIGIN en inventa-web y CORS_ORIGENES/FRONTEND_URL en
+# inventa-api, y redespliega.
 # ==============================================================================
 
 services:
@@ -32,9 +35,9 @@ services:
       - key: ENABLE_MCP
         value: "true"
       - key: CORS_ORIGENES
-        value: https://inventa-web.onrender.com
+        value: https://inventa-web-yaaw.onrender.com
       - key: FRONTEND_URL
-        value: https://inventa-web.onrender.com
+        value: https://inventa-web-yaaw.onrender.com
       # Detrás del proxy de Render y del rewrite de la web todas las peticiones llegan con la
       # misma IP: un límite por IP bajo bloquearía a todos los asistentes de la demo.
       - key: LOGIN_MAX_INTENTOS_IP
@@ -64,4 +67,4 @@ services:
         value: /backend
       # Se lee en el build: si cambia, hay que volver a desplegar inventa-web.
       - key: API_ORIGIN
-        value: https://inventa-api.onrender.com
+        value: https://inventa-api-f9q5.onrender.com
