@@ -42,7 +42,10 @@ export class HttpClient implements IHttpClient {
    */
   private buildUrl(endpoint: string, params?: RequestConfig['params']): string {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const url = new URL(`${this.baseUrl}${cleanEndpoint}`);
+    // La base puede ser relativa (ej. NEXT_PUBLIC_API_URL=/backend en despliegue): se resuelve
+    // contra el origen de la página. Con una base absoluta el segundo argumento se ignora.
+    const origen = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+    const url = new URL(`${this.baseUrl}${cleanEndpoint}`, origen);
 
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
