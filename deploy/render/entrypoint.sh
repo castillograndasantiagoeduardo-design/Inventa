@@ -26,7 +26,7 @@ terminar() {
   [[ -n "$API_PID" ]] && kill "$API_PID" 2>/dev/null
   [[ -n "$MCP_PID" ]] && kill "$MCP_PID" 2>/dev/null
   if [[ -n "$MYSQL_PID" ]] && kill -0 "$MYSQL_PID" 2>/dev/null; then
-    timeout 10 mysqladmin --socket="$SOCKET" -uroot shutdown 2>/dev/null || kill "$MYSQL_PID" 2>/dev/null
+    timeout -k 2 10 mysqladmin --socket="$SOCKET" -uroot shutdown 2>/dev/null || kill "$MYSQL_PID" 2>/dev/null
     wait "$MYSQL_PID" 2>/dev/null
   fi
 }
@@ -37,6 +37,7 @@ trap 'terminar; exit 0' TERM INT
 # durante la inicialización de InnoDB sin dejar ningún error. Se fija un límite razonable.
 ulimit -n 65536 2>/dev/null || true
 MEMORIA_LIMITE="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo desconocida)"
+log "Commit desplegado: ${RENDER_GIT_COMMIT:-desconocido}"
 log "Límites del contenedor: nofile=$(ulimit -n), memoria=${MEMORIA_LIMITE}"
 
 # --- 1. MySQL ------------------------------------------------------------------
@@ -54,13 +55,9 @@ MYSQLD_LOG=/tmp/mysqld-arranque.log
 mysqld --defaults-file="$CNF" > >(tee -a "$MYSQLD_LOG") 2>&1 &
 MYSQL_PID=$!
 
-mysql_responde() {
-  timeout 3 mysqladmin --socket="$SOCKET" -uroot --connect-timeout=2 ping --silent >/dev/null 2>&1
-}
-
 MYSQL_LISTO=0
 for i in $(seq 1 120); do
-  if grep -q 'ready for connections' "$MYSQLD_LOG" 2>/dev/null || mysql_responde; then
+  if grep -q 'ready for connections' "$MYSQLD_LOG" 2>/dev/null; then
     MYSQL_LISTO=1
     log "MySQL listo (${i}s)."
     break
@@ -79,8 +76,15 @@ if [[ "$MYSQL_LISTO" -ne 1 ]]; then
   terminar
   exit 1
 fi
-# Solo diagnóstico: nunca bloquea el arranque de la API.
-if mysql_responde; then log "mysqladmin ping OK."; else log "AVISO: mysqladmin ping no respondió en 3 s (se continúa)."; fi
+# Solo diagnóstico, en segundo plano: nunca bloquea el arranque de la API.
+# -k 1: si mysqladmin ignora SIGTERM, se mata con SIGKILL un segundo después.
+(
+  if timeout -k 1 3 mysqladmin --socket="$SOCKET" -uroot --connect-timeout=2 ping --silent >/dev/null 2>&1; then
+    log "Diagnóstico: mysqladmin ping OK."
+  else
+    log "Diagnóstico: mysqladmin ping no respondió en 3 s (no afecta el arranque)."
+  fi
+) &
 
 cd "$BACKEND_DIR"
 
