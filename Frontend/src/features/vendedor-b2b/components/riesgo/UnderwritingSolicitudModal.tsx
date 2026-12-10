@@ -395,14 +395,14 @@ export function UnderwritingSolicitudModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer"
+                className="px-4 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer pointer-coarse:min-h-11"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={evaluando}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-medium disabled:opacity-50 cursor-pointer shadow-sm shadow-brand-600/30"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-medium disabled:opacity-50 cursor-pointer shadow-sm shadow-brand-600/30 pointer-coarse:min-h-11"
               >
                 {evaluando ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -634,7 +634,7 @@ export function UnderwritingSolicitudModal({
                   <button
                     type="submit"
                     disabled={firmando}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                   >
                     {firmando ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -671,14 +671,14 @@ export function UnderwritingSolicitudModal({
               <button
                 type="button"
                 onClick={() => setResultado(null)}
-                className="px-3.5 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer"
+                className="px-3.5 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer pointer-coarse:min-h-11"
               >
                 Nueva simulación
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer pointer-coarse:min-h-11"
               >
                 Finalizar y volver
               </button>

@@ -64,7 +64,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0"
+            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11"
             aria-label="Cerrar notificación"
           >
             <X className="w-4 h-4" />
@@ -86,7 +86,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
       <div className="space-y-4">
         <Link
           href="/vendedor-b2b/empresas"
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:text-brand-400 transition-colors"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:text-brand-400 transition-colors pointer-coarse:min-h-11"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Volver a Mis empresas</span>
@@ -112,7 +112,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
         <div className="space-y-2">
           <Link
             href="/vendedor-b2b/empresas"
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text-muted hover:text-text transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text-muted hover:text-text transition-colors pointer-coarse:min-h-11"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Volver a Mis empresas</span>
@@ -144,7 +144,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           <button
             type="button"
             onClick={() => setModalUnderwriting(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
           >
             <ShieldCheck className="w-4 h-4" />
             <span>Estudio de crédito y pagaré</span>
@@ -161,7 +161,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0"
+            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11"
             aria-label="Cerrar notificación"
           >
             <X className="w-4 h-4" />

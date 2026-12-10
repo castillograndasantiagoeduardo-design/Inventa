@@ -230,7 +230,7 @@ export function BranchSidebar({
             <button
               type="button"
               onClick={() => setColapsado(false)}
-              className="w-full flex items-center justify-center p-2.5 rounded-xl text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center p-2.5 pointer-coarse:min-h-11 rounded-xl text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
               title="Expandir barra lateral"
               aria-label="Expandir barra lateral"
             >
@@ -242,8 +242,9 @@ export function BranchSidebar({
             type="button"
             onClick={cerrarSesion}
             title={isCollapsed ? 'Cerrar sesión' : undefined}
+            aria-label={isCollapsed ? 'Cerrar sesión' : undefined}
             className={`w-full flex items-center gap-3 rounded-xl text-xs font-sans font-medium text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/6 transition-colors cursor-pointer ${
-              isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 pointer-coarse:min-h-11'
+              isCollapsed ? 'justify-center p-2.5 pointer-coarse:min-h-11' : 'px-3 py-2.5 pointer-coarse:min-h-11'
             }`}
           >
             <LogOut className="w-4 h-4 shrink-0 text-text-muted" />

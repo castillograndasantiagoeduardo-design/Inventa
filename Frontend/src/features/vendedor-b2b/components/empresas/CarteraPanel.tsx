@@ -13,6 +13,7 @@ import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
 import type { CreditoB2BDto, EstadoCarteraB2B } from '../../types';
 import { BADGE_ESTADO_CARTERA } from '../shared/carteraBadges';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export interface CarteraPanelProps {
   creditos: CreditoB2BDto[];
@@ -75,7 +76,7 @@ export function CarteraPanel({
                 key={op.label}
                 type="button"
                 onClick={() => onCambiarEstado(op.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+                className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
                   activo
                     ? 'bg-brand-600 text-white shadow-sm'
                     : 'superficie-control text-text-muted hover:text-text'
@@ -123,7 +124,7 @@ export function CarteraPanel({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Cartera de créditos B2B">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border">
@@ -146,7 +147,7 @@ export function CarteraPanel({
                         </span>
                         <Link
                           href={`/vendedor-b2b/empresas/${cred.clienteId}`}
-                          className="block font-medium text-brand-400 hover:underline mt-0.5"
+                          className="block font-medium text-brand-400 hover:underline mt-0.5 pointer-coarse:min-h-11"
                         >
                           {cred.clienteNombre}
                         </Link>
@@ -181,7 +182,7 @@ export function CarteraPanel({
                             <button
                               type="button"
                               onClick={() => onVerDianFactura(cred.facturaId)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer whitespace-nowrap pointer-coarse:min-h-11"
                             >
                               <QrIcon className="w-3 h-3" />
                               <span>FE / RADIAN</span>
@@ -191,7 +192,7 @@ export function CarteraPanel({
                             <button
                               type="button"
                               onClick={() => onAvisarPago(cred)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap pointer-coarse:min-h-11"
                             >
                               <BellRing className="w-3 h-3" />
                               <span>Avisar pago</span>
@@ -206,7 +207,7 @@ export function CarteraPanel({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
 
         {totalPaginas > 1 && (
@@ -219,7 +220,7 @@ export function CarteraPanel({
                 type="button"
                 disabled={pagina <= 1}
                 onClick={() => onCambiarPagina(pagina - 1)}
-                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer"
+                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11"
                 aria-label="Página anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -228,7 +229,7 @@ export function CarteraPanel({
                 type="button"
                 disabled={pagina >= totalPaginas}
                 onClick={() => onCambiarPagina(pagina + 1)}
-                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer"
+                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11"
                 aria-label="Página siguiente"
               >
                 <ChevronRight className="w-4 h-4" />

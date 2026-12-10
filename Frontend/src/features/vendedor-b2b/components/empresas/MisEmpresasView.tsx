@@ -105,7 +105,7 @@ export function MisEmpresasView() {
         <button
           type="button"
           onClick={handleRecargar}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto pointer-coarse:min-h-11"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Actualizar</span>
@@ -121,7 +121,7 @@ export function MisEmpresasView() {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0"
+            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11"
             aria-label="Cerrar notificación"
           >
             <X className="w-4 h-4" />
@@ -152,7 +152,7 @@ export function MisEmpresasView() {
         <button
           type="button"
           onClick={() => setTab('empresas')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
             tab === 'empresas'
               ? 'bg-brand-600 text-white shadow-sm'
               : 'superficie-control text-text-muted hover:text-text'
@@ -164,7 +164,7 @@ export function MisEmpresasView() {
         <button
           type="button"
           onClick={() => setTab('cartera')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
             tab === 'cartera'
               ? 'bg-brand-600 text-white shadow-sm'
               : 'superficie-control text-text-muted hover:text-text'
@@ -176,7 +176,7 @@ export function MisEmpresasView() {
         <button
           type="button"
           onClick={() => setTab('mora')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
             tab === 'mora'
               ? 'bg-brand-600 text-white shadow-sm'
               : 'superficie-control text-text-muted hover:text-text'

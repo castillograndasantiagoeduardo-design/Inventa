@@ -18,6 +18,7 @@ import {
   vendedorB2bService,
   type FacturaDto,
 } from '@/features/vendedor-b2b';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export default function HistorialFacturasB2BPage() {
   const [facturas, setFacturas] = useState<FacturaDto[]>([]);
@@ -54,7 +55,7 @@ export default function HistorialFacturasB2BPage() {
             <button
               type="button"
               onClick={() => void cargar()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto pointer-coarse:min-h-11"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />
               <span>Actualizar</span>
@@ -81,7 +82,7 @@ export default function HistorialFacturasB2BPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <TablaDesplazable etiqueta="Facturas electrónicas B2B">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border text-[11px] uppercase tracking-wider font-medium text-text-muted">
@@ -155,7 +156,7 @@ export default function HistorialFacturasB2BPage() {
                           <button
                             type="button"
                             onClick={() => setFacturaSel(f)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium cursor-pointer pointer-coarse:min-h-11"
                           >
                             <QrIcon className="w-3.5 h-3.5" />
                             <span>Ver FE / RADIAN</span>
@@ -165,7 +166,7 @@ export default function HistorialFacturasB2BPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TablaDesplazable>
             )}
           </Tarjeta>
         </div>

@@ -182,7 +182,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <button
               type="button"
               onClick={() => setColapsado(false)}
-              className="w-full flex items-center justify-center p-2.5 rounded-xl text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center p-2.5 pointer-coarse:min-h-11 rounded-xl text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
               title="Expandir barra lateral"
               aria-label="Expandir barra lateral"
             >
@@ -193,8 +193,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             type="button"
             onClick={cerrarSesion}
             title={compacto ? 'Cerrar sesión' : undefined}
+            aria-label={compacto ? 'Cerrar sesión' : undefined}
             className={`w-full flex items-center gap-3 rounded-xl text-xs font-sans font-medium text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/6 transition-colors cursor-pointer ${
-              compacto ? 'justify-center p-2.5' : 'px-3 py-2.5 pointer-coarse:min-h-11'
+              compacto ? 'justify-center p-2.5 pointer-coarse:min-h-11' : 'px-3 py-2.5 pointer-coarse:min-h-11'
             }`}
           >
             <LogOut className="w-4 h-4 shrink-0 text-text-muted" />

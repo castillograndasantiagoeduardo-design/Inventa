@@ -122,7 +122,7 @@ export function BranchHeader({
             <span className="font-sans font-medium text-xs text-text truncate max-w-[110px] sm:max-w-[180px]">
               {sucursalNombre}
             </span>
-            <Insignia variante="success" conPunto tamano="sm" className="hidden sm:inline-flex">
+            <Insignia variante="success" conPunto tamano="sm" className="max-sm:hidden">
               En línea
             </Insignia>
           </div>

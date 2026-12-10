@@ -13,6 +13,7 @@ import { Insignia } from '@/components/Insignia';
 import { formatCOP, formatPorcentaje } from '@/lib/format/moneda';
 import type { EmpresaB2BResumenDto, FiltrosEmpresasB2B } from '../../types';
 import { BADGE_ESTADO_CREDITO, BADGE_RIESGO } from '../shared/carteraBadges';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export interface EmpresaB2BTablaProps {
   empresas: EmpresaB2BResumenDto[];
@@ -75,7 +76,7 @@ export function EmpresaB2BTabla({
             onClick={() =>
               onChangeFiltros((prev) => ({ ...prev, soloEnMora: !prev.soloEnMora }))
             }
-            className={`px-3 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+            className={`pointer-coarse:min-h-11 px-3 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
               filtros.soloEnMora
                 ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/35'
                 : 'superficie-control text-text-muted hover:text-text'
@@ -89,7 +90,7 @@ export function EmpresaB2BTabla({
             onClick={() =>
               onChangeFiltros((prev) => ({ ...prev, conCartera: !prev.conCartera }))
             }
-            className={`px-3 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+            className={`pointer-coarse:min-h-11 px-3 py-2 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
               filtros.conCartera
                 ? 'bg-brand-600/15 text-brand-700 dark:text-brand-300 border border-brand-500/35'
                 : 'superficie-control text-text-muted hover:text-text'
@@ -102,7 +103,7 @@ export function EmpresaB2BTabla({
             <button
               type="button"
               onClick={onLimpiarFiltros}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-sans font-medium text-text-muted hover:text-text cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-sans font-medium text-text-muted hover:text-text cursor-pointer pointer-coarse:min-h-11"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpiar</span>
@@ -132,7 +133,7 @@ export function EmpresaB2BTabla({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Empresas B2B registradas">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border">
@@ -251,7 +252,7 @@ export function EmpresaB2BTabla({
                             <button
                               type="button"
                               onClick={() => onAbrirUnderwriting(emp)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap pointer-coarse:min-h-11"
                             >
                               <ShieldCheck className="w-3 h-3" />
                               <span>Estudio de crédito</span>
@@ -259,7 +260,7 @@ export function EmpresaB2BTabla({
                           )}
                           <Link
                             href={`/vendedor-b2b/empresas/${emp.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control text-text hover:text-brand-400 text-[11px] font-medium transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control text-text hover:text-brand-400 text-[11px] font-medium transition-colors whitespace-nowrap pointer-coarse:min-h-11"
                           >
                             <Eye className="w-3 h-3" />
                             <span>Ver detalle</span>
@@ -271,7 +272,7 @@ export function EmpresaB2BTabla({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </Tarjeta>
     </div>

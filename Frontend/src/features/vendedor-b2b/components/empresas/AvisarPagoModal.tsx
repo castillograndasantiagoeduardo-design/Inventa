@@ -162,14 +162,14 @@ export function AvisarPagoModal({
             type="button"
             onClick={onClose}
             disabled={enviando}
-            className="px-4 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer"
+            className="px-4 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium cursor-pointer pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-50 cursor-pointer pointer-coarse:min-h-11"
           >
             {enviando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BellRing className="w-3.5 h-3.5" />}
             <span>{enviando ? 'Enviando...' : 'Enviar aviso de pago'}</span>

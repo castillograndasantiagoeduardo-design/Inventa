@@ -167,7 +167,7 @@ export function SimuladorTiempoB2BPanel({
                   type="button"
                   disabled={Boolean(ejecutando)}
                   onClick={() => void ejecutarModo('avanzar_mora_35d')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-semibold text-xs shadow-sm cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-semibold text-xs shadow-sm cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                 >
                   {ejecutando === 'avanzar_mora_35d' ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -181,7 +181,7 @@ export function SimuladorTiempoB2BPanel({
                   type="button"
                   disabled={Boolean(ejecutando)}
                   onClick={() => void ejecutarModo('avanzar_radian_5d')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 font-medium text-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 font-medium text-xs cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                 >
                   {ejecutando === 'avanzar_radian_5d' ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -200,7 +200,7 @@ export function SimuladorTiempoB2BPanel({
                       ? 'Generar comunicación previa de 20 días calendario antes de reporte negativo'
                       : 'Simula primero la entrada en mora (+35 días) para emitir el aviso Ley 2157'
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-600 dark:text-red-300 font-medium text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-600 dark:text-red-300 font-medium text-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed pointer-coarse:min-h-11"
                 >
                   {ejecutando === 'ley2157' ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -214,7 +214,7 @@ export function SimuladorTiempoB2BPanel({
                   type="button"
                   disabled={Boolean(ejecutando)}
                   onClick={() => void ejecutarModo('restaurar')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium text-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl superficie-control text-text-muted hover:text-text font-medium text-xs cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Restaurar hoy</span>
@@ -315,7 +315,7 @@ export function SimuladorTiempoB2BPanel({
               <button
                 type="button"
                 onClick={() => setAvisoLey2157(null)}
-                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer pointer-coarse:min-h-11"
               >
                 Entendido
               </button>
