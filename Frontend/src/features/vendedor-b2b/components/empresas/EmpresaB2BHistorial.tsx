@@ -16,6 +16,7 @@ import type {
   CreditoB2BDto,
 } from '../../types';
 import { BADGE_ESTADO_AVISO, BADGE_ESTADO_CARTERA } from '../shared/carteraBadges';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export interface EmpresaB2BHistorialProps {
   creditos: CreditoB2BDto[];
@@ -51,7 +52,7 @@ export function EmpresaB2BHistorial({
             Esta empresa aún no registra facturas a crédito en cartera.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Historial de facturas de la empresa">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border">
@@ -103,7 +104,7 @@ export function EmpresaB2BHistorial({
                             <button
                               type="button"
                               onClick={() => onVerDianFactura(c.facturaId)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 text-[11px] font-medium cursor-pointer pointer-coarse:min-h-11"
                             >
                               <QrIcon className="w-3 h-3" />
                               <span>FE / RADIAN</span>
@@ -113,7 +114,7 @@ export function EmpresaB2BHistorial({
                             <button
                               type="button"
                               onClick={() => onAvisarPago(c)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                             >
                               <BellRing className="w-3 h-3" />
                               <span>Avisar pago</span>
@@ -126,7 +127,7 @@ export function EmpresaB2BHistorial({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </Tarjeta>
 

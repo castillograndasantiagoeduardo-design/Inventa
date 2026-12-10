@@ -120,7 +120,7 @@ export function ModalVidrio({
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="font-titulos font-semibold text-base sm:text-lg text-text tracking-normal truncate"
+                className="font-titulos font-semibold text-base sm:text-lg text-text tracking-normal line-clamp-2 sm:line-clamp-none sm:truncate"
               >
                 {title}
               </h2>

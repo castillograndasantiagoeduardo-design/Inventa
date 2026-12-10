@@ -12,6 +12,7 @@ import { Tarjeta } from '@/components/Tarjeta';
 import { Insignia } from '@/components/Insignia';
 import { formatCOP } from '@/lib/format/moneda';
 import type { EmpresaEnMoraDto } from '../../types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export interface MoraPanelProps {
   empresasMora: EmpresaEnMoraDto[];
@@ -61,7 +62,7 @@ export function MoraPanel({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Empresas en mora">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border">
@@ -113,7 +114,7 @@ export function MoraPanel({
                     <td className="py-3.5 px-4 align-top text-right">
                       <Link
                         href={`/vendedor-b2b/empresas/${item.clienteId}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control text-text hover:text-brand-400 text-[11px] font-medium transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl superficie-control text-text hover:text-brand-400 text-[11px] font-medium transition-colors whitespace-nowrap pointer-coarse:min-h-11"
                       >
                         <Eye className="w-3 h-3" />
                         <span>Gestionar</span>
@@ -123,7 +124,7 @@ export function MoraPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </Tarjeta>
     </div>

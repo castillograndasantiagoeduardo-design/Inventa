@@ -172,7 +172,7 @@ export function TarjetaActivos({
               </div>
             </div>
 
-            <Insignia variante={c.variante} tamano="sm" className="hidden sm:inline-flex shrink-0">
+            <Insignia variante={c.variante} tamano="sm" className="max-sm:hidden shrink-0">
               {c.estadoTexto}
             </Insignia>
           </div>

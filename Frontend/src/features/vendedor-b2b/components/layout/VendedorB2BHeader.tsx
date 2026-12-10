@@ -88,7 +88,7 @@ export function VendedorB2BHeader({
               <span className="sm:hidden">Ventas B2B</span>
               <span className="hidden sm:inline">Ventas corporativas</span>
             </span>
-            <Insignia variante="brand" tamano="sm" className="hidden sm:inline-flex">
+            <Insignia variante="brand" tamano="sm" className="max-sm:hidden">
               Catálogo multi-bodega
             </Insignia>
           </div>

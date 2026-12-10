@@ -88,7 +88,7 @@ export default function CotizacionesB2BPage() {
             <button
               type="button"
               onClick={() => void cargar()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-brand-400 transition-colors cursor-pointer self-start sm:self-auto pointer-coarse:min-h-11"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />
               <span>Actualizar</span>
@@ -181,7 +181,7 @@ export default function CotizacionesB2BPage() {
                             type="button"
                             disabled={facturandoId === cot.id}
                             onClick={() => void handleFacturar(cot.id)}
-                            className="px-4 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-medium cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                           >
                             {facturandoId === cot.id ? 'Emitiendo FE DIAN...' : 'Facturar y transmitir a DIAN'}
                           </button>
@@ -214,7 +214,7 @@ export default function CotizacionesB2BPage() {
                                 pagos: [],
                               })
                             }
-                            className="px-3.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 font-medium cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl superficie-control hover:border-brand-400/40 text-brand-500 font-medium cursor-pointer pointer-coarse:min-h-11"
                           >
                             Ver Representación Gráfica DIAN / RADIAN
                           </button>

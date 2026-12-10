@@ -342,7 +342,7 @@ export function RepresentacionGraficaDianModal({
                     <button
                       type="button"
                       onClick={() => setMostrarCadenaCufe((v) => !v)}
-                      className="text-[11px] text-brand-500 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] text-brand-500 hover:underline inline-flex items-center gap-1 cursor-pointer pointer-coarse:min-h-11"
                     >
                       <FileCode2 className="w-3.5 h-3.5" />
                       <span>{mostrarCadenaCufe ? 'Ocultar cadena DIAN' : 'Ver cadena concatenada'}</span>
@@ -351,7 +351,7 @@ export function RepresentacionGraficaDianModal({
                   <button
                     type="button"
                     onClick={handleCopiarCufe}
-                    className="px-2.5 py-1 rounded-lg bg-bg/60 border border-border text-[11px] text-text hover:border-brand-400/40 inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-bg/60 border border-border text-[11px] text-text hover:border-brand-400/40 inline-flex items-center gap-1 cursor-pointer pointer-coarse:min-h-11"
                   >
                     {copiadoCufe ? (
                       <>
@@ -440,7 +440,7 @@ export function RepresentacionGraficaDianModal({
                         type="button"
                         disabled={registrado || bloqueadoPorTitulo || Boolean(procesandoEvento)}
                         onClick={() => void handleRegistrarEvento(ev.codigo)}
-                        className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        className={`pointer-coarse:min-h-11 w-full py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           registrado
                             ? 'bg-green-500/20 text-green-700 dark:text-green-300'
                             : 'bg-brand-600 hover:bg-brand-700 text-white'
@@ -496,7 +496,7 @@ export function RepresentacionGraficaDianModal({
                 type="button"
                 disabled={emitiendo}
                 onClick={() => void handleSimularRechazoDian()}
-                className="px-3 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>Simular rechazo matemático DIAN (Regla FAU04)</span>
@@ -506,7 +506,7 @@ export function RepresentacionGraficaDianModal({
                 <button
                   type="button"
                   onClick={() => globalThis.print()}
-                  className="px-3.5 py-2 rounded-xl superficie-control text-text font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl superficie-control text-text font-medium inline-flex items-center gap-1.5 cursor-pointer pointer-coarse:min-h-11"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Imprimir FE</span>
@@ -514,7 +514,7 @@ export function RepresentacionGraficaDianModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium cursor-pointer pointer-coarse:min-h-11"
                 >
                   Cerrar
                 </button>

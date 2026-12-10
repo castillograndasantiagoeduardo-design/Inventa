@@ -88,7 +88,7 @@ export function NuevoClienteB2BModal({
                 <button
                   type="button"
                   onClick={() => setCampo('numeroDocumento', validacionNit.nitFormateado!)}
-                  className="text-[11px] font-mono font-medium text-brand-500 hover:underline cursor-pointer"
+                  className="text-[11px] font-mono font-medium text-brand-500 hover:underline cursor-pointer pointer-coarse:min-h-11"
                 >
                   Usar DV DIAN: {validacionNit.nitFormateado}
                 </button>
@@ -277,14 +277,14 @@ export function NuevoClienteB2BModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-text-muted transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:text-text-muted transition-colors cursor-pointer pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isGuardando}
-            className="px-5 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 disabled:opacity-50 pointer-coarse:min-h-11"
           >
             {isGuardando ? 'Guardando...' : 'Registrar cliente B2B'}
           </button>

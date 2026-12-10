@@ -66,7 +66,7 @@ export function PanelHeader({ onMenuClick }: { onMenuClick: () => void }) {
             <span className="font-sans font-medium text-xs text-text truncate max-w-[120px] sm:max-w-[220px]">
               Todas las sedes
             </span>
-            <Insignia variante="brand" conPunto tamano="sm" className="hidden sm:inline-flex">
+            <Insignia variante="brand" conPunto tamano="sm" className="max-sm:hidden">
               Vista global
             </Insignia>
           </div>

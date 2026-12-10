@@ -45,14 +45,14 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
+      <div className="min-h-dvh bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
         <FondoAmbiental />
         <MarcaDeAgua />
-        <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-6 max-w-[1680px] mx-auto min-h-screen">
+        <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-0 md:gap-6 max-w-[1680px] mx-auto min-h-dvh">
           <div className="md:sticky md:top-4 md:self-start z-30 shrink-0">
             <Sidebar open={menuAbierto} onClose={() => setMenuAbierto(false)} />
           </div>
-          <div className="flex-1 min-w-0 flex flex-col gap-6">
+          <div className="flex-1 min-w-0 flex flex-col gap-4 sm:gap-6">
             <PanelHeader onMenuClick={() => setMenuAbierto(true)} />
             <main className="flex-1 w-full pb-[env(safe-area-inset-bottom)]">{children}</main>
           </div>

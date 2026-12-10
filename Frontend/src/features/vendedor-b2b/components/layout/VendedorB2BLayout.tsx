@@ -33,13 +33,13 @@ export function VendedorB2BLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
+    <div className="min-h-dvh bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
       {/* 1. Fondo Ambiental Dinámico Detrás del Cristal (-z-10) */}
       <FondoAmbiental />
       <MarcaDeAgua />
 
       {/* 2. Contenedor Principal con Separación de 24px (gap-6) */}
-      <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-6 max-w-[1680px] mx-auto min-h-screen">
+      <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-0 md:gap-6 max-w-[1680px] mx-auto min-h-dvh">
         {/* Sidebar Flotante Sticky en Desktop + Drawer en Móvil */}
         <div className="md:sticky md:top-4 md:self-start z-30 shrink-0">
           <VendedorB2BSidebar
@@ -52,13 +52,13 @@ export function VendedorB2BLayout({
         </div>
 
         {/* Columna Derecha: Header Sticky + Main */}
-        <div className="flex-1 min-w-0 flex flex-col gap-6">
+        <div className="flex-1 min-w-0 flex flex-col gap-4 sm:gap-6">
           <VendedorB2BHeader
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onOpenProfile={onOpenProfile}
           />
 
-          <main className="space-y-6 flex-1 pb-6 min-w-0">
+          <main className="space-y-4 sm:space-y-6 flex-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-w-0">
             {children}
           </main>
         </div>

@@ -113,7 +113,7 @@ export function ComprobanteB2BModal({ factura, onClose, onVerDian }: Comprobante
           <button
             type="button"
             onClick={() => onVerDian(factura)}
-            className="w-full py-2 px-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/35 text-brand-600 dark:text-brand-300 font-sans font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/35 text-brand-600 dark:text-brand-300 font-sans font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer pointer-coarse:min-h-11"
           >
             <QrIcon className="w-3.5 h-3.5" />
             <span>Ver Representación Gráfica DIAN / Eventos RADIAN</span>
@@ -122,7 +122,7 @@ export function ComprobanteB2BModal({ factura, onClose, onVerDian }: Comprobante
         <button
           type="button"
           onClick={() => globalThis.print()}
-          className="flex-1 py-2 px-3 rounded-xl superficie-control text-text font-sans font-medium text-xs hover:border-brand-400/30 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          className="flex-1 py-2 px-3 rounded-xl superficie-control text-text font-sans font-medium text-xs hover:border-brand-400/30 transition-colors flex items-center justify-center gap-1.5 cursor-pointer pointer-coarse:min-h-11"
         >
           <Printer className="w-3.5 h-3.5" />
           <span>Imprimir comprobante</span>
@@ -130,7 +130,7 @@ export function ComprobanteB2BModal({ factura, onClose, onVerDian }: Comprobante
         <button
           type="button"
           onClick={onClose}
-          className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-1.5"
+          className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-1.5 pointer-coarse:min-h-11"
         >
           <span>Nueva cotización</span>
         </button>

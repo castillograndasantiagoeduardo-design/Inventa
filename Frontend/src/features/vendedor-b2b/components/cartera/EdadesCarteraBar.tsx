@@ -52,7 +52,7 @@ export function EdadesCarteraBar({ edades, interesesMoraTotales = 0 }: EdadesCar
         )
       }
     >
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 text-xs">
         {tramos.map((t) => (
           <div key={t.key} className={`p-3 rounded-xl border ${t.color}`}>
             <span className="text-[11px] font-medium block opacity-90">{t.label}</span>

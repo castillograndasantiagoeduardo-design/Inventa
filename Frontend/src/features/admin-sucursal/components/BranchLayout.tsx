@@ -69,13 +69,13 @@ export function BranchLayout({
     <BranchLayoutContext.Provider
       value={{ periodo: periodoActivo, cambiarPeriodo: handlePeriodoChange }}
     >
-      <div className="min-h-screen bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
+      <div className="min-h-dvh bg-bg text-text font-sans relative isolate overflow-x-clip transition-colors duration-300">
         {/* 1. Fondo Ambiental Dinámico Detrás del Cristal (-z-10) */}
         <FondoAmbiental />
         <MarcaDeAgua />
 
         {/* 2. Contenedor Principal con Separación de 24px (gap-6) */}
-        <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-6 max-w-[1680px] mx-auto min-h-screen">
+        <div className="flex items-start p-4 sm:p-5 lg:p-6 gap-0 md:gap-6 max-w-[1680px] mx-auto min-h-dvh">
           {/* Sidebar Flotante Sticky en Desktop + Drawer en Móvil */}
           <div className="md:sticky md:top-4 md:self-start z-30 shrink-0">
             <BranchSidebar
@@ -86,7 +86,7 @@ export function BranchLayout({
           </div>
 
           {/* Columna Derecha: Navbar Sticky + Main */}
-          <div className="flex-1 min-w-0 flex flex-col gap-6">
+          <div className="flex-1 min-w-0 flex flex-col gap-4 sm:gap-6">
             <BranchHeader
               periodo={periodoActivo}
               onPeriodoChange={handlePeriodoChange}
@@ -98,7 +98,7 @@ export function BranchLayout({
               onOpenMobileMenu={() => setMobileMenuOpen(true)}
             />
 
-            <main className="space-y-6 flex-1 pb-6 min-w-0">{children}</main>
+            <main className="space-y-4 sm:space-y-6 flex-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] min-w-0">{children}</main>
           </div>
         </div>
       </div>

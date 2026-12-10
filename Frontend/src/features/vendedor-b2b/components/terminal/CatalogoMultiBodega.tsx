@@ -57,7 +57,7 @@ export function CatalogoMultiBodega({
               <button
                 type="button"
                 onClick={() => setFiltros((prev) => ({ ...prev, texto: '' }))}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text p-1 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text p-1 cursor-pointer pointer-coarse:min-h-11"
                 title="Limpiar búsqueda"
               >
                 <X className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export function CatalogoMultiBodega({
                       type="button"
                       onClick={() => onCopiarSku(prod.sku)}
                       title="Copiar SKU para cotización (RF-FMC-C7)"
-                      className="text-[11px] font-sans font-medium text-brand-500 hover:text-brand-400 cursor-pointer flex items-center gap-1 transition-colors"
+                      className="text-[11px] font-sans font-medium text-brand-500 hover:text-brand-400 cursor-pointer flex items-center gap-1 transition-colors pointer-coarse:min-h-11"
                     >
                       {copiadoSku === prod.sku ? (
                         <>
@@ -187,7 +187,7 @@ export function CatalogoMultiBodega({
                     type="button"
                     onClick={() => onAgregarAlCarrito(prod)}
                     disabled={!tieneStock}
-                    className="disabled:opacity-40 disabled:cursor-not-allowed w-full py-2 px-3 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-1.5"
+                    className="disabled:opacity-40 disabled:cursor-not-allowed w-full py-2 px-3 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-1.5 pointer-coarse:min-h-11"
                   >
                     <span>+ Cotizar ítem</span>
                   </button>

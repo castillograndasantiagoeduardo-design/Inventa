@@ -496,6 +496,20 @@ select optgroup {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-500, #3b6cf2) 25%, transparent);
 }
 
+/* Responsive: campos de formulario con las superficies del sistema (.superficie-control / .panel-input).
+   - Pantallas táctiles: área táctil mínima de 44px (WCAG 2.5.5), sin cambios con mouse.
+   - Teléfonos (< sm): texto a 16px para que iOS no haga zoom al enfocar. */
+@media (pointer: coarse) {
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select):is(.superficie-control, .panel-input) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 639.98px) {
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea):is(.superficie-control, .panel-input) {
+    font-size: 16px;
+  }
+}
+
 .fila-tabla {
   border-bottom: 1px solid var(--separador-tabla);
   transition: background-color 150ms ease;

@@ -87,7 +87,7 @@ export function CotizacionPanel({
           <button
             type="button"
             onClick={onAbrirModalNuevoCliente}
-            className="text-xs font-sans font-medium text-brand-500 hover:text-brand-400 transition-colors cursor-pointer flex items-center gap-1"
+            className="text-xs font-sans font-medium text-brand-500 hover:text-brand-400 transition-colors cursor-pointer flex items-center gap-1 pointer-coarse:min-h-11"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>+ Nuevo cliente</span>
@@ -182,7 +182,7 @@ export function CotizacionPanel({
                   <button
                     type="button"
                     onClick={() => onAbrirUnderwriting(clienteSeleccionado)}
-                    className="text-[11px] text-brand-500 hover:text-brand-400 font-sans font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                    className="text-[11px] text-brand-500 hover:text-brand-400 font-sans font-semibold hover:underline cursor-pointer flex items-center gap-1 pointer-coarse:min-h-11"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Underwriting / Cupo</span>
@@ -193,7 +193,7 @@ export function CotizacionPanel({
                     type="button"
                     disabled={isRefreshingClientes}
                     onClick={onRefrescarClientes}
-                    className="text-[11px] text-text-muted hover:text-text cursor-pointer disabled:opacity-50"
+                    className="text-[11px] text-text-muted hover:text-text cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                     title="Actualizar estado del cliente"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingClientes ? 'animate-spin' : ''}`} />
@@ -220,7 +220,7 @@ export function CotizacionPanel({
             <button
               type="button"
               onClick={onLimpiar}
-              className="text-xs font-sans font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer transition-colors"
+              className="text-xs font-sans font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer transition-colors pointer-coarse:min-h-11"
             >
               Vaciar orden
             </button>
@@ -252,7 +252,7 @@ export function CotizacionPanel({
                       <button
                         type="button"
                         onClick={() => onActualizarCantidad(item.productoId, item.cantidad - 1)}
-                        className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text rounded transition-colors cursor-pointer"
+                        className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text rounded transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         aria-label="Disminuir cantidad"
                       >
                         -
@@ -263,7 +263,7 @@ export function CotizacionPanel({
                       <button
                         type="button"
                         onClick={() => onActualizarCantidad(item.productoId, item.cantidad + 1)}
-                        className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text rounded transition-colors cursor-pointer"
+                        className="w-5 h-5 flex items-center justify-center text-text-muted hover:text-text rounded transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         aria-label="Aumentar cantidad"
                       >
                         +
@@ -277,7 +277,7 @@ export function CotizacionPanel({
                     <button
                       type="button"
                       onClick={() => onRemoverItem(item.productoId)}
-                      className="text-text-muted hover:text-red-500 text-xs p-1 rounded-lg transition-colors cursor-pointer"
+                      className="text-text-muted hover:text-red-500 text-xs p-1 rounded-lg transition-colors cursor-pointer pointer-coarse:min-h-11"
                       title="Eliminar producto"
                       aria-label="Eliminar producto"
                     >
@@ -307,7 +307,7 @@ export function CotizacionPanel({
                       ? undefined
                       : 'El cliente no tiene crédito corporativo activo'
                   }
-                  className={`disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl text-xs font-sans font-medium border transition-colors cursor-pointer text-center ${
+                  className={`pointer-coarse:min-h-11 disabled:opacity-40 disabled:cursor-not-allowed py-2 px-2.5 rounded-xl text-xs font-sans font-medium border transition-colors cursor-pointer text-center ${
                     medioPago === 'credito_corporativo'
                       ? 'bg-brand-600/15 dark:bg-brand-500/18 border-brand-600/40 dark:border-brand-400/40 text-brand-600 dark:text-brand-300 font-semibold shadow-xs'
                       : 'superficie-control text-text-muted hover:text-text'
@@ -319,7 +319,7 @@ export function CotizacionPanel({
                 <button
                   type="button"
                   onClick={() => setMedioPago('transferencia')}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-sans font-medium border transition-colors cursor-pointer text-center ${
+                  className={`pointer-coarse:min-h-11 py-2 px-2.5 rounded-xl text-xs font-sans font-medium border transition-colors cursor-pointer text-center ${
                     medioPago === 'transferencia'
                       ? 'bg-brand-600/15 dark:bg-brand-500/18 border-brand-600/40 dark:border-brand-400/40 text-brand-600 dark:text-brand-300 font-semibold shadow-xs'
                       : 'superficie-control text-text-muted hover:text-text'
@@ -429,7 +429,7 @@ export function CotizacionPanel({
               type="button"
               disabled={isSubmitting || items.length === 0 || !clienteSeleccionado || excedeCupoDisponible}
               onClick={onEnviarCotizacion}
-              className={`w-full py-2.5 px-4 rounded-xl font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-2 ${
+              className={`pointer-coarse:min-h-11 w-full py-2.5 px-4 rounded-xl font-sans font-medium text-xs transition-all cursor-pointer shadow-sm shadow-brand-600/30 flex items-center justify-center gap-2 ${
                 isSubmitting || items.length === 0 || !clienteSeleccionado || excedeCupoDisponible
                   ? 'superficie-control text-text-muted opacity-50 cursor-not-allowed shadow-none'
                   : 'bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-btn-primario-texto'
