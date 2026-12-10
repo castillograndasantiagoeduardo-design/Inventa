@@ -6,6 +6,7 @@ export * from './PosHeader';
 export * from './PosTurnoModal';
 export * from './PosCatalogo';
 export * from './PosCarrito';
+export * from './PosCarritoMovil';
 export * from './PosCobroModal';
 export * from './PosTicketModal';
 export * from './PosClienteModal';

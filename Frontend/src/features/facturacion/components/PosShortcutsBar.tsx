@@ -36,7 +36,7 @@ export function PosShortcutsBar({
   ];
 
   return (
-    <footer className="w-full px-4 py-1.5 vidrio-fuerte border-t border-border flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-muted select-none">
+    <footer className="hidden md:flex pointer-coarse:hidden w-full px-4 py-1.5 vidrio-fuerte border-t border-border flex-wrap items-center justify-between gap-2 text-[11px] text-text-muted select-none">
       <div className="flex flex-wrap items-center gap-3">
         {atajos.map((item) => (
           <button

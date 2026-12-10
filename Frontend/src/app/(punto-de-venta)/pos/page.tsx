@@ -30,6 +30,8 @@ import {
   PosAlertModal,
   PosHistorialDrawer,
   PosShortcutsBar,
+  PosContenedorCarrito,
+  PosBarraCarritoMovil,
   type FacturaDto,
   type ProductoPos,
 } from '@/features/facturacion';
@@ -112,6 +114,8 @@ export default function PosPage() {
   const [modalAlertaAbierto, setModalAlertaAbierto] = useState<boolean>(false);
   const [drawerHistorialAbierto, setDrawerHistorialAbierto] = useState<boolean>(false);
   const [catalogoKey, setCatalogoKey] = useState<number>(0);
+  // Hoja inferior del carrito en móvil (< md); en tablet/escritorio el carrito es una columna fija
+  const [carritoMovilAbierto, setCarritoMovilAbierto] = useState<boolean>(false);
   // Nombres de producto de la última venta cobrada (la factura devuelta por la API solo incluye productoId)
   const [nombresTicket, setNombresTicket] = useState<Record<string, string>>({});
   const [esTicketDeHistorial, setEsTicketDeHistorial] = useState<boolean>(false);
@@ -296,7 +300,7 @@ export default function PosPage() {
   const cajeroNombre = usuario.nombre || usuario.email.split('@')[0];
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-bg text-text font-sans relative">
+    <div className="h-dvh w-full overflow-hidden flex flex-col bg-bg text-text font-sans relative">
       {/* Marca de agua corporativa homologada con /admin-sucursal y /super-admin */}
       <MarcaDeAgua />
 
@@ -321,7 +325,7 @@ export default function PosPage() {
 
       {/* Aviso flotante de stock insuficiente */}
       {errorStock && (
-        <div className="mx-4 mt-2 px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/35 text-red-600 dark:text-red-300 text-xs flex items-center justify-between animate-in fade-in duration-150 relative z-20">
+        <div className="mx-3 sm:mx-4 mt-2 px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/35 text-red-600 dark:text-red-300 text-xs flex items-center justify-between animate-in fade-in duration-150 relative z-20">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{errorStock}</span>
@@ -330,7 +334,7 @@ export default function PosPage() {
             type="button"
             onClick={limpiarErrorStock}
             aria-label="Cerrar alerta de stock"
-            className="text-red-600 dark:text-red-300 hover:text-text ml-4 cursor-pointer"
+            className="text-red-600 dark:text-red-300 hover:text-text ml-4 cursor-pointer shrink-0 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:-my-2"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -338,8 +342,8 @@ export default function PosPage() {
       )}
 
       {/* 2. Área Central: Catálogo (Izquierda) + Carrito (Derecha) */}
-      <main className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto lg:overflow-hidden relative z-10 custom-scrollbar">
-        <div className="flex-1 min-h-[320px] lg:min-h-0 flex flex-col overflow-hidden">
+      <main className={`flex-1 min-h-0 flex flex-col md:flex-row gap-3 lg:gap-3.5 p-3 lg:p-3.5 overflow-hidden relative ${carritoMovilAbierto ? 'z-40' : 'z-10'}`}>
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
           <PosCatalogo
             key={catalogoKey}
             sucursalId={sucursalId}
@@ -353,21 +357,36 @@ export default function PosPage() {
           />
         </div>
 
+        <PosContenedorCarrito abierto={carritoMovilAbierto} onCerrar={() => setCarritoMovilAbierto(false)}>
         <PosCarrito
           items={items}
           cliente={clienteSeleccionado}
           onAbrirModalCliente={() => {
+            setCarritoMovilAbierto(false);
             limpiarErrorClientes();
             setModalClienteAbierto(true);
           }}
           onActualizarCantidad={actualizarCantidad}
           onEliminarItem={eliminarItem}
           onLimpiarCarrito={limpiarCarrito}
-          onIniciarCobro={handleIniciarCobro}
+          onIniciarCobro={() => {
+            setCarritoMovilAbierto(false);
+            handleIniciarCobro();
+          }}
           totales={totales}
           tieneTurnoAbierto={tieneTurnoAbierto}
         />
+        </PosContenedorCarrito>
       </main>
+
+      {/* Barra inferior del carrito en móvil (< md) */}
+      <PosBarraCarritoMovil
+        cantidadArticulos={totales.cantidadArticulos}
+        total={totales.total}
+        tieneItems={totales.tieneItems}
+        onAbrirCarrito={() => setCarritoMovilAbierto(true)}
+        onCobrar={handleIniciarCobro}
+      />
 
       {/* 3. Barra Inferior de Atajos */}
       <PosShortcutsBar

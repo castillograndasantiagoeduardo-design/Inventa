@@ -184,7 +184,7 @@ export function PosCatalogo({
             <button
               type="button"
               onClick={onAbrirModalTurno}
-              className="btn-3d btn-3d-panel px-3 py-1 text-[11px] font-semibold shrink-0 cursor-pointer"
+              className="btn-3d btn-3d-panel px-3 py-1 pointer-coarse:min-h-11 text-[11px] font-semibold shrink-0 cursor-pointer"
             >
               Abrir Turno
             </button>
@@ -203,7 +203,7 @@ export function PosCatalogo({
             type="button"
             onClick={() => setAlertaProductoInactivo(null)}
             aria-label="Cerrar aviso"
-            className="text-red-600 dark:text-red-300 hover:text-text font-bold px-1.5 cursor-pointer shrink-0"
+            className="text-red-600 dark:text-red-300 hover:text-text font-bold px-1.5 cursor-pointer shrink-0 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:-my-2"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -222,7 +222,7 @@ export function PosCatalogo({
               onChange={(e) => setBusqueda(e.target.value)}
               onKeyDown={handleKeyDownBusqueda}
               placeholder="Escanear código de barras / SKU o escribir nombre del producto... [F2]"
-              className="panel-input pl-10 pr-20 py-2.5 rounded-xl text-sm"
+              className="panel-input pl-10 pr-20 py-2.5 pointer-coarse:py-3 rounded-xl text-base sm:text-sm"
             />
             {busqueda && (
               <button
@@ -238,7 +238,7 @@ export function PosCatalogo({
           <button
             type="button"
             onClick={() => void cargarCatalogo()}
-            className="px-3.5 py-2.5 rounded-xl superficie-control text-xs font-medium text-text transition-colors cursor-pointer shrink-0"
+            className="px-3.5 py-2.5 pointer-coarse:min-h-11 rounded-xl superficie-control text-xs font-medium text-text transition-colors cursor-pointer shrink-0"
           >
             Actualizar Stock
           </button>
@@ -250,7 +250,7 @@ export function PosCatalogo({
             <button
               type="button"
               onClick={() => setCategoriaActiva('TODAS')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+              className={`px-3 py-1 pointer-coarse:min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
                 categoriaActiva === 'TODAS'
                   ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                   : 'superficie-control text-text-muted hover:text-text'
@@ -264,7 +264,7 @@ export function PosCatalogo({
                 key={cat.nombre}
                 type="button"
                 onClick={() => setCategoriaActiva(cat.nombre)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1 pointer-coarse:min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
                   categoriaActiva === cat.nombre
                     ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                     : 'superficie-control text-text-muted hover:text-text'
@@ -278,7 +278,7 @@ export function PosCatalogo({
               <button
                 type="button"
                 onClick={() => setCategoriaActiva('SIN_CATEGORIA')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1 pointer-coarse:min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer shrink-0 ${
                   categoriaActiva === 'SIN_CATEGORIA'
                     ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                     : 'superficie-control text-text-muted hover:text-text'
@@ -309,9 +309,9 @@ export function PosCatalogo({
       )}
 
       {/* Grilla de Productos */}
-      <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 custom-scrollbar">
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="h-32 rounded-2xl vidrio animate-pulse p-3.5" />
             ))}
@@ -325,7 +325,7 @@ export function PosCatalogo({
             />
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
             {productosFiltrados.map((prod) => {
               const sinStock = prod.stockActual <= 0;
               const stockBajo = prod.stockActual > 0 && prod.stockActual <= 5;

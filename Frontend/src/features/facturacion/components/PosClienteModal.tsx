@@ -121,7 +121,7 @@ export function PosClienteModal({
             setErrorCrear(null);
             setModoCrear(!modoCrear);
           }}
-          className="px-3 py-1.5 rounded-xl superficie-control hover:border-brand-500/35 text-xs font-semibold text-brand-600 dark:text-brand-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="px-3 py-1.5 pointer-coarse:min-h-11 rounded-xl superficie-control hover:border-brand-500/35 text-xs font-semibold text-brand-600 dark:text-brand-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           {modoCrear ? (
             <>
@@ -172,7 +172,7 @@ export function PosClienteModal({
               onChange={(e) => onCambiarTerminoBusqueda(e.target.value)}
               placeholder="Buscar por cédula, NIT, nombre o razón social..."
               autoFocus
-              className="panel-input pl-10 pr-4 py-2.5 text-xs"
+              className="panel-input pl-10 pr-4 py-2.5 pointer-coarse:py-3 text-base sm:text-xs"
             />
           </div>
 

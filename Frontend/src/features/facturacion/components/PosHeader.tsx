@@ -84,27 +84,27 @@ export function PosHeader({
     : null;
 
   return (
-    <header className="w-full px-4 sm:px-5 py-2.5 vidrio-fuerte border-b border-border flex flex-wrap items-center justify-between gap-3 select-none relative z-30">
+    <header className="w-full px-4 sm:px-5 py-2.5 vidrio-fuerte border-b border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-2 select-none relative z-30">
       {/* Lado Izquierdo: Identidad Inventa POS + Sede */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2.5">
-          <AvatarMarca className="w-9 h-9 rounded-xl bg-brand-600 text-btn-primario-texto flex items-center justify-center font-titulos font-bold text-lg shadow-md">
+      <div className="flex items-center gap-3 min-w-0 max-w-full">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <AvatarMarca className="w-9 h-9 rounded-xl bg-brand-600 text-btn-primario-texto flex items-center justify-center font-titulos font-bold text-lg shadow-md shrink-0">
             I
           </AvatarMarca>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-titulos text-base font-bold tracking-tight text-text uppercase">
                 INVENTA <span className="text-brand-500">POS</span>
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/30">
+              <span className="hidden sm:inline text-[10px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/30">
                 Terminal Caja
               </span>
             </div>
-            <p className="text-xs text-text-muted flex items-center gap-1.5">
+            <p className="text-xs text-text-muted flex items-center gap-1.5 min-w-0">
               <Building2 className="w-3 h-3 text-brand-500 shrink-0" />
-              <span className="font-medium text-text">{sucursalNombre}</span>
+              <span className="font-medium text-text truncate">{sucursalNombre}</span>
               <span>·</span>
-              <span>Operador: {cajeroNombre}</span>
+              <span className="truncate">Operador: {cajeroNombre}</span>
             </p>
           </div>
         </div>
@@ -165,7 +165,7 @@ export function PosHeader({
         <button
           type="button"
           onClick={alternarModo}
-          className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer"
+          className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           title={modo === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           aria-label="Cambiar tema de color"
         >
@@ -180,8 +180,9 @@ export function PosHeader({
         <button
           type="button"
           onClick={onAbrirHistorial}
-          className="px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text transition-colors flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text transition-colors flex items-center justify-center gap-1.5 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           title="Ver facturas emitidas en el turno (F8)"
+          aria-label="Facturas emitidas"
         >
           <ReceiptText className="w-3.5 h-3.5 text-brand-500" />
           <span className="hidden md:inline">Facturas</span>
@@ -192,8 +193,9 @@ export function PosHeader({
         <button
           type="button"
           onClick={onAbrirAlertaAdmin}
-          className="px-3 py-1.5 rounded-xl superficie-control hover:border-brand-500/40 text-xs font-medium text-text hover:text-brand-600 dark:hover:text-brand-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-xl superficie-control hover:border-brand-500/40 text-xs font-medium text-text hover:text-brand-600 dark:hover:text-brand-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           title="Enviar alerta operativa al Administrador de Sucursal (F9)"
+          aria-label="Alertar al administrador"
         >
           <Bell className="w-3.5 h-3.5 text-brand-500" />
           <span className="hidden md:inline">Alertar</span>
@@ -204,7 +206,7 @@ export function PosHeader({
         <button
           type="button"
           onClick={onAbrirModalTurno}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap pointer-coarse:min-h-11 ${
             tieneTurno
               ? 'bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-300 border border-red-500/30'
               : 'btn-3d btn-3d-panel'
@@ -227,8 +229,9 @@ export function PosHeader({
         <button
           type="button"
           onClick={onLogout}
-          className="px-2.5 py-1.5 rounded-xl superficie-control hover:bg-red-500/15 hover:text-red-500 hover:border-red-500/30 text-xs text-text-muted transition-colors cursor-pointer inline-flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-xl superficie-control hover:bg-red-500/15 hover:text-red-500 hover:border-red-500/30 text-xs text-text-muted transition-colors cursor-pointer inline-flex items-center justify-center gap-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           title="Cerrar sesión"
+          aria-label="Cerrar sesión"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Salir</span>
