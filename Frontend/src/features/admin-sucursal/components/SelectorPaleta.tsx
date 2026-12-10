@@ -326,7 +326,7 @@ export function SelectorPaleta() {
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setAbierto(!abierto)}
         data-muestra={paletaActiva}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer ${
+        className={`flex items-center justify-center gap-2 px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-xl text-xs font-medium transition-colors duration-150 cursor-pointer ${
           abierto
             ? 'bg-brand-600/15 border border-brand-500/40 text-text'
             : 'superficie-control text-text'
@@ -357,7 +357,7 @@ export function SelectorPaleta() {
       {/* Panel Apariencia del dashboard (vista única sin pestañas) */}
       {abierto && (
         <div
-          className="absolute right-0 mt-2.5 w-80 sm:w-[410px] max-h-[calc(100vh-88px)] overflow-y-auto vidrio-popover p-4 space-y-3.5 text-xs z-50 shadow-2xl"
+          className="fixed inset-x-4 top-24 max-h-[calc(100dvh-7rem)] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2.5 sm:w-[410px] sm:max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain vidrio-popover p-4 space-y-3.5 text-xs z-50 shadow-2xl"
           role="dialog"
           aria-label="Apariencia del dashboard"
         >
@@ -372,7 +372,7 @@ export function SelectorPaleta() {
             <button
               type="button"
               onClick={() => setAbierto(false)}
-              className="p-1 rounded-lg text-text-muted hover:text-text superficie-control transition-colors cursor-pointer"
+              className="p-1 rounded-lg text-text-muted hover:text-text superficie-control transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center"
               aria-label="Cerrar panel de apariencia"
             >
               <X className="w-4 h-4" />
