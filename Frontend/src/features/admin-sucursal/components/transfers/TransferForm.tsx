@@ -199,7 +199,7 @@ export function TransferForm({
               type="button"
               onClick={limpiarMensajesError}
               aria-label="Cerrar mensaje de error"
-              className="text-red-600 dark:text-red-300 hover:text-text cursor-pointer shrink-0"
+              className="text-red-600 dark:text-red-300 hover:text-text cursor-pointer shrink-0 pointer-coarse:min-h-11"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -303,7 +303,7 @@ export function TransferForm({
                 type="button"
                 onClick={() => setBusquedaProducto('')}
                 aria-label="Limpiar búsqueda de producto"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer pointer-coarse:min-h-11"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -337,7 +337,7 @@ export function TransferForm({
                       limpiarMensajesError();
                       setProductoId(prod.id);
                     }}
-                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    className={`pointer-coarse:min-h-11 w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                       seleccionado
                         ? 'bg-brand-500/15 text-text'
                         : 'hover:bg-brand-500/5 text-text'
@@ -537,7 +537,7 @@ export function TransferForm({
               limpiarMensajesError();
             }}
             disabled={isSubmitting}
-            className="btn-3d btn-3d-neutro px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"
+            className="btn-3d btn-3d-neutro px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
           >
             Limpiar
           </button>
@@ -545,7 +545,7 @@ export function TransferForm({
           <button
             type="submit"
             disabled={!formularioListo}
-            className={`px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-all ${
+            className={`pointer-coarse:min-h-11 px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-all ${
               formularioListo
                 ? 'btn-3d btn-3d-panel cursor-pointer'
                 : 'superficie-control text-text-muted cursor-not-allowed opacity-60'

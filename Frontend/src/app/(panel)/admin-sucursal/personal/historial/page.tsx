@@ -84,7 +84,7 @@ function ShiftHistoryView() {
               <button
                 type="button"
                 onClick={limpiarFiltros}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/10 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/10 transition-colors pointer-coarse:min-h-11"
               >
                 Limpiar filtros
               </button>

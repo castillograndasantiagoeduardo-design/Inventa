@@ -200,7 +200,7 @@ export function AbonoCreditoDirectoModal({
               <span className="text-[11px] font-semibold text-text block">
                 Cruce de Retenciones Practicadas por el Cliente (Opcional)
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="block text-[10px] text-text-muted mb-1">ReteFuente</label>
                   <input
@@ -248,14 +248,14 @@ export function AbonoCreditoDirectoModal({
             type="button"
             disabled={enviando}
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-text-muted hover:text-text font-medium cursor-pointer"
+            className="px-4 py-2 rounded-xl text-text-muted hover:text-text font-medium cursor-pointer pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando || creditos.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium disabled:opacity-50 cursor-pointer pointer-coarse:min-h-11"
           >
             {enviando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wallet className="w-3.5 h-3.5" />}
             <span>{enviando ? 'Aplicando...' : 'Aplicar abono'}</span>

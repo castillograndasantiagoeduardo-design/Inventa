@@ -129,7 +129,7 @@ export function EditEmployeeModal({
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 required
-                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341]"
+                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341] pointer-coarse:min-h-11 max-sm:text-base"
               />
             </div>
 
@@ -142,7 +142,7 @@ export function EditEmployeeModal({
                 value={cargo}
                 onChange={(e) => setCargo(e.target.value)}
                 placeholder="Ej. Cajero Principal, Bodeguero"
-                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341]"
+                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341] pointer-coarse:min-h-11 max-sm:text-base"
               />
             </div>
           </div>
@@ -158,7 +158,7 @@ export function EditEmployeeModal({
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
                 placeholder="Ej. +57 300 123 4567"
-                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341]"
+                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341] pointer-coarse:min-h-11 max-sm:text-base"
               />
             </div>
 
@@ -171,7 +171,7 @@ export function EditEmployeeModal({
                 value={direccion}
                 onChange={(e) => setDireccion(e.target.value)}
                 placeholder="Ej. Carrera 15 # 45-20"
-                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341]"
+                className="w-full h-10 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#e3b341] pointer-coarse:min-h-11 max-sm:text-base"
               />
             </div>
           </div>
@@ -187,7 +187,7 @@ export function EditEmployeeModal({
             <button
               type="button"
               onClick={() => setIsActive(!isActive)}
-              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              className={`pointer-coarse:min-h-11 pointer-coarse:min-w-11 relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                 isActive ? 'bg-[#10b981]' : 'bg-slate-700'
               }`}
             >
@@ -205,7 +205,7 @@ export function EditEmployeeModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs rounded-xl border border-white/20 text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs rounded-xl border border-white/20 text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer pointer-coarse:min-h-11"
             >
               Cancelar
             </button>

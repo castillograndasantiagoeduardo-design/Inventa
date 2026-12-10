@@ -93,7 +93,7 @@ export function BranchKardexModal({
           <button
             type="button"
             onClick={handleDescargarCsv}
-            className="px-3.5 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer flex items-center gap-1.5 pointer-coarse:min-h-11"
           >
             <span>📥</span>
             <span>Descargar CSV</span>
@@ -101,7 +101,7 @@ export function BranchKardexModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
           >
             Cerrar
           </button>

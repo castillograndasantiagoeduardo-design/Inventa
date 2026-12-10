@@ -114,7 +114,7 @@ export function OpenShiftModal({
               value={fondoInicial}
               onChange={(e) => setFondoInicial(e.target.value !== '' ? Number(e.target.value) : '')}
               required
-              className="w-full h-11 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-sm text-white focus:outline-none focus:border-[#e3b341] font-mono font-bold"
+              className="w-full h-11 px-3 rounded-xl bg-[#09132b] border border-white/[0.1] text-sm text-white focus:outline-none focus:border-[#e3b341] font-mono font-bold pointer-coarse:min-h-11 max-sm:text-base"
             />
             <span className="text-[11px] text-slate-400 mt-1 block">
               Valor configurado: {formatCOP(typeof fondoInicial === 'number' ? fondoInicial : 0)}
@@ -134,7 +134,7 @@ export function OpenShiftModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs rounded-xl border border-white/20 text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs rounded-xl border border-white/20 text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer pointer-coarse:min-h-11"
             >
               Cancelar
             </button>

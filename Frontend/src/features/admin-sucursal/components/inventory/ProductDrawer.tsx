@@ -185,7 +185,7 @@ export function ProductDrawer({
                         setNuevoMinimo(String(stockMinimoActual));
                         setEditandoMinimo(true);
                       }}
-                      className="text-[11px] text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 underline cursor-pointer"
+                      className="text-[11px] text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 underline cursor-pointer pointer-coarse:min-h-11"
                     >
                       Editar
                     </button>
@@ -203,7 +203,7 @@ export function ProductDrawer({
                     <button
                       type="submit"
                       disabled={guardandoMinimo}
-                      className="px-2 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="px-2 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                     >
                       OK
                     </button>
@@ -214,7 +214,7 @@ export function ProductDrawer({
                         setNuevoMinimo(String(stockMinimoActual));
                         setErrorMinimo(null);
                       }}
-                      className="px-2 h-8 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-xs cursor-pointer"
+                      className="px-2 h-8 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-xs cursor-pointer pointer-coarse:min-h-11"
                     >
                       ✕
                     </button>
@@ -291,7 +291,7 @@ export function ProductDrawer({
               <button
                 type="button"
                 onClick={() => onVerKardex(producto)}
-                className="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-medium cursor-pointer"
+                className="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 font-medium cursor-pointer pointer-coarse:min-h-11"
               >
                 Ver todo el Kardex →
               </button>
@@ -349,14 +349,14 @@ export function ProductDrawer({
             <button
               type="button"
               onClick={() => onVerHistorialPrecios(producto)}
-              className="py-2 px-3 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer text-center"
+              className="py-2 px-3 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer text-center pointer-coarse:min-h-11"
             >
               Historial precios
             </button>
             <button
               type="button"
               onClick={() => onVerKardex(producto)}
-              className="py-2 px-3 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer text-center"
+              className="py-2 px-3 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer text-center pointer-coarse:min-h-11"
             >
               Ver Kardex
             </button>
@@ -366,7 +366,7 @@ export function ProductDrawer({
               <button
                 type="button"
                 onClick={() => onCambiarEstado(producto, !producto.isActive)}
-                className={`flex-1 py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer text-center ${
+                className={`pointer-coarse:min-h-11 flex-1 py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer text-center ${
                   producto.isActive
                     ? 'border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20'
                     : 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
@@ -378,7 +378,7 @@ export function ProductDrawer({
             <button
               type="button"
               onClick={() => onEditar(producto)}
-              className="flex-1 py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer text-center shadow-lg shadow-rose-500/20"
+              className="flex-1 py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer text-center shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
             >
               Editar producto
             </button>

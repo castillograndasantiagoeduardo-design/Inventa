@@ -122,7 +122,7 @@ export function ImportProductsModal({
           <button
             type="button"
             onClick={handleDescargarPlantilla}
-            className="text-xs text-rose-400 hover:text-rose-300 underline font-medium cursor-pointer"
+            className="text-xs text-rose-400 hover:text-rose-300 underline font-medium cursor-pointer pointer-coarse:min-h-11"
           >
             Descargar plantilla de ejemplo
           </button>
@@ -131,7 +131,7 @@ export function ImportProductsModal({
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40"
+              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
             >
               {resultado ? 'Finalizar' : 'Cancelar'}
             </button>
@@ -140,7 +140,7 @@ export function ImportProductsModal({
                 type="button"
                 onClick={handleSubmit}
                 disabled={!file || isSubmitting}
-                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20"
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
               >
                 {isSubmitting ? 'Importando...' : 'Iniciar importación'}
               </button>

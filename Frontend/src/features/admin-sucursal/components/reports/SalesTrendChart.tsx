@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { formatCOP } from '@/lib/format/moneda';
 import type { PuntoSerieTemporalDto } from '../../types/branch-reports.types';
 import { Table, Eye, EyeOff } from 'lucide-react';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface SalesTrendChartProps {
   serie: PuntoSerieTemporalDto[];
@@ -96,7 +97,7 @@ export function SalesTrendChart({
         <button
           type="button"
           onClick={() => setMostrarTabla(!mostrarTabla)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text hover:text-brand-500 font-sans transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text hover:text-brand-500 font-sans transition-all pointer-coarse:min-h-11"
           aria-label={mostrarTabla ? 'Ocultar tabla de datos' : 'Ver tabla de datos accesible'}
         >
           {mostrarTabla ? <EyeOff className="w-3.5 h-3.5" /> : <Table className="w-3.5 h-3.5" />}
@@ -222,7 +223,7 @@ export function SalesTrendChart({
 
       {/* Tabla accesible de soporte */}
       {mostrarTabla && (
-        <div className="mt-4 pt-4 border-t border-border overflow-x-auto">
+        <TablaDesplazable etiqueta="Tendencia de ventas por día" className="mt-4 pt-4 border-t border-border">
           <table className="w-full text-xs font-sans text-left">
             <thead>
               <tr className="border-b border-border/80 text-text-muted uppercase text-[10px] tracking-wider">
@@ -241,7 +242,7 @@ export function SalesTrendChart({
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaDesplazable>
       )}
     </div>
   );

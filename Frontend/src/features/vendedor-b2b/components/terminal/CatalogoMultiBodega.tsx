@@ -57,7 +57,7 @@ export function CatalogoMultiBodega({
               <button
                 type="button"
                 onClick={() => setFiltros((prev) => ({ ...prev, texto: '' }))}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text p-1 cursor-pointer pointer-coarse:min-h-11"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text p-1 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 title="Limpiar búsqueda"
               >
                 <X className="w-3.5 h-3.5" />

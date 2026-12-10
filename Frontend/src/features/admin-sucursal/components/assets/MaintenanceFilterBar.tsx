@@ -36,7 +36,7 @@ export function MaintenanceFilterBar({
           <button
             type="button"
             onClick={() => onCambiarEstado('todos')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            className={`pointer-coarse:min-h-11 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
               estado === 'todos'
                 ? 'bg-white text-neutral-900 shadow-sm'
                 : 'text-neutral-400 hover:text-white'
@@ -47,7 +47,7 @@ export function MaintenanceFilterBar({
           <button
             type="button"
             onClick={() => onCambiarEstado('en_curso')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            className={`pointer-coarse:min-h-11 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
               estado === 'en_curso'
                 ? 'bg-amber-400 text-neutral-950 shadow-sm'
                 : 'text-neutral-400 hover:text-white'
@@ -58,7 +58,7 @@ export function MaintenanceFilterBar({
           <button
             type="button"
             onClick={() => onCambiarEstado('finalizado')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            className={`pointer-coarse:min-h-11 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
               estado === 'finalizado'
                 ? 'bg-emerald-400 text-neutral-950 shadow-sm'
                 : 'text-neutral-400 hover:text-white'
@@ -72,7 +72,7 @@ export function MaintenanceFilterBar({
         <select
           value={tipo ?? ''}
           onChange={(e) => onCambiarTipo(e.target.value)}
-          className="px-3 py-2 bg-neutral-900/50 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+          className="px-3 py-2 bg-neutral-900/50 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
         >
           <option value="" className="bg-neutral-900 text-neutral-200">Todos los tipos</option>
           <option value="preventivo" className="bg-neutral-900 text-neutral-200">Preventivo</option>
@@ -86,7 +86,7 @@ export function MaintenanceFilterBar({
             type="date"
             value={desde || ''}
             onChange={(e) => onCambiarFechas(e.target.value || null, hasta || null)}
-            className="font-mono text-xs text-neutral-200 bg-transparent focus:outline-none cursor-pointer"
+            className="font-mono text-xs text-neutral-200 bg-transparent focus:outline-none cursor-pointer pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
           />
           <span className="text-neutral-600 px-0.5">—</span>
           <span className="text-[11px] text-neutral-500 uppercase tracking-wider">Hasta</span>
@@ -94,7 +94,7 @@ export function MaintenanceFilterBar({
             type="date"
             value={hasta || ''}
             onChange={(e) => onCambiarFechas(desde || null, e.target.value || null)}
-            className="font-mono text-xs text-neutral-200 bg-transparent focus:outline-none cursor-pointer"
+            className="font-mono text-xs text-neutral-200 bg-transparent focus:outline-none cursor-pointer pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
           />
         </div>
 
@@ -103,7 +103,7 @@ export function MaintenanceFilterBar({
           <button
             type="button"
             onClick={onLimpiar}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 hover:bg-white/5 rounded-xl transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 hover:bg-white/5 rounded-xl transition-colors pointer-coarse:min-h-11"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -117,7 +117,7 @@ export function MaintenanceFilterBar({
       <button
         type="button"
         onClick={onNuevoMantenimiento}
-        className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-neutral-900 font-semibold text-sm rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all shadow-sm shrink-0"
+        className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-neutral-900 font-semibold text-sm rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all shadow-sm shrink-0 pointer-coarse:min-h-11"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 4v16m8-8H4" />

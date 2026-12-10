@@ -8,6 +8,7 @@ import type {
   MovimientoKardexItem,
   FiltrosKardexDTO,
 } from '../../types/branch-inventory.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface KardexViewProps {
   sucursalId: number;
@@ -137,7 +138,7 @@ export function KardexView({ sucursalId, productoIdInicial = '' }: KardexViewPro
                 key={r.id}
                 type="button"
                 onClick={() => handleRangoRapido(r.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   rangoRapido === r.id
                     ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20'
                     : 'superficie-control text-text-muted hover:text-text'
@@ -153,7 +154,7 @@ export function KardexView({ sucursalId, productoIdInicial = '' }: KardexViewPro
             type="button"
             onClick={handleExportarCsv}
             disabled={isExporting}
-            className="px-3.5 py-1.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5 pointer-coarse:min-h-11"
           >
             <span>📥</span>
             <span>{isExporting ? 'Exportando...' : 'Exportar Kardex (CSV)'}</span>
@@ -226,7 +227,7 @@ export function KardexView({ sucursalId, productoIdInicial = '' }: KardexViewPro
                 setRangoRapido('todos');
                 setPage(1);
               }}
-              className="text-xs text-rose-400 hover:text-rose-300 underline cursor-pointer"
+              className="text-xs text-rose-400 hover:text-rose-300 underline cursor-pointer pointer-coarse:min-h-11"
             >
               Limpiar filtros
             </button>
@@ -248,7 +249,7 @@ export function KardexView({ sucursalId, productoIdInicial = '' }: KardexViewPro
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Movimientos de Kardex">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-border text-text-muted uppercase tracking-wider text-[11px]">
@@ -312,7 +313,7 @@ export function KardexView({ sucursalId, productoIdInicial = '' }: KardexViewPro
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
 
         {total > limit && (

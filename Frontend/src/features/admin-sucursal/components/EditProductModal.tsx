@@ -121,7 +121,7 @@ export function EditProductModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -129,7 +129,7 @@ export function EditProductModal({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20"
+            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
           >
             {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
           </button>
@@ -152,7 +152,7 @@ export function EditProductModal({
               type="text"
               value={sku}
               disabled
-              className="w-full h-10 px-3 rounded-xl border border-border bg-black/5 dark:bg-white/5 text-text-muted font-mono text-xs cursor-not-allowed opacity-70"
+              className="w-full h-10 px-3 rounded-xl border border-border bg-black/5 dark:bg-white/5 text-text-muted font-mono text-xs cursor-not-allowed opacity-70 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -282,7 +282,7 @@ export function EditProductModal({
               <button
                 type="button"
                 onClick={() => setIsActive(!isActive)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                className={`pointer-coarse:min-h-11 pointer-coarse:min-w-11 relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                   isActive ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-white/20'
                 }`}
               >

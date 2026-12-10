@@ -26,6 +26,7 @@ import type {
   MovimientoTransferenciaItem,
 } from '../../types/branch-inventory.types';
 import type { RangoFechaTransferencia } from '../../hooks/useMovimientosTransferencia';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export interface TransferMovementsSectionProps {
   movimientos: MovimientoTransferenciaItem[];
@@ -137,7 +138,7 @@ export function TransferMovementsSection({
               type="button"
               onClick={onRecargar}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-brand-500 ${isLoading ? 'animate-spin' : ''}`}
@@ -162,7 +163,7 @@ export function TransferMovementsSection({
                       key={op.id}
                       type="button"
                       onClick={() => onCambiarDireccion(op.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                         activo
                           ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                           : 'text-text-muted hover:text-text'
@@ -187,7 +188,7 @@ export function TransferMovementsSection({
                       key={r.id}
                       type="button"
                       onClick={() => onCambiarRangoFecha(r.id)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      className={`pointer-coarse:min-h-11 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                         activo
                           ? 'bg-brand-500/15 text-brand-600 dark:text-brand-300'
                           : 'text-text-muted hover:text-text'
@@ -216,7 +217,7 @@ export function TransferMovementsSection({
                   type="button"
                   onClick={() => onCambiarBusqueda('')}
                   aria-label="Limpiar filtro de búsqueda"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer pointer-coarse:min-h-11"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -252,7 +253,7 @@ export function TransferMovementsSection({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <TablaDesplazable etiqueta="Movimientos de transferencia">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border text-[11px] font-medium uppercase tracking-wider text-text-muted bg-brand-500/[0.03]">
@@ -370,7 +371,7 @@ export function TransferMovementsSection({
                           <Link
                             href={kardexUrl}
                             title="Ver producto en Kardex general"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg superficie-control hover:border-brand-500/40 text-[11px] font-medium text-brand-600 dark:text-brand-300 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg superficie-control hover:border-brand-500/40 text-[11px] font-medium text-brand-600 dark:text-brand-300 transition-colors pointer-coarse:min-h-11"
                           >
                             <span>Kardex</span>
                             <ExternalLink className="w-3 h-3" />
@@ -381,7 +382,7 @@ export function TransferMovementsSection({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TablaDesplazable>
 
             {totalPages > 1 && (
               <Pagination

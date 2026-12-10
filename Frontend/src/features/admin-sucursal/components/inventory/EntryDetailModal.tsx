@@ -35,7 +35,7 @@ export function EntryDetailModal({
                 onClose();
                 onAnular(entrada);
               }}
-              className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold cursor-pointer border border-red-500/20"
+              className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold cursor-pointer border border-red-500/20 pointer-coarse:min-h-11"
             >
               Anular esta entrada
             </button>
@@ -43,7 +43,7 @@ export function EntryDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer ml-auto"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer ml-auto pointer-coarse:min-h-11"
           >
             Cerrar
           </button>

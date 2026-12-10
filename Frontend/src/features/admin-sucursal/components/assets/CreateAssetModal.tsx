@@ -89,7 +89,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -97,7 +97,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
             type="button"
             onClick={handleSubmit}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {guardando ? 'Guardando...' : 'Registrar activo'}
           </button>
@@ -111,7 +111,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
               Código / Placa *
@@ -122,7 +122,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
               value={codigoActivo}
               onChange={(e) => setCodigoActivo(e.target.value.toUpperCase())}
               placeholder="Ej. ACT-0042"
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -133,7 +133,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
             <select
               value={categoriaActivoId}
               onChange={(e) => setCategoriaActivoId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-200">Sin categoría</option>
               {categorias.map((c) => (
@@ -155,11 +155,11 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej. Laptop Dell Latitude 5420 i7"
-            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
               Valor de adquisición (COP)
@@ -171,7 +171,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
               value={valorAdquisicion}
               onChange={(e) => setValorAdquisicion(e.target.value)}
               placeholder="0"
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -183,7 +183,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
               type="date"
               value={fechaAdquisicion}
               onChange={(e) => setFechaAdquisicion(e.target.value)}
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
         </div>
@@ -195,7 +195,7 @@ export function CreateAssetModal({ open, onClose, onSubmit }: CreateAssetModalPr
           <select
             value={condicion}
             onChange={(e) => setCondicion(e.target.value)}
-            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           >
             <option value="Excelente" className="bg-neutral-900 text-neutral-200">Excelente</option>
             <option value="Bueno" className="bg-neutral-900 text-neutral-200">Bueno</option>

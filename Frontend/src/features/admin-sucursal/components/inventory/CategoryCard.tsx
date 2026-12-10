@@ -48,14 +48,14 @@ export function CategoryCard({ categoria, onEditar, onToggleEstado }: CategoryCa
         <button
           type="button"
           onClick={() => onEditar(categoria)}
-          className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-medium transition-colors cursor-pointer"
+          className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           Editar
         </button>
         <button
           type="button"
           onClick={() => onToggleEstado(categoria)}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
             isActive
               ? 'bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20'
               : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'

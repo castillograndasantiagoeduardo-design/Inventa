@@ -95,8 +95,7 @@ export function DateRangeFilter({ className = '' }: DateRangeFilterProps) {
                 key={p.id}
                 type="button"
                 onClick={() => seleccionarPreset(p.id)}
-                className={`
-                  px-3 py-1.5 rounded-lg text-xs font-sans transition-all
+                className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-lg text-xs font-sans transition-all
                   ${
                     isActive
                       ? 'bg-brand-600/20 text-brand-700 dark:text-slate-100 font-semibold border border-brand-600/40 shadow-xs'
@@ -122,7 +121,7 @@ export function DateRangeFilter({ className = '' }: DateRangeFilterProps) {
                 setPreset('personalizado');
                 aplicarRango(e.target.value, hasta, 'personalizado');
               }}
-              className="bg-transparent border-0 text-xs font-mono text-text focus:outline-none focus:ring-0 p-0"
+              className="bg-transparent border-0 text-xs font-mono text-text focus:outline-none focus:ring-0 p-0 pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
             />
             <span className="text-text-muted mx-1">al</span>
             <input
@@ -133,7 +132,7 @@ export function DateRangeFilter({ className = '' }: DateRangeFilterProps) {
                 setPreset('personalizado');
                 aplicarRango(desde, e.target.value, 'personalizado');
               }}
-              className="bg-transparent border-0 text-xs font-mono text-text focus:outline-none focus:ring-0 p-0"
+              className="bg-transparent border-0 text-xs font-mono text-text focus:outline-none focus:ring-0 p-0 pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
             />
           </div>
         </div>

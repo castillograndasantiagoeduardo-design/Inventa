@@ -49,7 +49,7 @@ export function Pagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label="Página anterior"
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           <span>Anterior</span>
@@ -60,7 +60,7 @@ export function Pagination({
           onClick={() => onPageChange(page + 1)}
           disabled={page >= safeTotalPages}
           aria-label="Página siguiente"
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           <span>Siguiente</span>
           <ChevronRight className="w-3.5 h-3.5" />

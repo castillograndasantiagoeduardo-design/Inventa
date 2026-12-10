@@ -63,7 +63,7 @@ export function AdministrativeCloseModal({
         type="button"
         onClick={onClose}
         disabled={guardando}
-        className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors disabled:opacity-50"
+        className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors disabled:opacity-50 pointer-coarse:min-h-11"
       >
         Cancelar
       </button>
@@ -72,7 +72,7 @@ export function AdministrativeCloseModal({
         type="button"
         onClick={handleSubmit}
         disabled={motivo.trim().length < 5 || !confirmado || guardando}
-        className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 disabled:bg-rose-950 disabled:text-white/40 disabled:border-transparent border border-rose-500/30 transition-all flex items-center gap-2 shadow-lg shadow-rose-950/40"
+        className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 disabled:bg-rose-950 disabled:text-white/40 disabled:border-transparent border border-rose-500/30 transition-all flex items-center gap-2 shadow-lg shadow-rose-950/40 pointer-coarse:min-h-11"
       >
         {guardando ? (
           <>
@@ -150,7 +150,7 @@ export function AdministrativeCloseModal({
               value={efectivoContado}
               onChange={(e) => setEfectivoContado(e.target.value)}
               placeholder="Deja vacío si el cierre es sin arqueo físico"
-              className="w-full pl-8 pr-4 py-2 bg-white/5 border border-white/10 rounded-xl text-sm font-mono text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="w-full pl-8 pr-4 py-2 bg-white/5 border border-white/10 rounded-xl text-sm font-mono text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-brand-500 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
           <p className="text-[11px] text-white/40 mt-1">

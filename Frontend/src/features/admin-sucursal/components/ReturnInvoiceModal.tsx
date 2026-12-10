@@ -15,6 +15,7 @@ import type {
   FacturaSede,
   RegistrarDevolucionPayload,
 } from '../types/branch-invoicing.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface ReturnInvoiceModalProps {
   open: boolean;
@@ -169,7 +170,7 @@ export function ReturnInvoiceModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer disabled:opacity-40"
+              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
             >
               Cancelar
             </button>
@@ -182,7 +183,7 @@ export function ReturnInvoiceModal({
                 (!devolverTodo && totalReembolsoEstimado <= 0) ||
                 !hayItemsDevolvibles
               }
-              className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg shadow-rose-500/20 transition-all cursor-pointer disabled:opacity-40"
+              className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-lg shadow-rose-500/20 transition-all cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
             >
               {isSubmitting ? 'Registrando...' : 'Confirmar devolución'}
             </button>
@@ -234,7 +235,8 @@ export function ReturnInvoiceModal({
               </span>
 
               <div className="rounded-xl border border-border overflow-hidden">
-                <table className="w-full text-left text-xs">
+                <TablaDesplazable etiqueta="Unidades a devolver por producto">
+                  <table className="w-full min-w-[460px] sm:min-w-0 text-left text-xs">
                   <thead>
                     <tr className="border-b border-border superficie-control text-text-muted text-[10px] uppercase font-mono">
                       <th scope="col" className="py-2.5 px-3">Producto</th>
@@ -293,7 +295,8 @@ export function ReturnInvoiceModal({
                       );
                     })}
                   </tbody>
-                </table>
+                  </table>
+                </TablaDesplazable>
               </div>
             </div>
 

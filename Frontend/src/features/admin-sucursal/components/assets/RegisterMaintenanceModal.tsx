@@ -120,7 +120,7 @@ export function RegisterMaintenanceModal({
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -128,7 +128,7 @@ export function RegisterMaintenanceModal({
             type="button"
             onClick={handleSubmit}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {guardando ? 'Guardando...' : 'Iniciar mantenimiento'}
           </button>
@@ -160,7 +160,7 @@ export function RegisterMaintenanceModal({
               required
               value={activoId}
               onChange={(e) => setActivoId(e.target.value)}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-400">Seleccionar activo...</option>
               {activosDisponibles.map((a) => (
@@ -172,7 +172,7 @@ export function RegisterMaintenanceModal({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
               Tipo de servicio *
@@ -180,7 +180,7 @@ export function RegisterMaintenanceModal({
             <select
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoMantenimiento)}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="preventivo" className="bg-neutral-900 text-neutral-200">Preventivo (Programado)</option>
               <option value="correctivo" className="bg-neutral-900 text-neutral-200">Correctivo (Reparación)</option>
@@ -194,7 +194,7 @@ export function RegisterMaintenanceModal({
             <select
               value={proveedorId}
               onChange={(e) => setProveedorId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-200">Interno / Sin proveedor</option>
               {proveedores.map((p) => (
@@ -206,7 +206,7 @@ export function RegisterMaintenanceModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
               Fecha de inicio *
@@ -216,7 +216,7 @@ export function RegisterMaintenanceModal({
               required
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -231,7 +231,7 @@ export function RegisterMaintenanceModal({
               value={costo}
               onChange={(e) => setCosto(e.target.value)}
               placeholder="0"
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
         </div>

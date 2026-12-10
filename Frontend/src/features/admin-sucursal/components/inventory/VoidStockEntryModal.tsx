@@ -68,7 +68,7 @@ export function VoidStockEntryModal({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -76,7 +76,7 @@ export function VoidStockEntryModal({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || motivo.trim().length < 5}
-            className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-red-500/20"
+            className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-red-500/20 pointer-coarse:min-h-11"
           >
             {isSubmitting ? 'Anulando...' : 'Confirmar anulación'}
           </button>

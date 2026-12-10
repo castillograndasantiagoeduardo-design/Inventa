@@ -58,7 +58,7 @@ export function TransferResultCard({
               type="button"
               onClick={onDismiss}
               aria-label="Cerrar resumen de transferencia"
-              className="w-8 h-8 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg superficie-control text-text-muted hover:text-text flex items-center justify-center cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <X className="w-4 h-4" />
             </button>
@@ -119,7 +119,7 @@ export function TransferResultCard({
           </span>
           <Link
             href={kardexHref}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl superficie-control hover:border-brand-500/40 text-xs font-semibold text-brand-600 dark:text-brand-300 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl superficie-control hover:border-brand-500/40 text-xs font-semibold text-brand-600 dark:text-brand-300 transition-colors pointer-coarse:min-h-11"
           >
             <span>Ver en Kardex de movimientos</span>
             <ExternalLink className="w-3.5 h-3.5" />

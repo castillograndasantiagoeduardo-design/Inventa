@@ -37,13 +37,13 @@ export function StaffFilterBar({
           value={busqueda}
           onChange={(e) => onBusquedaChange(e.target.value)}
           placeholder="Buscar por nombre, documento o cargo..."
-          className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-colors"
+          className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-colors pointer-coarse:min-h-11 max-sm:text-base"
         />
         {busqueda && (
           <button
             type="button"
             onClick={() => onBusquedaChange('')}
-            className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/40 hover:text-white"
+            className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/40 hover:text-white pointer-coarse:min-h-11"
             aria-label="Limpiar término de búsqueda"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -59,7 +59,7 @@ export function StaffFilterBar({
         <select
           value={cargo}
           onChange={(e) => onCargoChange(e.target.value)}
-          className="px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 transition-colors"
+          className="px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 transition-colors pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Filtrar por cargo o puesto"
         >
           <option value="" className="bg-slate-900 text-white">Todos los cargos</option>
@@ -74,7 +74,7 @@ export function StaffFilterBar({
         <select
           value={estado}
           onChange={(e) => onEstadoChange(e.target.value)}
-          className="px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 transition-colors"
+          className="px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 transition-colors pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Filtrar por estado del empleado"
         >
           <option value="" className="bg-slate-900 text-white">Todos los estados</option>
@@ -87,7 +87,7 @@ export function StaffFilterBar({
           <button
             type="button"
             onClick={onLimpiarFiltros}
-            className="px-3 py-2 rounded-lg text-xs font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5"
+            className="px-3 py-2 rounded-lg text-xs font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5 pointer-coarse:min-h-11"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

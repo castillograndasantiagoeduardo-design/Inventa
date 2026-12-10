@@ -54,7 +54,7 @@ function InventarioReportView() {
           type="button"
           onClick={descargarCsv}
           disabled={isDownloading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-btn-primario-texto text-xs font-sans font-medium transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-btn-primario-texto text-xs font-sans font-medium transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed pointer-coarse:min-h-11"
         >
           {isDownloading ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />

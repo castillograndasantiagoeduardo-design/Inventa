@@ -53,8 +53,7 @@ export function SectionTabs({
               key={tab.id}
               href={targetHref}
               aria-current={isActive ? 'page' : undefined}
-              className={`
-                inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl
+              className={`pointer-coarse:min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl
                 text-xs font-sans transition-all whitespace-nowrap select-none
                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60
                 ${

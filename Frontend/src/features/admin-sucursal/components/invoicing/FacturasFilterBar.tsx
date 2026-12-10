@@ -130,7 +130,7 @@ export function FacturasFilterBar({
               onChange={(e) => onChange({ desde: e.target.value })}
               disabled={disabled}
               aria-label="Fecha inicio"
-              className="bg-transparent text-xs text-text focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs text-text focus:outline-none cursor-pointer pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
             />
             <span className="text-text-muted">—</span>
             <input
@@ -139,7 +139,7 @@ export function FacturasFilterBar({
               onChange={(e) => onChange({ hasta: e.target.value })}
               disabled={disabled}
               aria-label="Fecha fin"
-              className="bg-transparent text-xs text-text focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs text-text focus:outline-none cursor-pointer pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
             />
           </div>
         </div>
@@ -151,7 +151,7 @@ export function FacturasFilterBar({
             onClick={onLimpiar}
             disabled={disabled}
             aria-label="Limpiar filtros"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-medium cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-medium cursor-pointer pointer-coarse:min-h-11"
           >
             <X size={14} aria-hidden="true" />
             <span>Limpiar</span>

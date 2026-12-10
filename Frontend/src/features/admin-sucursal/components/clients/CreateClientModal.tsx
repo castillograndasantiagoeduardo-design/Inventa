@@ -119,7 +119,7 @@ export function CreateClientModal({
                 setTipoCliente('B2C');
                 if (tipoDocumento === 'NIT') setTipoDocumento('CC');
               }}
-              className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+              className={`pointer-coarse:min-h-11 py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
                 tipoCliente === 'B2C'
                   ? 'bg-blue-500/20 border-blue-500/50 text-blue-200'
                   : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-white'
@@ -133,7 +133,7 @@ export function CreateClientModal({
                 setTipoCliente('B2B');
                 if (tipoDocumento === 'CC') setTipoDocumento('NIT');
               }}
-              className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
+              className={`pointer-coarse:min-h-11 py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
                 tipoCliente === 'B2B'
                   ? 'bg-purple-500/20 border-purple-500/50 text-purple-200'
                   : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-white'
@@ -153,7 +153,7 @@ export function CreateClientModal({
             <select
               value={tipoDocumento}
               onChange={(e) => setTipoDocumento(e.target.value as 'CC' | 'NIT')}
-              className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-[#e3b341]/60"
+              className="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-[#e3b341]/60 pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="CC" className="bg-[#1a0b16]">CC</option>
               <option value="NIT" className="bg-[#1a0b16]">NIT</option>
@@ -168,7 +168,7 @@ export function CreateClientModal({
               value={numeroDocumento}
               onChange={(e) => setNumeroDocumento(e.target.value)}
               placeholder="Ej: 900123456-1"
-              className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white font-mono text-sm focus:outline-none ${
+              className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white font-mono text-sm focus:outline-none ${
                 errores.numeroDocumento
                   ? 'border-rose-500/60 focus:border-rose-500'
                   : 'border-white/10 focus:border-[#e3b341]/60'
@@ -190,7 +190,7 @@ export function CreateClientModal({
             value={nombreRazonSocial}
             onChange={(e) => setNombreRazonSocial(e.target.value)}
             placeholder={tipoCliente === 'B2B' ? 'Distribuidora del Norte SAS' : 'Juan Pérez'}
-            className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+            className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
               errores.nombreRazonSocial
                 ? 'border-rose-500/60 focus:border-rose-500'
                 : 'border-white/10 focus:border-[#e3b341]/60'
@@ -202,7 +202,7 @@ export function CreateClientModal({
         </div>
 
         {/* Teléfono y Correo */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-mono uppercase text-slate-400 mb-1">
               Teléfono {tipoCliente === 'B2B' ? '*' : '(opcional)'}
@@ -212,7 +212,7 @@ export function CreateClientModal({
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
               placeholder="310 123 4567"
-              className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+              className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
                 errores.telefono
                   ? 'border-rose-500/60 focus:border-rose-500'
                   : 'border-white/10 focus:border-[#e3b341]/60'
@@ -231,7 +231,7 @@ export function CreateClientModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="contacto@empresa.com"
-              className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+              className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
                 errores.email
                   ? 'border-rose-500/60 focus:border-rose-500'
                   : 'border-white/10 focus:border-[#e3b341]/60'
@@ -253,7 +253,7 @@ export function CreateClientModal({
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
             placeholder="Calle 100 # 20-30, Oficina 401"
-            className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+            className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
               errores.direccion
                 ? 'border-rose-500/60 focus:border-rose-500'
                 : 'border-white/10 focus:border-[#e3b341]/60'
@@ -270,14 +270,14 @@ export function CreateClientModal({
             type="button"
             onClick={handleClose}
             disabled={enviando}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20"
+            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20 pointer-coarse:min-h-11"
           >
             {enviando && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{enviando ? 'Guardando...' : 'Crear cliente'}</span>

@@ -8,6 +8,7 @@ import type {
   EntradaMercanciaItem,
   ProveedorInventario,
 } from '../../types/branch-inventory.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface StockEntriesViewProps {
   sucursalId: number;
@@ -87,7 +88,7 @@ export function StockEntriesView({
                 setProveedorId('todos');
                 setPage(1);
               }}
-              className="text-xs text-rose-400 hover:text-rose-300 underline cursor-pointer"
+              className="text-xs text-rose-400 hover:text-rose-300 underline cursor-pointer pointer-coarse:min-h-11"
             >
               Quitar filtro
             </button>
@@ -97,7 +98,7 @@ export function StockEntriesView({
         <button
           type="button"
           onClick={onRegistrarEntrada}
-          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20"
+          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
         >
           <span>+</span>
           <span>Registrar entrada de mercancía</span>
@@ -119,7 +120,7 @@ export function StockEntriesView({
                 <button
                   type="button"
                   onClick={onRegistrarEntrada}
-                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
                 >
                   Registrar primera entrada
                 </button>
@@ -127,7 +128,7 @@ export function StockEntriesView({
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Entradas de mercancía">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-border text-text-muted uppercase tracking-wider text-[11px]">
@@ -171,14 +172,14 @@ export function StockEntriesView({
                         <button
                           type="button"
                           onClick={() => onVerDetalle(e)}
-                          className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-[11px] font-medium transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                         >
                           Detalle
                         </button>
                         <button
                           type="button"
                           onClick={() => onAnularEntrada(e)}
-                          className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 text-[11px] font-medium transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                         >
                           Anular
                         </button>
@@ -188,7 +189,7 @@ export function StockEntriesView({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
 
         {total > limit && (

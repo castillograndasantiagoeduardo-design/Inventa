@@ -146,7 +146,7 @@ export function EditClientModal({
             type="text"
             value={nombreRazonSocial}
             onChange={(e) => setNombreRazonSocial(e.target.value)}
-            className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+            className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
               errores.nombreRazonSocial
                 ? 'border-rose-500/60 focus:border-rose-500'
                 : 'border-white/10 focus:border-[#e3b341]/60'
@@ -158,7 +158,7 @@ export function EditClientModal({
         </div>
 
         {/* Teléfono y Correo */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-mono uppercase text-slate-400 mb-1">
               Teléfono {cliente.tipoCliente === 'B2B' ? '*' : '(opcional)'}
@@ -167,7 +167,7 @@ export function EditClientModal({
               type="text"
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
-              className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+              className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
                 errores.telefono
                   ? 'border-rose-500/60 focus:border-rose-500'
                   : 'border-white/10 focus:border-[#e3b341]/60'
@@ -185,7 +185,7 @@ export function EditClientModal({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+              className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
                 errores.email
                   ? 'border-rose-500/60 focus:border-rose-500'
                   : 'border-white/10 focus:border-[#e3b341]/60'
@@ -206,7 +206,7 @@ export function EditClientModal({
             type="text"
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
-            className={`w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
+            className={`pointer-coarse:min-h-11 max-sm:text-base w-full px-3 py-2 rounded-xl bg-white/[0.05] border text-white text-sm focus:outline-none ${
               errores.direccion
                 ? 'border-rose-500/60 focus:border-rose-500'
                 : 'border-white/10 focus:border-[#e3b341]/60'
@@ -223,14 +223,14 @@ export function EditClientModal({
             type="button"
             onClick={handleClose}
             disabled={enviando}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20"
+            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20 pointer-coarse:min-h-11"
           >
             {enviando && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{enviando ? 'Guardando...' : 'Guardar cambios'}</span>

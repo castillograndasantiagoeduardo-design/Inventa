@@ -43,7 +43,7 @@ export function ShiftCutDetailModal({
         type="button"
         onClick={handleImprimir}
         disabled={!corte || cargando}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors inline-flex items-center gap-1.5 disabled:opacity-40"
+        className="px-4 py-2 rounded-xl text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors inline-flex items-center gap-1.5 disabled:opacity-40 pointer-coarse:min-h-11"
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -54,7 +54,7 @@ export function ShiftCutDetailModal({
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+        className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors pointer-coarse:min-h-11"
       >
         Cerrar
       </button>

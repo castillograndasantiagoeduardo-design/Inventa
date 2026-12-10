@@ -8,6 +8,7 @@ import {
   obtenerNivelCredito,
   type ClienteDto,
 } from '../../types/branch-clients.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface ClientsTableProps {
   clientes: ClienteDto[];
@@ -25,7 +26,7 @@ export function ClientsTable({
   return (
     <div className="vidrio rounded-2xl border border-white/[0.08] overflow-hidden">
       {/* Vista de escritorio: Tabla semántica */}
-      <div className="hidden md:block overflow-x-auto">
+      <TablaDesplazable etiqueta="Directorio de clientes" className="hidden md:block">
         <table className="w-full text-left text-sm text-slate-300">
           <thead className="text-[11px] font-mono uppercase bg-white/[0.03] text-slate-400 border-b border-white/[0.06]">
             <tr>
@@ -161,7 +162,7 @@ export function ClientsTable({
                         onClick={() => onVerFicha(c)}
                         title="Ver ficha del cliente"
                         aria-label={`Ver ficha de ${c.nombreRazonSocial}`}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -173,7 +174,7 @@ export function ClientsTable({
                           onClick={() => onEditar(c)}
                           title="Editar cliente"
                           aria-label={`Editar ${c.nombreRazonSocial}`}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#e3b341] hover:bg-white/[0.08] transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#e3b341] hover:bg-white/[0.08] transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -186,7 +187,7 @@ export function ClientsTable({
                           onClick={() => onGestionarCredito(c)}
                           title="Gestionar crédito corporativo"
                           aria-label={`Gestionar crédito de ${c.nombreRazonSocial}`}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-white/[0.08] transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-white/[0.08] transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         >
                           <CreditCard className="w-4 h-4" />
                         </button>
@@ -198,7 +199,7 @@ export function ClientsTable({
             })}
           </tbody>
         </table>
-      </div>
+      </TablaDesplazable>
 
       {/* Vista móvil: Tarjetas apiladas */}
       <div className="block md:hidden divide-y divide-white/[0.06]">
@@ -264,7 +265,7 @@ export function ClientsTable({
                 <button
                   type="button"
                   onClick={() => onVerFicha(c)}
-                  className="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10"
+                  className="px-3 py-1 rounded-lg text-xs font-medium text-slate-300 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 pointer-coarse:min-h-11"
                 >
                   Ver ficha
                 </button>
@@ -272,7 +273,7 @@ export function ClientsTable({
                   <button
                     type="button"
                     onClick={() => onEditar(c)}
-                    className="px-3 py-1 rounded-lg text-xs font-medium text-[#e3b341] bg-[#e3b341]/10 hover:bg-[#e3b341]/20 border border-[#e3b341]/30"
+                    className="px-3 py-1 rounded-lg text-xs font-medium text-[#e3b341] bg-[#e3b341]/10 hover:bg-[#e3b341]/20 border border-[#e3b341]/30 pointer-coarse:min-h-11"
                   >
                     Editar
                   </button>
@@ -281,7 +282,7 @@ export function ClientsTable({
                   <button
                     type="button"
                     onClick={() => onGestionarCredito(c)}
-                    className="px-3 py-1 rounded-lg text-xs font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
+                    className="px-3 py-1 rounded-lg text-xs font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 pointer-coarse:min-h-11"
                   >
                     Crédito
                   </button>

@@ -120,7 +120,7 @@ export function ErrorState({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-xl superficie-control text-xs font-sans font-medium text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.06] transition-colors cursor-pointer pointer-coarse:min-h-11"
           >
             <RefreshCw className="w-3.5 h-3.5 text-brand-500" />
             <span>{retryLabel}</span>

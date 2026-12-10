@@ -26,6 +26,7 @@ import { branchInvoicingService } from '../../api/branch-invoicing.service';
 import type { FacturaSede, DevolucionItemSede } from '../../types/branch-invoicing.types';
 import type { ResumenVentasDto } from '../../types/branch-reports.types';
 import { InvoiceDetailModal } from '../InvoiceDetailModal';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 export type SalesKpiDetailType =
   | 'total_vendido'
@@ -204,7 +205,7 @@ export function SalesKpiDetailModal({
     <button
       type="button"
       onClick={() => setFacturaDetalle(fac)}
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border superficie-control text-xs font-sans font-medium text-text hover:border-brand-500/40 hover:text-brand-500 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border superficie-control text-xs font-sans font-medium text-text hover:border-brand-500/40 hover:text-brand-500 transition-colors cursor-pointer pointer-coarse:min-h-11"
       title={`Inspeccionar comprobante ${fac.folioFormateado}`}
     >
       <Eye className="w-3.5 h-3.5" />
@@ -250,7 +251,7 @@ export function SalesKpiDetailModal({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <TablaDesplazable etiqueta="Detalle de comprobantes" className="rounded-xl border border-border overflow-hidden">
           <table className="w-full text-xs text-left font-sans">
             <thead>
               <tr className="border-b border-border bg-white/[0.02] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -319,7 +320,7 @@ export function SalesKpiDetailModal({
               </tr>
             </tfoot>
           </table>
-        </div>
+        </TablaDesplazable>
       )}
     </div>
   );
@@ -364,7 +365,7 @@ export function SalesKpiDetailModal({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <TablaDesplazable etiqueta="Detalle de comprobantes" className="rounded-xl border border-border overflow-hidden">
             <table className="w-full text-xs text-left font-sans">
               <thead>
                 <tr className="border-b border-border bg-white/[0.02] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -427,7 +428,7 @@ export function SalesKpiDetailModal({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </div>
     );
@@ -506,7 +507,7 @@ export function SalesKpiDetailModal({
 
         {/* Tabla de participación por factura */}
         {facturasEmitidas.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <TablaDesplazable etiqueta="Detalle de comprobantes" className="rounded-xl border border-border overflow-hidden">
             <table className="w-full text-xs text-left font-sans">
               <thead>
                 <tr className="border-b border-border bg-white/[0.02] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -554,7 +555,7 @@ export function SalesKpiDetailModal({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </div>
     );
@@ -590,7 +591,7 @@ export function SalesKpiDetailModal({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <TablaDesplazable etiqueta="Detalle de comprobantes" className="rounded-xl border border-border overflow-hidden">
             <table className="w-full text-xs text-left font-sans">
               <thead>
                 <tr className="border-b border-border bg-white/[0.02] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -644,7 +645,7 @@ export function SalesKpiDetailModal({
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </div>
     );
@@ -703,7 +704,7 @@ export function SalesKpiDetailModal({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <TablaDesplazable etiqueta="Detalle de comprobantes" className="rounded-xl border border-border overflow-hidden">
             <table className="w-full text-xs text-left font-sans">
               <thead>
                 <tr className="border-b border-border bg-white/[0.02] text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -772,7 +773,7 @@ export function SalesKpiDetailModal({
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </div>
     );
@@ -790,7 +791,7 @@ export function SalesKpiDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl superficie-control border border-border text-xs font-sans font-semibold text-text hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl superficie-control border border-border text-xs font-sans font-semibold text-text hover:bg-white/[0.06] transition-colors cursor-pointer pointer-coarse:min-h-11"
           >
             Cerrar desglose
           </button>
