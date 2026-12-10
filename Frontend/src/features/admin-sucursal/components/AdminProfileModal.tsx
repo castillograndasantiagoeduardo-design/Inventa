@@ -82,10 +82,10 @@ export function AdminProfileModal({
   const inicial = perfil?.nombre ? perfil.nombre.charAt(0).toUpperCase() : 'A';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg vidrio-popover text-text overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain custom-scrollbar pb-[env(safe-area-inset-bottom)] vidrio-popover rounded-t-2xl rounded-b-none sm:rounded-2xl text-text">
         {/* 1. Cabecera con Avatar de Identidad / Logo de Empresa y Rol */}
-        <div className="relative px-6 py-5 border-b border-border">
+        <div className="relative px-4 sm:px-6 py-5 border-b border-border">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <AvatarMarca className="h-12 w-12 rounded-xl bg-brand-600 text-btn-primario-texto flex items-center justify-center font-titulos font-bold text-lg shadow-sm shrink-0">
@@ -111,7 +111,7 @@ export function AdminProfileModal({
               onClick={onClose}
               disabled={isSubmitting}
               aria-label="Cerrar modal"
-              className="h-8 w-8 rounded-lg superficie-control text-text-muted hover:text-text transition-colors flex items-center justify-center cursor-pointer text-sm shrink-0"
+              className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 rounded-lg superficie-control text-text-muted hover:text-text transition-colors flex items-center justify-center cursor-pointer text-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
             >
               ✕
             </button>

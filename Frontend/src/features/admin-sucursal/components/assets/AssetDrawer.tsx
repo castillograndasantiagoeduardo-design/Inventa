@@ -94,7 +94,7 @@ export function AssetDrawer({
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
         <div className="w-screen max-w-md bg-neutral-900 border-l border-white/10 shadow-2xl flex flex-col">
           {/* Header */}
           <div className="p-6 border-b border-white/5 flex items-start justify-between bg-white/[0.02]">
@@ -112,7 +112,8 @@ export function AssetDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
+              aria-label="Cerrar panel lateral"
+              className="shrink-0 p-1.5 rounded-xl text-neutral-400 hover:text-white hover:bg-white/5 transition-colors inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

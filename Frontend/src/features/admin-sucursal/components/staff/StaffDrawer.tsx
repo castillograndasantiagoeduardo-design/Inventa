@@ -40,7 +40,7 @@ export function StaffDrawer({ empleado, onClose }: StaffDrawerProps) {
         aria-hidden="true"
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10 pointer-events-none">
         <div
           ref={drawerRef}
           className="w-screen max-w-md pointer-events-auto vidrio border-l border-white/10 flex flex-col shadow-2xl"
@@ -58,7 +58,7 @@ export function StaffDrawer({ empleado, onClose }: StaffDrawerProps) {
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+              className="shrink-0 p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               aria-label="Cerrar panel lateral"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

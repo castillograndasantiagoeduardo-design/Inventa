@@ -81,6 +81,8 @@ export function ModalVidrio({
       }
     };
     document.addEventListener('keydown', onKeyDown);
+    // Foco inicial en el diálogo para lectores de pantalla y navegación por teclado
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
@@ -92,7 +94,7 @@ export function ModalVidrio({
   if (!open || !mounted || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5">
       {/* Fondo difuminado accesible */}
       <div
         className="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-xs transition-opacity"
@@ -110,7 +112,7 @@ export function ModalVidrio({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`vidrio-popover relative w-full ${SIZE_CLASSES[size]} max-h-[90dvh] flex flex-col rounded-2xl outline-none shadow-2xl text-text font-sans overflow-hidden border border-border ${className}`}
+        className={`vidrio-popover relative w-full ${SIZE_CLASSES[size]} max-h-[92dvh] sm:max-h-[90dvh] flex flex-col rounded-t-2xl rounded-b-none sm:rounded-2xl outline-none pb-[env(safe-area-inset-bottom)] shadow-2xl text-text font-sans overflow-hidden border border-border ${className}`}
       >
         {/* Cabecera opcional */}
         {title && (
@@ -125,7 +127,7 @@ export function ModalVidrio({
               {description && (
                 <p
                   id={descriptionId}
-                  className="mt-0.5 text-xs font-sans font-medium text-text-muted truncate"
+                  className="mt-0.5 text-xs font-sans font-medium text-text-muted line-clamp-2 sm:line-clamp-none sm:truncate"
                 >
                   {description}
                 </p>
@@ -136,7 +138,7 @@ export function ModalVidrio({
               onClick={onClose}
               disabled={locked}
               aria-label="Cerrar modal"
-              className="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors shrink-0 cursor-pointer disabled:opacity-40"
+              className="p-1.5 -mr-1.5 -mt-0.5 rounded-lg text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors shrink-0 cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <X className="w-4 h-4" />
             </button>
@@ -145,14 +147,14 @@ export function ModalVidrio({
 
         {/* Cuerpo del Modal */}
         <div
-          className={`p-5 sm:p-6 overflow-y-auto flex-1 custom-scrollbar ${bodyClassName}`}
+          className={`p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 custom-scrollbar ${bodyClassName}`}
         >
           {children}
         </div>
 
         {/* Pie de acciones opcional */}
         {footer && (
-          <footer className="border-t border-border px-5 py-3.5 bg-black/[0.02] dark:bg-white/[0.02] shrink-0">
+          <footer className="border-t border-border px-4 sm:px-5 py-3.5 bg-black/[0.02] dark:bg-white/[0.02] shrink-0">
             {footer}
           </footer>
         )}

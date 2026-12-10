@@ -81,7 +81,7 @@ export function AsistenteQuickDrawer({
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar panel de consultas rápidas"
-            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text cursor-pointer inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
             <X className="w-4 h-4" />
           </button>
