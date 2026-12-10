@@ -26,7 +26,7 @@ terminar() {
   [[ -n "$API_PID" ]] && kill "$API_PID" 2>/dev/null
   [[ -n "$MCP_PID" ]] && kill "$MCP_PID" 2>/dev/null
   if [[ -n "$MYSQL_PID" ]] && kill -0 "$MYSQL_PID" 2>/dev/null; then
-    mysqladmin --socket="$SOCKET" -uroot shutdown 2>/dev/null || kill "$MYSQL_PID" 2>/dev/null
+    timeout 10 mysqladmin --socket="$SOCKET" -uroot shutdown 2>/dev/null || kill "$MYSQL_PID" 2>/dev/null
     wait "$MYSQL_PID" 2>/dev/null
   fi
 }
@@ -47,10 +47,21 @@ fi
 mkdir -p /var/run/mysqld && chown mysql:mysql /var/run/mysqld
 
 log "Arrancando MySQL..."
-mysqld --defaults-file="$CNF" &
+# La salida de mysqld va a la consola y también a un archivo para detectar "ready for connections"
+# sin depender de mysqladmin (en Render, `mysqladmin ping` llegó a quedarse colgado sin límite).
+MYSQLD_LOG=/tmp/mysqld-arranque.log
+: > "$MYSQLD_LOG"
+mysqld --defaults-file="$CNF" > >(tee -a "$MYSQLD_LOG") 2>&1 &
 MYSQL_PID=$!
-for i in $(seq 1 180); do
-  if mysqladmin --socket="$SOCKET" -uroot ping --silent 2>/dev/null; then
+
+mysql_responde() {
+  timeout 3 mysqladmin --socket="$SOCKET" -uroot --connect-timeout=2 ping --silent >/dev/null 2>&1
+}
+
+MYSQL_LISTO=0
+for i in $(seq 1 120); do
+  if grep -q 'ready for connections' "$MYSQLD_LOG" 2>/dev/null || mysql_responde; then
+    MYSQL_LISTO=1
     log "MySQL listo (${i}s)."
     break
   fi
@@ -60,13 +71,16 @@ for i in $(seq 1 180); do
     log "ERROR: mysqld terminó durante el arranque (código ${codigo_mysql}; 137 = SIGKILL, normalmente memoria agotada)"
     exit 1
   fi
+  (( i % 10 == 0 )) && log "Esperando a MySQL (${i}s)..."
   sleep 1
 done
-if ! mysqladmin --socket="$SOCKET" -uroot ping --silent 2>/dev/null; then
-  log "ERROR: MySQL no respondió en 180 s"
+if [[ "$MYSQL_LISTO" -ne 1 ]]; then
+  log "ERROR: MySQL no estuvo listo en 120 s"
   terminar
   exit 1
 fi
+# Solo diagnóstico: nunca bloquea el arranque de la API.
+if mysql_responde; then log "mysqladmin ping OK."; else log "AVISO: mysqladmin ping no respondió en 3 s (se continúa)."; fi
 
 cd "$BACKEND_DIR"
 
