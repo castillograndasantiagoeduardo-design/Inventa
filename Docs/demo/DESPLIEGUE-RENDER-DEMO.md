@@ -12,8 +12,8 @@ producción: los datos se reinician solos y las contraseñas son públicas.
 
 - **¿Por qué MySQL dentro del contenedor?** La base tiene 27+ triggers que son lógica de negocio
   (stock, anulaciones, crédito B2B, invalidación de tokens) y Render no ofrece MySQL administrado.
-- **¿Por qué `/backend`?** `onrender.com` es un sufijo público: `inventa-api.onrender.com` e
-  `inventa-web.onrender.com` son *sitios distintos* y no compartirían las cookies de sesión.
+- **¿Por qué `/backend`?** `onrender.com` es un sufijo público: `inventa-api-f9q5.onrender.com` e
+  `inventa-web-yaaw.onrender.com` son *sitios distintos* y no compartirían las cookies de sesión.
   Con el rewrite el navegador solo habla con la web y las cookies quedan en su dominio.
 - **Datos efímeros:** el disco del plan Free no persiste. Cada arranque (deploy, reinicio o
   despertar tras la suspensión) vuelve al estado sembrado. Es intencional: la demo siempre
@@ -35,12 +35,14 @@ Archivos: `render.yaml`, `deploy/render/` (`Dockerfile`, `my.cnf`, `inicializar-
 4. **Apply**. Espera los dos builds:
    - `inventa-api`: ~8–15 min (descarga MySQL y Deno, instala dependencias y siembra la base).
    - `inventa-web`: ~4–6 min.
-5. Comprueba las URL asignadas en el panel de cada servicio:
-   - Si son `https://inventa-api.onrender.com` y `https://inventa-web.onrender.com`, no hay nada más que hacer.
-   - Si Render asignó otro subdominio (nombre ocupado), edita:
+5. URLs asignadas por Render (ya configuradas en `render.yaml`):
+   - API: **https://inventa-api-f9q5.onrender.com**
+   - Web: **https://inventa-web-yaaw.onrender.com**
+   - Si alguna cambiara (servicio recreado), edita:
      - `inventa-web` → `API_ORIGIN` = URL real de la API → **Manual Deploy** (se lee al compilar).
      - `inventa-api` → `CORS_ORIGENES` y `FRONTEND_URL` = URL real de la web → **Manual Deploy**.
-6. Abre `https://<api>/health` → debe responder `Inventa API - OK`. Luego abre la web.
+6. Abre `https://inventa-api-f9q5.onrender.com/health` → debe responder `Inventa API - OK`.
+   Luego abre `https://inventa-web-yaaw.onrender.com`.
 
 ### Variables
 
@@ -50,11 +52,11 @@ Archivos: `render.yaml`, `deploy/render/` (`Dockerfile`, `my.cnf`, `inicializar-
 | inventa-api | `RESET_HMAC_SECRET` | generado | Secreto. |
 | inventa-api | `GEMINI_API_KEY` | manual | Secreto, opcional. |
 | inventa-api | `ENABLE_MCP` | `true` | `false` apaga el servidor MCP (ahorra ~130 MB; sin Asistente IA). |
-| inventa-api | `CORS_ORIGENES`, `FRONTEND_URL` | URL de la web | |
+| inventa-api | `CORS_ORIGENES`, `FRONTEND_URL` | `https://inventa-web-yaaw.onrender.com` | |
 | inventa-api | `LOGIN_MAX_INTENTOS_IP` | `1000` | Detrás del proxy todos comparten IP; evita bloquear a todo el público. |
 | inventa-api | `B2B_SANDBOX_SIMULADOR_ACTIVO` | `true` | Simulador de paso del tiempo (mora, RADIAN, Ley 2157). |
 | inventa-web | `NEXT_PUBLIC_API_URL` | `/backend` | |
-| inventa-web | `API_ORIGIN` | URL de la API | Se lee en el build. |
+| inventa-web | `API_ORIGIN` | `https://inventa-api-f9q5.onrender.com` | Se lee en el build. |
 | inventa-web | `NODE_VERSION` | `22` | |
 
 Ya vienen en la imagen (no hace falta tocarlas): `PORT=10000`, `NODE_ENV=production`,
@@ -81,7 +83,7 @@ clientes B2C y B2B (incluye los NIT de la Central de Riesgo simulada `900111111-
 
 - **Suspensión:** cada servicio se duerme tras 15 min sin tráfico. Al despertar, la API tarda
   ~1–2 min (Render + arranque de MySQL) y la web ~30–60 s. **Abre primero
-  `https://<api>/health`** y después la web, unos 5 minutos antes de presentar.
+  `https://inventa-api-f9q5.onrender.com/health`** y después la web, unos 5 minutos antes de presentar.
 - **Datos que se reinician:** todo lo que hagas durante la demo se pierde al reiniciar o al
   dormirse el servicio. Las fechas de las ventas sembradas son las del día del build: haz un
   **Manual Deploy de `inventa-api` la víspera** para que el dashboard muestre datos recientes.
@@ -147,7 +149,7 @@ NEXT_PUBLIC_API_URL=/backend npm run build && npm start`.
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
 | Login responde pero vuelve a `/acceso` | `API_ORIGIN` no coincide con la URL real de la API | Corrige `API_ORIGIN` en `inventa-web` y haz Manual Deploy |
-| Error 500/504 al primer clic | La API estaba dormida y el proxy de la web no esperó | Abre `https://<api>/health`, espera el OK y recarga |
+| Error 500/504 al primer clic | La API estaba dormida y el proxy de la web no esperó | Abre `https://inventa-api-f9q5.onrender.com/health`, espera el OK y recarga |
 | Reinicios frecuentes de `inventa-api` | Memoria (OOM) | `ENABLE_MCP=false` |
 | El asistente dice que falta la clave | `GEMINI_API_KEY` vacía | Configúrala en `inventa-api` |
 | Build de la API falla en `inicializar-bd` | Error al aplicar un `.sql` o un seed | El log del build muestra el archivo/seed exacto |
