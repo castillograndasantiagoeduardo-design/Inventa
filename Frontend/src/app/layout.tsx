@@ -1,66 +1,77 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Anton,
-  Archivo,
-  Bodoni_Moda,
-  Outfit,
-  Plus_Jakarta_Sans,
-  Inter,
-  IBM_Plex_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import { AuthProvider } from "@/features/autenticacion";
 import { SincronizadorAparienciaRuta } from "@/components/SincronizadorAparienciaRuta";
 import "./globals.css";
 
+// Fuentes servidas localmente desde los paquetes @fontsource (subset latin), sin depender
+// de Google Fonts en el build. Rutas relativas a este archivo (src/app/layout.tsx); next/font
+// exige valores literales en sus opciones, por eso las rutas van completas.
+
 // Títulos, encabezados y cifras KPI: Plus Jakarta Sans
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plusJakartaSans = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-plus-jakarta",
   display: "swap",
 });
 
 // Texto general / UI: Inter
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const inter = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
   variable: "--font-inter",
   display: "swap",
 });
 
 // Códigos, SKUs y consecutivos: IBM Plex Mono
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const ibmPlexMono = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
   variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
-const anton = Anton({
-  weight: "400",
-  subsets: ["latin"],
+const anton = localFont({
+  src: [{ path: "../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2", weight: "400", style: "normal" }],
   variable: "--font-anton",
   display: "swap",
 });
 
-const archivo = Archivo({
-  weight: ["900"],
-  subsets: ["latin"],
+const archivo = localFont({
+  src: [{ path: "../../node_modules/@fontsource/archivo/files/archivo-latin-900-normal.woff2", weight: "900", style: "normal" }],
   variable: "--font-archivo",
   display: "swap",
 });
 
-// Fuente base de toda la interfaz (sans geométrica), login incluido.
-const outfit = Outfit({
-  subsets: ["latin"],
+// Fuente base de toda la interfaz (sans geométrica), login incluido. Fuente variable (eje wght).
+const outfit = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
+      weight: "100 900",
+      style: "normal",
+    },
+  ],
   variable: "--font-ui",
   display: "swap",
 });
 
-const bodoni = Bodoni_Moda({
-  weight: ["400", "700"],
-  style: ["italic"],
-  subsets: ["latin"],
+const bodoni = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/bodoni-moda/files/bodoni-moda-latin-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "../../node_modules/@fontsource/bodoni-moda/files/bodoni-moda-latin-700-italic.woff2", weight: "700", style: "italic" },
+  ],
   variable: "--font-bodoni",
   display: "swap",
 });
