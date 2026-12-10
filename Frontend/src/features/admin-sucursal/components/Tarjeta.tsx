@@ -40,17 +40,17 @@ export const Tarjeta: React.FC<TarjetaProps> = ({
       {...props}
     >
       {tieneCabecera && (
-        <div className="px-5 sm:px-6 py-4 border-b border-border shrink-0">
-          <div className="flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-border shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {titulo && (
-              <h3 className="text-base font-titulos font-semibold text-text tracking-normal truncate">
+              <h3 className="min-w-0 max-w-full text-base font-titulos font-semibold text-text tracking-normal truncate">
                 {titulo}
               </h3>
             )}
-            {accion && <div className="shrink-0">{accion}</div>}
+            {accion && <div className="shrink-0 max-w-full">{accion}</div>}
           </div>
           {subtitulo && (
-            <p className="text-xs font-sans font-medium text-text-muted mt-1 truncate">
+            <p className="text-xs font-sans font-medium text-text-muted mt-1 line-clamp-2 sm:line-clamp-none sm:truncate">
               {subtitulo}
             </p>
           )}
@@ -62,7 +62,7 @@ export const Tarjeta: React.FC<TarjetaProps> = ({
             ? bodyClassName
             : sinRelleno
             ? 'flex-1 flex flex-col min-h-0'
-            : 'p-5 sm:p-6 flex-1 flex flex-col min-h-0'
+            : 'p-4 sm:p-6 flex-1 flex flex-col min-h-0'
         }
       >
         {children}

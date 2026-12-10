@@ -171,7 +171,7 @@ export function GraficoVentas({
           <button
             type="button"
             onClick={() => setTipoGrafico('barras')}
-            className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+            className={`px-3 py-1 pointer-coarse:min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer ${
               tipoGrafico === 'barras'
                 ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                 : 'text-text-muted hover:text-text'
@@ -182,7 +182,7 @@ export function GraficoVentas({
           <button
             type="button"
             onClick={() => setTipoGrafico('curva')}
-            className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+            className={`px-3 py-1 pointer-coarse:min-h-11 rounded-lg text-xs font-medium transition-all cursor-pointer ${
               tipoGrafico === 'curva'
                 ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                 : 'text-text-muted hover:text-text'
