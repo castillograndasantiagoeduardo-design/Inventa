@@ -10,6 +10,7 @@
 import React from 'react';
 import { Skeleton } from './Skeleton';
 import { Pagination } from './Pagination';
+import { DataTableTarjetas } from './DataTableTarjetas';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -25,6 +26,11 @@ export interface DataTableColumn<T> {
   sortable?: boolean;
   align?: 'left' | 'right' | 'center';
   className?: string;
+  /**
+   * Papel de la columna en la vista apilada móvil (`apilarEnMovil`):
+   * 'titulo' encabeza la tarjeta (por defecto la primera), 'acciones' va al pie y 'oculta' no se muestra.
+   */
+  movil?: 'titulo' | 'acciones' | 'oculta';
 }
 
 interface DataTableProps<T> {
@@ -41,6 +47,8 @@ interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
   caption?: string;
   compacta?: boolean;
+  /** En pantallas < sm muestra cada fila como tarjeta en lugar de la tabla con scroll horizontal. */
+  apilarEnMovil?: boolean;
 }
 
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const;
@@ -59,6 +67,7 @@ export function DataTable<T>({
   onPageChange,
   caption,
   compacta = false,
+  apilarEnMovil = false,
 }: DataTableProps<T>) {
   const alternarOrden = (key: string) => {
     if (!onSortChange) return;
@@ -68,7 +77,20 @@ export function DataTable<T>({
 
   return (
     <div className={compacta ? 'rounded-xl border border-border overflow-hidden' : 'panel-card overflow-hidden'}>
-      <div className="overflow-x-auto">
+      {apilarEnMovil && (
+        <div className="sm:hidden">
+          <DataTableTarjetas
+            columns={columns}
+            rows={rows}
+            rowKey={rowKey}
+            loading={loading}
+            sort={sort}
+            onSortChange={onSortChange}
+            caption={caption}
+          />
+        </div>
+      )}
+      <div className={`overflow-x-auto overscroll-x-contain ${apilarEnMovil ? 'hidden sm:block' : ''}`}>
         <table className={compacta ? 'w-full text-sm' : 'w-full min-w-[640px] text-sm'}>
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="bg-slate-900/3 dark:bg-white/3 text-[11px] uppercase tracking-wider text-text-muted font-sans">

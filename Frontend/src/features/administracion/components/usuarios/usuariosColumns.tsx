@@ -62,27 +62,28 @@ export function columnasUsuarios(o: Opciones): DataTableColumn<UsuarioGestionado
     },
     {
       key: 'acciones',
+      movil: 'acciones',
       header: 'Acciones',
       align: 'right',
       render: (u) => (
         <div className="flex flex-wrap justify-end gap-1">
           {o.puedeAsignarRoles && (
-            <button type="button" onClick={() => o.onRol(u)} className={`${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
+            <button type="button" onClick={() => o.onRol(u)} className={`pointer-coarse:min-h-11 ${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
               Rol
             </button>
           )}
           {o.puedeGestionar && (
             <>
-              <button type="button" onClick={() => o.onSucursales(u)} className={`${BTN} text-sky-600 dark:text-sky-300 hover:bg-sky-500/15`}>
+              <button type="button" onClick={() => o.onSucursales(u)} className={`pointer-coarse:min-h-11 ${BTN} text-sky-600 dark:text-sky-300 hover:bg-sky-500/15`}>
                 Sedes
               </button>
-              <button type="button" onClick={() => o.onPassword(u)} className={`${BTN} text-text-muted hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-text`}>
+              <button type="button" onClick={() => o.onPassword(u)} className={`pointer-coarse:min-h-11 ${BTN} text-text-muted hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-text`}>
                 Clave
               </button>
               <button
                 type="button"
                 onClick={() => o.onEstado(u)}
-                className={`${BTN} ${u.isActive ? 'text-red-600 dark:text-red-300 hover:bg-red-500/15' : 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/15'}`}
+                className={`pointer-coarse:min-h-11 ${BTN} ${u.isActive ? 'text-red-600 dark:text-red-300 hover:bg-red-500/15' : 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/15'}`}
               >
                 {u.isActive ? 'Desactivar' : 'Activar'}
               </button>

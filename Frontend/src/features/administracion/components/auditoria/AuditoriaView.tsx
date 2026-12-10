@@ -47,6 +47,7 @@ export function AuditoriaView() {
         </div>
       ) : (
         <DataTable
+          apilarEnMovil
           caption="Eventos de auditoría"
           columns={columnas}
           rows={a.rows}

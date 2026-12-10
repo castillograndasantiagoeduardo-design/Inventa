@@ -40,16 +40,17 @@ export function columnasSucursales({ onEditar, onCambiarEstado }: Acciones): Dat
     },
     {
       key: 'acciones',
+      movil: 'acciones',
       header: 'Acciones',
       align: 'right',
       render: (s) => {
         const esPrincipal = s.id === SEDE_PRINCIPAL_ID;
         return (
           <div className="flex justify-end gap-1">
-            <Link href={`/dashboard/sucursales/${s.id}`} className={`${BTN_ACCION} inline-flex items-center text-text-muted hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-text`}>
+            <Link href={`/dashboard/sucursales/${s.id}`} className={`pointer-coarse:min-h-11 ${BTN_ACCION} inline-flex items-center text-text-muted hover:bg-slate-900/6 dark:hover:bg-white/10 hover:text-text`}>
               Ver
             </Link>
-            <button type="button" onClick={() => onEditar(s)} className={`${BTN_ACCION} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
+            <button type="button" onClick={() => onEditar(s)} className={`pointer-coarse:min-h-11 ${BTN_ACCION} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
               Editar
             </button>
             <button
@@ -57,7 +58,7 @@ export function columnasSucursales({ onEditar, onCambiarEstado }: Acciones): Dat
               onClick={() => onCambiarEstado(s)}
               disabled={esPrincipal && s.isActive}
               title={esPrincipal && s.isActive ? 'La Sede Principal no puede inactivarse' : undefined}
-              className={`${BTN_ACCION} ${s.isActive ? 'text-red-600 dark:text-red-300 hover:bg-red-500/15' : 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/15'}`}
+              className={`pointer-coarse:min-h-11 ${BTN_ACCION} ${s.isActive ? 'text-red-600 dark:text-red-300 hover:bg-red-500/15' : 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/15'}`}
             >
               {s.isActive ? 'Inactivar' : 'Activar'}
             </button>

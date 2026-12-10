@@ -503,6 +503,10 @@ select optgroup {
   :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select):is(.superficie-control, .panel-input) {
     min-height: 44px;
   }
+  /* Botones 3D de panel (Button3D size="panel" | "panel-sm"): 40px con mouse, 44px táctil. */
+  .btn-3d.btn-3d-panel {
+    min-height: 44px;
+  }
 }
 @media (max-width: 639.98px) {
   :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea):is(.superficie-control, .panel-input) {

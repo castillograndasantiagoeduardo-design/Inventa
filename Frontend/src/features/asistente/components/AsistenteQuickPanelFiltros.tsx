@@ -107,7 +107,7 @@ export function AsistenteQuickPanelFiltros({
                 key={r.id}
                 type="button"
                 onClick={() => seleccionarRango(r.id)}
-                className={`flex-1 min-h-[32px] px-2 py-1 rounded-lg text-xs tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
+                className={`pointer-coarse:min-h-11 flex-1 min-h-[32px] px-2 py-1 rounded-lg text-xs tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
                   activo ? CLASE_RANGO_ACTIVO : CLASE_RANGO_INACTIVO
                 }`}
               >
@@ -126,7 +126,7 @@ export function AsistenteQuickPanelFiltros({
             aria-haspopup="dialog"
             title="Rango personalizado"
             aria-label="Rango personalizado"
-            className={`min-h-[32px] px-2 py-1 rounded-lg text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
+            className={`pointer-coarse:min-h-11 min-h-[32px] px-2 py-1 rounded-lg text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
               filtros.rangoId === 'personalizado'
                 ? CLASE_RANGO_ACTIVO
                 : CLASE_RANGO_INACTIVO
@@ -187,7 +187,7 @@ export function AsistenteQuickPanelFiltros({
                 type="button"
                 onClick={() => setPopoverAbierto(false)}
                 disabled={!filtros.rangoPersonalizadoValido}
-                className="superficie-control rounded-lg px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+                className="superficie-control rounded-lg px-3 py-1.5 text-xs font-medium text-text hover:border-brand-500/45 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11"
               >
                 Aplicar
               </button>

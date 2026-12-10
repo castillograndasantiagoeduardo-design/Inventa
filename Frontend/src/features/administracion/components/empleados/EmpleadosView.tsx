@@ -102,6 +102,7 @@ export function EmpleadosView() {
         </div>
       ) : (
         <DataTable
+          apilarEnMovil
           caption="Listado de empleados"
           columns={columnas}
           rows={lista.rows}

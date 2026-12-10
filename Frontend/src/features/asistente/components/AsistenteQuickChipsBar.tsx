@@ -113,7 +113,7 @@ export function AsistenteQuickChipsBar({
                   aria-expanded={abierto}
                   aria-controls={panelId}
                   onClick={() => alternarGrupo(categoria)}
-                  className="w-full flex items-center justify-between gap-2 py-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+                  className="w-full flex items-center justify-between gap-2 py-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11"
                 >
                   <span className="text-[11px] uppercase tracking-wider font-medium text-text-muted">
                     {categoria}
@@ -138,7 +138,7 @@ export function AsistenteQuickChipsBar({
                             type="button"
                             disabled={cargando}
                             onClick={() => void manejarClickChip(chip)}
-                            className={`w-full min-h-[40px] text-left superficie-control rounded-xl px-3 py-2.5 text-[13px] font-sans font-normal text-text flex items-center justify-between gap-2 transition-colors hover:border-brand-500/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
+                            className={`pointer-coarse:min-h-11 w-full min-h-[40px] text-left superficie-control rounded-xl px-3 py-2.5 text-[13px] font-sans font-normal text-text flex items-center justify-between gap-2 transition-colors hover:border-brand-500/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${
                               esPopoverActivo ? 'border-brand-500/50' : ''
                             }`}
                           >

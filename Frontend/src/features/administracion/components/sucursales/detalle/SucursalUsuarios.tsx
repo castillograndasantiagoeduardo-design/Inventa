@@ -41,6 +41,7 @@ export function SucursalUsuarios({ usuarios }: { usuarios: UsuarioAsignado[] }) 
     <section>
       <h2 className="mb-3 font-titulos font-semibold tracking-[-0.005em] text-lg text-text">Personal asignado</h2>
       <DataTable
+        apilarEnMovil
         caption="Usuarios asignados a la sucursal"
         columns={COLUMNAS}
         rows={usuarios}

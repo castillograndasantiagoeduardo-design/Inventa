@@ -100,6 +100,7 @@ export function SucursalesView() {
         </div>
       ) : (
         <DataTable
+          apilarEnMovil
           caption="Listado de sucursales"
           columns={columnas}
           rows={lista.rows}

@@ -58,15 +58,16 @@ export function columnasEmpleados({ onEditar, onSalarios }: Acciones): DataTable
     },
     {
       key: 'acciones',
+      movil: 'acciones',
       header: 'Acciones',
       align: 'right',
       render: (e) => (
         <div className="flex justify-end gap-1">
-          <button type="button" onClick={() => onEditar(e)} className={`${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
+          <button type="button" onClick={() => onEditar(e)} className={`pointer-coarse:min-h-11 ${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`}>
             Editar
           </button>
           {onSalarios && (
-            <button type="button" onClick={() => onSalarios(e)} className={`${BTN} text-sky-600 dark:text-sky-300 hover:bg-sky-500/15`}>
+            <button type="button" onClick={() => onSalarios(e)} className={`pointer-coarse:min-h-11 ${BTN} text-sky-600 dark:text-sky-300 hover:bg-sky-500/15`}>
               Salario
             </button>
           )}
