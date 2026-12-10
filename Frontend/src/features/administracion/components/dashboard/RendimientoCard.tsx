@@ -44,7 +44,7 @@ export function RendimientoCard({ datos, loading, error, denied, onRetry, enlaza
           detail: `${formatNumero(s.totalFacturas)} facturas · ticket ${formatCOP(s.ticketPromedio)} · ganancia ${formatCOP(s.gananciaNeta)}`,
         }))}
         renderLink={enlazarDetalle ? (item, fila) => (
-          <Link href={`/dashboard/sucursales/${item.key}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-brand-500">
+          <Link href={`/dashboard/sucursales/${item.key}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-brand-500 pointer-coarse:min-h-11">
             {fila}
           </Link>
         ) : undefined}

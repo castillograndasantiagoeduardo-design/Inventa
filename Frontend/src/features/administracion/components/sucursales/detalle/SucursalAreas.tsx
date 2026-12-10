@@ -42,10 +42,10 @@ export function SucursalAreas({ sucursalId }: { sucursalId: number }) {
             <li key={area.id} className="flex items-center justify-between gap-2 rounded-xl superficie-control pl-4 pr-1 py-0.5">
               <span className="truncate text-sm font-medium text-text">{area.nombre}</span>
               <span className="flex shrink-0">
-                <button type="button" className={`${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`} onClick={() => a.abrirEditar(area)} aria-label={`Renombrar ${area.nombre}`}>
+                <button type="button" className={`pointer-coarse:min-h-11 ${BTN} text-brand-600 dark:text-brand-300 hover:bg-brand-500/15`} onClick={() => a.abrirEditar(area)} aria-label={`Renombrar ${area.nombre}`}>
                   Editar
                 </button>
-                <button type="button" className={`${BTN} text-red-600 dark:text-red-300 hover:bg-red-500/15`} onClick={() => a.solicitarEliminar(area)} aria-label={`Eliminar ${area.nombre}`}>
+                <button type="button" className={`pointer-coarse:min-h-11 ${BTN} text-red-600 dark:text-red-300 hover:bg-red-500/15`} onClick={() => a.solicitarEliminar(area)} aria-label={`Eliminar ${area.nombre}`}>
                   ✕
                 </button>
               </span>

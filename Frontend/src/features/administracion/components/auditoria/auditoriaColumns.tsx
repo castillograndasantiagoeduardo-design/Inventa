@@ -36,13 +36,14 @@ export function columnasAuditoria(onDetalle: (log: LogAuditoria) => void): DataT
     { key: 'ip', header: 'IP', render: (l) => <span className="text-text-muted font-mono text-xs">{l.ip ?? '—'}</span> },
     {
       key: 'detalle',
+      movil: 'acciones',
       header: 'Detalle',
       align: 'right',
       render: (l) => (
         <button
           type="button"
           onClick={() => onDetalle(l)}
-          className="min-h-[40px] rounded-lg px-3 text-xs uppercase tracking-wider font-sans font-medium text-brand-600 dark:text-brand-300 hover:bg-brand-500/15 transition-colors cursor-pointer"
+          className="min-h-[40px] rounded-lg px-3 text-xs uppercase tracking-wider font-sans font-medium text-brand-600 dark:text-brand-300 hover:bg-brand-500/15 transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           Ver
         </button>

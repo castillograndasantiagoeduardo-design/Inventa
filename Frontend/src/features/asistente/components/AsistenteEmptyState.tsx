@@ -37,7 +37,7 @@ export function AsistenteEmptyState({
                 type="button"
                 disabled={cargando}
                 onClick={() => void onEjecutarChip(chip)}
-                className="superficie-control rounded-xl px-3.5 py-2.5 min-h-[40px] text-left text-[13px] font-normal text-text flex items-center justify-between gap-2 hover:border-brand-500/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+                className="superficie-control rounded-xl px-3.5 py-2.5 min-h-[40px] text-left text-[13px] font-normal text-text flex items-center justify-between gap-2 hover:border-brand-500/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11"
               >
                 <span className="leading-snug">{chip.etiqueta}</span>
                 {ejecutandoEste && (

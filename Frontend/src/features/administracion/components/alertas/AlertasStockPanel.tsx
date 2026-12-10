@@ -49,6 +49,7 @@ export function AlertasStockPanel() {
 
   return (
     <DataTable
+      apilarEnMovil
       caption="Productos bajo el stock mínimo"
       columns={COLUMNAS}
       rows={s.rows}

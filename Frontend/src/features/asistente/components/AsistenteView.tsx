@@ -74,7 +74,7 @@ export function AsistenteView({
             type="button"
             onClick={limpiarConversacion}
             disabled={ocupado || mensajes.length === 0}
-            className="superficie-control rounded-xl px-3.5 py-2 text-xs font-medium text-text inline-flex items-center gap-2 hover:border-brand-500/45 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+            className="superficie-control rounded-xl px-3.5 py-2 text-xs font-medium text-text inline-flex items-center gap-2 hover:border-brand-500/45 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Nueva conversación</span>

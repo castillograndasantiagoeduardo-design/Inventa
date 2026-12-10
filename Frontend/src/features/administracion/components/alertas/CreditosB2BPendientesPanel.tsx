@@ -101,7 +101,7 @@ export function CreditosB2BPendientesPanel() {
         <button
           type="button"
           onClick={() => void cargar()}
-          className="px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text cursor-pointer"
+          className="px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text cursor-pointer pointer-coarse:min-h-11"
         >
           Actualizar
         </button>
@@ -215,7 +215,7 @@ export function CreditosB2BPendientesPanel() {
                     type="button"
                     disabled={ocupado}
                     onClick={() => void decidir(cli, 'rechazar')}
-                    className="px-4 py-2 rounded-xl border border-red-500/40 text-red-600 dark:text-red-300 hover:bg-red-500/15 font-medium cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl border border-red-500/40 text-red-600 dark:text-red-300 hover:bg-red-500/15 font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                   >
                     Rechazar crédito
                   </button>
@@ -223,7 +223,7 @@ export function CreditosB2BPendientesPanel() {
                     type="button"
                     disabled={ocupado}
                     onClick={() => void decidir(cli, 'aprobar')}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-btn-primario-texto font-medium cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-btn-primario-texto font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                   >
                     {ocupado ? 'Guardando...' : 'Aprobar y liberar cupo'}
                   </button>

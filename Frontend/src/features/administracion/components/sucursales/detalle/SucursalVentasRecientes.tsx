@@ -34,6 +34,7 @@ export function SucursalVentasRecientes({ ventas }: { ventas: Venta[] }) {
     <section>
       <h2 className="mb-3 font-titulos font-semibold tracking-[-0.005em] text-lg text-text">Ventas recientes</h2>
       <DataTable
+        apilarEnMovil
         caption="Ventas recientes de la sucursal"
         columns={COLUMNAS}
         rows={ventas}
