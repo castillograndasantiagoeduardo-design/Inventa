@@ -92,7 +92,7 @@ export default function AlertasPage() {
                 key={pill.id}
                 type="button"
                 onClick={() => setFiltroEstado(pill.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`pointer-coarse:min-h-11 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   activo
                     ? 'bg-brand-600/15 dark:bg-brand-500/20 border border-brand-600/35 dark:border-brand-400/40 text-brand-700 dark:text-slate-100 shadow-xs'
                     : 'border border-transparent text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/[0.05]'
@@ -206,7 +206,7 @@ export default function AlertasPage() {
                         onClick={() => handleCambiarEstado(alerta.id, 'visto')}
                         disabled={estaProcesando}
                         aria-label={`Marcar alerta "${alerta.motivo}" como vista`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-500/30 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-500/30 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
                       >
                         <Eye size={14} aria-hidden="true" />
                         <span>Marcar Visto</span>
@@ -219,7 +219,7 @@ export default function AlertasPage() {
                         onClick={() => handleCambiarEstado(alerta.id, 'atendido')}
                         disabled={estaProcesando}
                         aria-label={`Marcar alerta "${alerta.motivo}" como atendida`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-all cursor-pointer disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-all cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
                       >
                         <CheckCircle2 size={14} aria-hidden="true" />
                         <span>Atender</span>

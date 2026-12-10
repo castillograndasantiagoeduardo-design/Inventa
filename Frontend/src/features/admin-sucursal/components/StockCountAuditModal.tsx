@@ -113,7 +113,7 @@ export function StockCountAuditModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -121,7 +121,7 @@ export function StockCountAuditModal({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || stockFisico === '' || diferencia === 0}
-            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20"
+            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
           >
             {isSubmitting ? 'Ajustando...' : 'Aplicar Ajuste'}
           </button>

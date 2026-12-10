@@ -113,7 +113,7 @@ export default function AdminSucursalTransferenciasPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/admin-sucursal/inventario/movimientos"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors pointer-coarse:min-h-11"
             >
               <History className="w-3.5 h-3.5 text-brand-500" />
               <span>Kardex general</span>
@@ -123,7 +123,7 @@ export default function AdminSucursalTransferenciasPage() {
               type="button"
               onClick={handleRecargarTodo}
               disabled={isLoading || isSubmitting || isLoadingMovimientos}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl superficie-control text-xs font-medium text-text hover:border-brand-500/40 transition-colors cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-brand-500 ${

@@ -68,7 +68,7 @@ export default function ActiveShiftsPage() {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="text-emerald-400/60 hover:text-emerald-300 text-xs px-2 py-1 rounded"
+            className="text-emerald-400/60 hover:text-emerald-300 text-xs px-2 py-1 rounded pointer-coarse:min-h-11"
           >
             Cerrar
           </button>
@@ -94,7 +94,7 @@ export default function ActiveShiftsPage() {
             type="button"
             onClick={handleRefrescar}
             disabled={cargando || actualizandoManual}
-            className="px-3.5 py-2 rounded-lg text-xs font-medium text-white/80 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-2 disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg text-xs font-medium text-white/80 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-2 disabled:opacity-50 pointer-coarse:min-h-11"
             aria-label="Actualizar turnos activos"
           >
             <RefreshCw

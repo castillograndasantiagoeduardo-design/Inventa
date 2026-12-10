@@ -235,7 +235,7 @@ function SelectorPeriodo({ periodo, onPeriodoChange, className = '', botonClassN
             type="button"
             aria-pressed={isActive}
             onClick={() => onPeriodoChange?.(p.id)}
-            className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${botonClassName} ${
+            className={`pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${botonClassName} ${
               isActive
                 ? 'bg-brand-600 text-btn-primario-texto shadow-sm'
                 : 'text-text-muted hover:text-text'

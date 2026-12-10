@@ -41,14 +41,14 @@ function AssetCategoriesView() {
             value={filtros.terminoBusqueda}
             onChange={(e) => handlers.handleBuscar(e.target.value)}
             placeholder="Buscar familia de activos..."
-            className="w-full pl-9 pr-4 py-2 bg-neutral-900/50 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+            className="w-full pl-9 pr-4 py-2 bg-neutral-900/50 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
           />
         </div>
 
         <button
           type="button"
           onClick={() => modales.setIsCreateOpen(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-neutral-900 font-semibold text-sm rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all shadow-sm shrink-0"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-neutral-900 font-semibold text-sm rounded-xl hover:bg-neutral-200 active:scale-[0.98] transition-all shadow-sm shrink-0 pointer-coarse:min-h-11"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 4v16m8-8H4" />

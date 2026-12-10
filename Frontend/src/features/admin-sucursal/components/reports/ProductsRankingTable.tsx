@@ -8,6 +8,7 @@ import type {
   ItemRankingProductoDto,
 } from '../../types/branch-reports.types';
 import { Trophy, PackageX } from 'lucide-react';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface ProductsRankingTableProps {
   ranking: ItemRankingProductoDto[];
@@ -56,7 +57,7 @@ export function ProductsRankingTable({
               <button
                 type="button"
                 onClick={() => onCambiarOrden('ingresos')}
-                className={`px-3 py-1 rounded-lg transition-all ${
+                className={`pointer-coarse:min-h-11 px-3 py-1 rounded-lg transition-all ${
                   orden === 'ingresos'
                     ? 'bg-brand-600/20 text-brand-700 dark:text-slate-100 font-semibold border border-brand-600/40 shadow-xs'
                     : 'text-text-muted hover:text-text'
@@ -67,7 +68,7 @@ export function ProductsRankingTable({
               <button
                 type="button"
                 onClick={() => onCambiarOrden('unidades')}
-                className={`px-3 py-1 rounded-lg transition-all ${
+                className={`pointer-coarse:min-h-11 px-3 py-1 rounded-lg transition-all ${
                   orden === 'unidades'
                     ? 'bg-brand-600/20 text-brand-700 dark:text-slate-100 font-semibold border border-brand-600/40 shadow-xs'
                     : 'text-text-muted hover:text-text'
@@ -99,7 +100,7 @@ export function ProductsRankingTable({
             No se registraron ventas de productos en el rango de fechas seleccionado.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Ranking de productos">
             <table className="w-full text-xs font-sans text-left">
               <thead>
                 <tr className="border-b border-border/80 text-text-muted uppercase text-[10px] tracking-wider">
@@ -157,7 +158,7 @@ export function ProductsRankingTable({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         )}
       </div>
 
@@ -176,7 +177,7 @@ export function ProductsRankingTable({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Ranking de productos">
             <table className="w-full text-xs font-sans text-left">
               <thead>
                 <tr className="border-b border-border/80 text-text-muted uppercase text-[10px] tracking-wider">
@@ -199,7 +200,7 @@ export function ProductsRankingTable({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
         </div>
       )}
     </div>

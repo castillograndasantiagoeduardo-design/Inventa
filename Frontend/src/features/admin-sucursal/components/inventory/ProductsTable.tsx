@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { formatCOP } from '@/lib/format/moneda';
 import type { ProductoInventarioSede } from '../../types/branch-inventory.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface ProductsTableProps {
   productos: ProductoInventarioSede[];
@@ -23,7 +24,7 @@ export function ProductsTable({
   return (
     <div className="w-full">
       {/* Vista de escritorio: Tabla semántica */}
-      <div className="hidden md:block overflow-x-auto">
+      <TablaDesplazable etiqueta="Productos de la sede" className="hidden md:block">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-border text-text-muted font-semibold tracking-wider uppercase text-[11px]">
@@ -127,7 +128,7 @@ export function ProductsTable({
                       <button
                         type="button"
                         onClick={() => onSelectProducto(p)}
-                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                         title="Ver detalles completos en panel lateral"
                       >
                         Ver detalles
@@ -135,7 +136,7 @@ export function ProductsTable({
                       <button
                         type="button"
                         onClick={() => onVerKardex(p)}
-                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                         title="Ver movimientos Kardex de este producto"
                       >
                         Kardex
@@ -143,7 +144,7 @@ export function ProductsTable({
                       <button
                         type="button"
                         onClick={() => onEditarProducto(p)}
-                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text hover:border-brand-500/50 text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                         title="Editar información del producto"
                       >
                         Editar
@@ -155,7 +156,7 @@ export function ProductsTable({
             })}
           </tbody>
         </table>
-      </div>
+      </TablaDesplazable>
 
       {/* Vista Móvil: Tarjetas apiladas */}
       <div className="md:hidden space-y-3">
@@ -222,21 +223,21 @@ export function ProductsTable({
                 <button
                   type="button"
                   onClick={() => onSelectProducto(p)}
-                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium"
+                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium pointer-coarse:min-h-11"
                 >
                   Ver detalles
                 </button>
                 <button
                   type="button"
                   onClick={() => onVerKardex(p)}
-                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium"
+                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium pointer-coarse:min-h-11"
                 >
                   Kardex
                 </button>
                 <button
                   type="button"
                   onClick={() => onEditarProducto(p)}
-                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium"
+                  className="px-3 py-1.5 rounded-xl border border-border superficie-control text-text text-xs font-medium pointer-coarse:min-h-11"
                 >
                   Editar
                 </button>

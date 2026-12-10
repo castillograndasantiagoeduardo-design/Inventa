@@ -10,6 +10,7 @@
 import React from 'react';
 import { Eye } from 'lucide-react';
 import type { FacturaSede } from '../../types/branch-invoicing.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface FacturasTableProps {
   facturas: FacturaSede[];
@@ -21,7 +22,8 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
     <div className="space-y-3">
       {/* ─── Vista Escritorio (>= md) ─────────────────────────────────── */}
       <div className="hidden md:block overflow-hidden rounded-2xl border border-border vidrio">
-        <table className="w-full text-left text-xs">
+        <TablaDesplazable etiqueta="Facturas de la sucursal">
+          <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-border text-text-muted text-[11px] font-mono uppercase tracking-wider">
               <th scope="col" className="py-3 px-4">Fecha / Hora</th>
@@ -115,7 +117,7 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                       type="button"
                       onClick={() => onVerDetalle(fac.id)}
                       aria-label={`Ver detalle del comprobante ${fac.folioFormateado}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border superficie-control text-text hover:border-brand-500/40 hover:text-brand-600 dark:hover:text-brand-300 transition-all text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border superficie-control text-text hover:border-brand-500/40 hover:text-brand-600 dark:hover:text-brand-300 transition-all text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
                     >
                       <Eye size={14} aria-hidden="true" />
                       <span>Detalle</span>
@@ -125,7 +127,8 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
               );
             })}
           </tbody>
-        </table>
+          </table>
+        </TablaDesplazable>
       </div>
 
       {/* ─── Vista Móvil (< md): Tarjetas apiladas ───────────────────── */}
@@ -217,7 +220,7 @@ export function FacturasTable({ facturas, onVerDetalle }: FacturasTableProps) {
                   type="button"
                   onClick={() => onVerDetalle(fac.id)}
                   aria-label={`Ver detalle del comprobante ${fac.folioFormateado}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border superficie-control text-text hover:border-brand-500/40 hover:text-brand-600 dark:hover:text-brand-300 transition-all text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border superficie-control text-text hover:border-brand-500/40 hover:text-brand-600 dark:hover:text-brand-300 transition-all text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
                 >
                   <Eye size={14} aria-hidden="true" />
                   <span>Ver Detalle</span>

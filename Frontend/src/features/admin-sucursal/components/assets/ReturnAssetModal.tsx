@@ -56,7 +56,7 @@ export function ReturnAssetModal({
             type="button"
             onClick={onClose}
             disabled={procesando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -64,7 +64,7 @@ export function ReturnAssetModal({
             type="button"
             onClick={handleSubmit}
             disabled={procesando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {procesando ? 'Procesando...' : 'Confirmar devolución'}
           </button>

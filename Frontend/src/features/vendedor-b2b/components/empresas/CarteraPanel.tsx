@@ -220,7 +220,7 @@ export function CarteraPanel({
                 type="button"
                 disabled={pagina <= 1}
                 onClick={() => onCambiarPagina(pagina - 1)}
-                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11"
+                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label="Página anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -229,7 +229,7 @@ export function CarteraPanel({
                 type="button"
                 disabled={pagina >= totalPaginas}
                 onClick={() => onCambiarPagina(pagina + 1)}
-                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11"
+                className="p-1.5 rounded-lg superficie-control disabled:opacity-40 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label="Página siguiente"
               >
                 <ChevronRight className="w-4 h-4" />

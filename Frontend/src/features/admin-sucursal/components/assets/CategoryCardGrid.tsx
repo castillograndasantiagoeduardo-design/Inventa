@@ -73,7 +73,7 @@ export function CategoryCardGrid({
             <button
               type="button"
               onClick={() => onCambiarEstado(cat)}
-              className={`text-xs font-medium px-2 py-1 rounded-lg transition-colors ${
+              className={`pointer-coarse:min-h-11 text-xs font-medium px-2 py-1 rounded-lg transition-colors ${
                 cat.isActive
                   ? 'text-neutral-400 hover:text-amber-300 hover:bg-amber-500/10'
                   : 'text-neutral-500 hover:text-emerald-300 hover:bg-emerald-500/10'
@@ -85,7 +85,7 @@ export function CategoryCardGrid({
             <button
               type="button"
               onClick={() => onEditar(cat)}
-              className="text-xs font-medium text-neutral-300 hover:text-white px-2 py-1 rounded-lg hover:bg-white/5 transition-colors"
+              className="text-xs font-medium text-neutral-300 hover:text-white px-2 py-1 rounded-lg hover:bg-white/5 transition-colors pointer-coarse:min-h-11"
             >
               Editar
             </button>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { EmpleadoSede } from '../../types/branch-staff.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface StaffTableProps {
   empleados: EmpleadoSede[];
@@ -19,7 +20,7 @@ export function StaffTable({ empleados, onVerFicha }: StaffTableProps) {
   return (
     <>
       {/* Vista de escritorio (tabla con separadores finos) */}
-      <div className="hidden md:block overflow-x-auto rounded-xl border border-white/10">
+      <TablaDesplazable etiqueta="Personal de la sede" className="hidden md:block rounded-xl border border-white/10 overflow-hidden">
         <table className="w-full text-left text-sm text-white/80">
           <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-white/50 border-b border-white/10">
             <tr>
@@ -100,7 +101,7 @@ export function StaffTable({ empleados, onVerFicha }: StaffTableProps) {
                   <button
                     type="button"
                     onClick={() => onVerFicha(emp)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors inline-flex items-center gap-1.5 pointer-coarse:min-h-11"
                   >
                     <span>Ver ficha</span>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -112,7 +113,7 @@ export function StaffTable({ empleados, onVerFicha }: StaffTableProps) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TablaDesplazable>
 
       {/* Vista móvil (tarjetas apiladas) */}
       <div className="md:hidden space-y-3">
@@ -161,7 +162,7 @@ export function StaffTable({ empleados, onVerFicha }: StaffTableProps) {
               <button
                 type="button"
                 onClick={() => onVerFicha(emp)}
-                className="w-full py-2 rounded-lg text-xs font-medium text-brand-300 bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors text-center"
+                className="w-full py-2 rounded-lg text-xs font-medium text-brand-300 bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors text-center pointer-coarse:min-h-11"
               >
                 Ver ficha completa
               </button>

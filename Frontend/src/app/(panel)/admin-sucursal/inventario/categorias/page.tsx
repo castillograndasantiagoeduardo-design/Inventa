@@ -116,7 +116,7 @@ export default function AdminSucursalInventarioCategoriasPage() {
         <button
           type="button"
           onClick={() => setCreateModalOpen(true)}
-          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20"
+          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
         >
           <span>+</span>
           <span>Nueva Categoría</span>
@@ -137,7 +137,7 @@ export default function AdminSucursalInventarioCategoriasPage() {
               <button
                 type="button"
                 onClick={() => setCreateModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
               >
                 Crear primera categoría
               </button>

@@ -161,14 +161,14 @@ export function ManageCreditModal({
             type="button"
             onClick={handleClose}
             disabled={enviando}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando || (cambiandoAInactivo && tieneSaldo && !confirmarInactivacion)}
-            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20"
+            className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] disabled:opacity-50 transition-colors shadow-lg shadow-[#e3b341]/20 pointer-coarse:min-h-11"
           >
             {enviando && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{enviando ? 'Guardando...' : 'Confirmar cambios'}</span>

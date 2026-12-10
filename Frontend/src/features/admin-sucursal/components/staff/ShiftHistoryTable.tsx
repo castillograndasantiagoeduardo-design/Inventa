@@ -3,6 +3,7 @@
 import React from 'react';
 import { formatCOP } from '@/lib/format/moneda';
 import type { TurnoHistorialItem } from '../../types/branch-staff.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface ShiftHistoryTableProps {
   turnos: TurnoHistorialItem[];
@@ -54,7 +55,7 @@ export function ShiftHistoryTable({ turnos, onVerCorte }: ShiftHistoryTableProps
   return (
     <>
       {/* Vista de escritorio */}
-      <div className="hidden lg:block overflow-x-auto rounded-xl border border-white/10">
+      <TablaDesplazable etiqueta="Historial de turnos" className="hidden lg:block rounded-xl border border-white/10 overflow-hidden">
         <table className="w-full text-left text-sm text-white/80">
           <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-white/50 border-b border-white/10">
             <tr>
@@ -136,7 +137,7 @@ export function ShiftHistoryTable({ turnos, onVerCorte }: ShiftHistoryTableProps
                   <button
                     type="button"
                     onClick={() => onVerCorte(t.id)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-brand-300 hover:text-white bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors pointer-coarse:min-h-11"
                   >
                     Ver corte
                   </button>
@@ -145,7 +146,7 @@ export function ShiftHistoryTable({ turnos, onVerCorte }: ShiftHistoryTableProps
             ))}
           </tbody>
         </table>
-      </div>
+      </TablaDesplazable>
 
       {/* Vista móvil / tablet (tarjetas) */}
       <div className="lg:hidden space-y-3">
@@ -195,7 +196,7 @@ export function ShiftHistoryTable({ turnos, onVerCorte }: ShiftHistoryTableProps
               <button
                 type="button"
                 onClick={() => onVerCorte(t.id)}
-                className="w-full py-2 rounded-lg text-xs font-medium text-brand-300 bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors text-center"
+                className="w-full py-2 rounded-lg text-xs font-medium text-brand-300 bg-brand-500/10 hover:bg-brand-500/20 border border-brand-500/30 transition-colors text-center pointer-coarse:min-h-11"
               >
                 Ver detalle del corte
               </button>

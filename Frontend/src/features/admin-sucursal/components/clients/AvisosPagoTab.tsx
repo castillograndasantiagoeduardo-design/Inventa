@@ -116,7 +116,7 @@ export function AvisosPagoTab({ puedeResolver, onResuelto }: AvisosPagoTabProps)
               key={op.label}
               type="button"
               onClick={() => setEstadoFiltro(op.key)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
+              className={`pointer-coarse:min-h-11 px-3 py-1.5 rounded-xl text-xs font-sans font-medium transition-colors cursor-pointer ${
                 estadoFiltro === op.key
                   ? 'bg-brand-600 text-white'
                   : 'superficie-control text-text-muted hover:text-text'
@@ -130,7 +130,7 @@ export function AvisosPagoTab({ puedeResolver, onResuelto }: AvisosPagoTabProps)
         <button
           type="button"
           onClick={() => void cargar()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:text-brand-400 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-text hover:text-brand-400 cursor-pointer pointer-coarse:min-h-11"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Actualizar</span>
@@ -211,7 +211,7 @@ export function AvisosPagoTab({ puedeResolver, onResuelto }: AvisosPagoTabProps)
                             type="button"
                             disabled={ocupando}
                             onClick={() => void handleConfirmar(av)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 cursor-pointer pointer-coarse:min-h-11"
                           >
                             {ocupando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                             <span>Confirmar</span>
@@ -223,7 +223,7 @@ export function AvisosPagoTab({ puedeResolver, onResuelto }: AvisosPagoTabProps)
                               setAvisoRechazoId(avisoRechazoId === av.id ? null : av.id);
                               setMotivoRechazo('');
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-500/30 font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-400 border border-red-500/30 font-medium cursor-pointer pointer-coarse:min-h-11"
                           >
                             <X className="w-3.5 h-3.5" />
                             <span>Rechazar</span>
@@ -240,13 +240,13 @@ export function AvisosPagoTab({ puedeResolver, onResuelto }: AvisosPagoTabProps)
                         value={motivoRechazo}
                         onChange={(e) => setMotivoRechazo(e.target.value)}
                         placeholder="Indica el motivo del rechazo (mínimo 5 caracteres)..."
-                        className="flex-1 bg-transparent border border-border rounded-xl px-3 py-1.5 text-xs text-text focus:outline-none"
+                        className="flex-1 bg-transparent border border-border rounded-xl px-3 py-1.5 text-xs text-text focus:outline-none pointer-coarse:py-3.5 pointer-coarse:-my-3.5 max-sm:text-base"
                       />
                       <button
                         type="button"
                         disabled={ocupando}
                         onClick={() => void handleRechazar(av.id)}
-                        className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                       >
                         Confirmar rechazo
                       </button>

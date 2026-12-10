@@ -60,7 +60,7 @@ export function DecommissionAssetModal({
             type="button"
             onClick={onClose}
             disabled={procesando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -68,7 +68,7 @@ export function DecommissionAssetModal({
             type="button"
             onClick={handleSubmit}
             disabled={procesando || motivo.trim().length < 10}
-            className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {procesando ? 'Procesando...' : 'Confirmar baja'}
           </button>

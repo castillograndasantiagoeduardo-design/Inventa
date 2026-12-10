@@ -39,21 +39,21 @@ export function ShiftHistoryFilterBar({
           <button
             type="button"
             onClick={() => onAtajoFecha('hoy')}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors pointer-coarse:min-h-11"
           >
             Hoy
           </button>
           <button
             type="button"
             onClick={() => onAtajoFecha('7d')}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors pointer-coarse:min-h-11"
           >
             7 días
           </button>
           <button
             type="button"
             onClick={() => onAtajoFecha('30d')}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors pointer-coarse:min-h-11"
           >
             30 días
           </button>
@@ -67,7 +67,7 @@ export function ShiftHistoryFilterBar({
               type="date"
               value={desde}
               onChange={(e) => onDesdeChange(e.target.value)}
-              className="px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs font-mono text-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs font-mono text-white focus:outline-none focus:ring-1 focus:ring-brand-500 pointer-coarse:min-h-11 max-sm:text-base"
               aria-label="Fecha inicial"
             />
           </div>
@@ -77,7 +77,7 @@ export function ShiftHistoryFilterBar({
               type="date"
               value={hasta}
               onChange={(e) => onHastaChange(e.target.value)}
-              className="px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs font-mono text-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs font-mono text-white focus:outline-none focus:ring-1 focus:ring-brand-500 pointer-coarse:min-h-11 max-sm:text-base"
               aria-label="Fecha final"
             />
           </div>
@@ -91,7 +91,7 @@ export function ShiftHistoryFilterBar({
           <select
             value={tipoCierre}
             onChange={(e) => onTipoCierreChange(e.target.value)}
-            className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:ring-1 focus:ring-brand-500 pointer-coarse:min-h-11 max-sm:text-base"
             aria-label="Filtrar por tipo de cierre"
           >
             <option value="" className="bg-slate-900 text-white">Todos los tipos de cierre</option>
@@ -116,7 +116,7 @@ export function ShiftHistoryFilterBar({
           <button
             type="button"
             onClick={onLimpiarFiltros}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center gap-1.5 pointer-coarse:min-h-11"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

@@ -214,7 +214,7 @@ function InventarioProductosContenido() {
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
                 >
                   Registrar nuevo producto
                 </button>

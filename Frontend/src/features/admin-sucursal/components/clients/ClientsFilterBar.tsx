@@ -53,7 +53,7 @@ export function ClientsFilterBar({
           value={inputLocal}
           onChange={(e) => setInputLocal(e.target.value)}
           placeholder="Buscar por nombre, documento, correo o teléfono..."
-          className="w-full pl-10 pr-9 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-[#e3b341]/60 transition-colors"
+          className="w-full pl-10 pr-9 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-[#e3b341]/60 transition-colors pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Buscar clientes"
         />
         {inputLocal && (
@@ -64,7 +64,7 @@ export function ClientsFilterBar({
               onCambioBusqueda('');
             }}
             aria-label="Limpiar búsqueda"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white pointer-coarse:min-h-11"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +79,7 @@ export function ClientsFilterBar({
           onChange={(e) =>
             onCambioTipo(e.target.value ? (e.target.value as 'B2C' | 'B2B') : undefined)
           }
-          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer"
+          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Filtrar por tipo de cliente"
         >
           <option value="" className="bg-[#1a0b16] text-slate-200">
@@ -102,7 +102,7 @@ export function ClientsFilterBar({
             const v = e.target.value;
             onCambioCredito(v === 'con_credito' ? true : v === 'sin_credito' ? false : undefined);
           }}
-          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer"
+          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Filtrar por estado crediticio"
         >
           <option value="" className="bg-[#1a0b16] text-slate-200">
@@ -122,7 +122,7 @@ export function ClientsFilterBar({
           onChange={(e) =>
             onCambioEstado(e.target.value ? (e.target.value as 'activo' | 'inactivo') : undefined)
           }
-          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer"
+          className="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-200 text-sm focus:outline-none focus:border-[#e3b341]/60 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           aria-label="Filtrar por estado activo/inactivo"
         >
           <option value="" className="bg-[#1a0b16] text-slate-200">
@@ -141,7 +141,7 @@ export function ClientsFilterBar({
           <button
             type="button"
             onClick={onLimpiarFiltros}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-colors pointer-coarse:min-h-11"
           >
             <X className="w-3.5 h-3.5" />
             <span>Limpiar</span>

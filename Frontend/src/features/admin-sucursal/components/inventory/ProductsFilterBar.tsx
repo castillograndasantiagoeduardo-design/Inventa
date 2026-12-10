@@ -155,7 +155,7 @@ export function ProductsFilterBar({
         <button
           type="button"
           onClick={onImportarCsv}
-          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer"
+          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           Importar CSV
         </button>
@@ -164,7 +164,7 @@ export function ProductsFilterBar({
           type="button"
           onClick={onExportarCsv}
           disabled={isExporting}
-          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
         >
           {isExporting ? 'Exportando...' : 'Exportar CSV'}
         </button>
@@ -172,7 +172,7 @@ export function ProductsFilterBar({
         <button
           type="button"
           onClick={onRegistrarEntrada}
-          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer"
+          className="h-10 px-3.5 rounded-xl border border-border superficie-control text-text hover:text-text text-xs font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
         >
           Entrada de mercancía
         </button>
@@ -180,7 +180,7 @@ export function ProductsFilterBar({
         <button
           type="button"
           onClick={onCrearProducto}
-          className="h-10 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-semibold shadow-lg shadow-rose-600/20 transition-all cursor-pointer"
+          className="h-10 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-semibold shadow-lg shadow-rose-600/20 transition-all cursor-pointer pointer-coarse:min-h-11"
         >
           + Crear producto
         </button>

@@ -277,7 +277,7 @@ export function CotizacionPanel({
                     <button
                       type="button"
                       onClick={() => onRemoverItem(item.productoId)}
-                      className="text-text-muted hover:text-red-500 text-xs p-1 rounded-lg transition-colors cursor-pointer pointer-coarse:min-h-11"
+                      className="text-text-muted hover:text-red-500 text-xs p-1 rounded-lg transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       title="Eliminar producto"
                       aria-label="Eliminar producto"
                     >

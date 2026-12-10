@@ -170,7 +170,7 @@ export function InventoryHealthCard({
           mt-3 pt-3 border-t border-white/[0.06] flex items-center justify-between w-full
           text-xs font-semibold text-[#e3b341] hover:text-[#f3d37a] transition-colors
           group cursor-pointer font-[family-name:var(--font-ui)] uppercase tracking-wider
-        "
+         pointer-coarse:min-h-11"
       >
         <span>Gestionar reposición</span>
         <span className="transform transition-transform duration-150 group-hover:translate-x-1">

@@ -116,7 +116,7 @@ export function AssignAssetModal({
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -124,7 +124,7 @@ export function AssignAssetModal({
             type="button"
             onClick={handleSubmit}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {guardando ? 'Asignando...' : 'Confirmar asignación'}
           </button>
@@ -147,7 +147,7 @@ export function AssignAssetModal({
             <button
               type="button"
               onClick={() => setTipoCustodia('empleado')}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all ${
+              className={`pointer-coarse:min-h-11 py-2 text-xs font-semibold rounded-lg transition-all ${
                 tipoCustodia === 'empleado'
                   ? 'bg-white text-neutral-900 shadow-sm'
                   : 'text-neutral-400 hover:text-white'
@@ -158,7 +158,7 @@ export function AssignAssetModal({
             <button
               type="button"
               onClick={() => setTipoCustodia('area')}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all ${
+              className={`pointer-coarse:min-h-11 py-2 text-xs font-semibold rounded-lg transition-all ${
                 tipoCustodia === 'area'
                   ? 'bg-white text-neutral-900 shadow-sm'
                   : 'text-neutral-400 hover:text-white'
@@ -179,7 +179,7 @@ export function AssignAssetModal({
               required
               value={empleadoId}
               onChange={(e) => setEmpleadoId(e.target.value)}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-400">Seleccionar colaborador...</option>
               {empleados.map((emp) => (
@@ -198,7 +198,7 @@ export function AssignAssetModal({
               required
               value={areaId}
               onChange={(e) => setAreaId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-400">Seleccionar área...</option>
               {areas.map((a) => (
@@ -218,7 +218,7 @@ export function AssignAssetModal({
             type="date"
             value={fechaDevolucionEsperada}
             onChange={(e) => setFechaDevolucionEsperada(e.target.value)}
-            className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+            className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           />
         </div>
 

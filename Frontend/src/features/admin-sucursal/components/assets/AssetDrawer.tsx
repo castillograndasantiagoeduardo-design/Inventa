@@ -258,7 +258,7 @@ export function AssetDrawer({
                   onClose();
                   onAsignar(current);
                 }}
-                className="flex-1 px-3 py-2 bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs rounded-xl transition-all text-center"
+                className="flex-1 px-3 py-2 bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs rounded-xl transition-all text-center pointer-coarse:min-h-11"
               >
                 Asignar custodio
               </button>
@@ -271,7 +271,7 @@ export function AssetDrawer({
                   onClose();
                   onDevolver(current);
                 }}
-                className="flex-1 px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-semibold text-xs rounded-xl transition-all text-center"
+                className="flex-1 px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-semibold text-xs rounded-xl transition-all text-center pointer-coarse:min-h-11"
               >
                 Registrar devolución
               </button>
@@ -284,7 +284,7 @@ export function AssetDrawer({
                   onClose();
                   onProgramarMantenimiento(current);
                 }}
-                className="px-3 py-2 bg-white/5 hover:bg-white/10 text-neutral-200 font-medium text-xs rounded-xl transition-all"
+                className="px-3 py-2 bg-white/5 hover:bg-white/10 text-neutral-200 font-medium text-xs rounded-xl transition-all pointer-coarse:min-h-11"
               >
                 Mantenimiento
               </button>
@@ -297,7 +297,7 @@ export function AssetDrawer({
                   onClose();
                   onEditar(current);
                 }}
-                className="px-3 py-2 bg-white/5 hover:bg-white/10 text-neutral-200 font-medium text-xs rounded-xl transition-all"
+                className="px-3 py-2 bg-white/5 hover:bg-white/10 text-neutral-200 font-medium text-xs rounded-xl transition-all pointer-coarse:min-h-11"
               >
                 Editar
               </button>
@@ -310,7 +310,7 @@ export function AssetDrawer({
                   onClose();
                   onDarBaja(current);
                 }}
-                className="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 font-medium text-xs rounded-xl transition-all"
+                className="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 font-medium text-xs rounded-xl transition-all pointer-coarse:min-h-11"
               >
                 Dar de baja
               </button>

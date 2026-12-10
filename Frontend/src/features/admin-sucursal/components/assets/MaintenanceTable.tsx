@@ -3,6 +3,7 @@
 import React from 'react';
 import { formatCOP } from '@/lib/format/moneda';
 import type { MantenimientoSede } from '../../types/branch-assets.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface MaintenanceTableProps {
   mantenimientos: MantenimientoSede[];
@@ -41,7 +42,7 @@ export function MaintenanceTable({
   }
 
   return (
-    <div className="overflow-x-auto">
+    <TablaDesplazable etiqueta="Mantenimientos de activos">
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-white/5 text-[11px] font-medium uppercase tracking-wider text-neutral-400">
@@ -124,7 +125,7 @@ export function MaintenanceTable({
                   <button
                     type="button"
                     onClick={() => onFinalizar(m)}
-                    className="px-2.5 py-1 bg-white/5 hover:bg-emerald-500/10 hover:text-emerald-300 hover:border-emerald-500/30 text-neutral-300 text-xs font-semibold rounded-lg border border-white/10 transition-all"
+                    className="px-2.5 py-1 bg-white/5 hover:bg-emerald-500/10 hover:text-emerald-300 hover:border-emerald-500/30 text-neutral-300 text-xs font-semibold rounded-lg border border-white/10 transition-all pointer-coarse:min-h-11"
                   >
                     Finalizar
                   </button>
@@ -134,6 +135,6 @@ export function MaintenanceTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TablaDesplazable>
   );
 }

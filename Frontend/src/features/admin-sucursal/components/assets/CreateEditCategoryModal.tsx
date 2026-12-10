@@ -66,7 +66,7 @@ export function CreateEditCategoryModal({
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -74,7 +74,7 @@ export function CreateEditCategoryModal({
             type="button"
             onClick={handleSubmit}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {guardando ? 'Guardando...' : esEdicion ? 'Guardar cambios' : 'Crear categoría'}
           </button>
@@ -99,7 +99,7 @@ export function CreateEditCategoryModal({
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej. Cómputo y Periféricos, Mobiliario de Oficina..."
-            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
           />
         </div>
       </form>

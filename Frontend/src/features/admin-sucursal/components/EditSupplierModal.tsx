@@ -94,7 +94,7 @@ export function EditSupplierModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40"
+            className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer disabled:opacity-40 pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -102,7 +102,7 @@ export function EditSupplierModal({
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || !nombre.trim()}
-            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20"
+            className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-40 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
           >
             {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
           </button>
@@ -150,7 +150,7 @@ export function EditSupplierModal({
             <button
               type="button"
               onClick={() => setIsActive(!isActive)}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              className={`pointer-coarse:min-h-11 pointer-coarse:min-w-11 relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                 isActive ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-white/20'
               }`}
             >

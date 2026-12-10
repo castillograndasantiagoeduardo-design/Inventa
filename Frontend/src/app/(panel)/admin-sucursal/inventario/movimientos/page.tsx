@@ -84,7 +84,7 @@ function MovimientosContenido() {
         <button
           type="button"
           onClick={() => handleSelectTab('kardex')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+          className={`pointer-coarse:min-h-11 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'kardex'
               ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
               : 'superficie-control text-text-muted hover:text-text'
@@ -95,7 +95,7 @@ function MovimientosContenido() {
         <button
           type="button"
           onClick={() => handleSelectTab('entradas')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+          className={`pointer-coarse:min-h-11 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'entradas'
               ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20'
               : 'superficie-control text-text-muted hover:text-text'

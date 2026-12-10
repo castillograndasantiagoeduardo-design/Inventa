@@ -114,7 +114,7 @@ export default function AdminSucursalInventarioProveedoresPage() {
         <button
           type="button"
           onClick={() => setCreateModalOpen(true)}
-          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20"
+          className="h-10 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
         >
           <span>+</span>
           <span>Nuevo Proveedor</span>
@@ -136,7 +136,7 @@ export default function AdminSucursalInventarioProveedoresPage() {
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
                 >
                   Registrar primer proveedor
                 </button>
@@ -192,14 +192,14 @@ export default function AdminSucursalInventarioProveedoresPage() {
                                 setProveedorSeleccionado(p);
                                 setEditModalOpen(true);
                               }}
-                              className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-[11px] font-medium transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg border border-border superficie-control text-text-muted hover:text-text text-[11px] font-medium transition-colors cursor-pointer pointer-coarse:min-h-11"
                             >
                               Editar
                             </button>
                             <button
                               type="button"
                               onClick={() => handleToggleEstado(p)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                              className={`pointer-coarse:min-h-11 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                                 isActive
                                   ? 'bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20'
                                   : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'

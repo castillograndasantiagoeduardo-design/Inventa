@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/Modal';
 import { formatCOP } from '@/lib/format/moneda';
 import { branchInvoicingService } from '../api/branch-invoicing.service';
 import type { FacturaSede } from '../types/branch-invoicing.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface InvoiceDetailModalProps {
   isOpen: boolean;
@@ -102,7 +103,7 @@ export function InvoiceDetailModal({
               <button
                 type="button"
                 onClick={() => onAnularClick(factura)}
-                className="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 text-xs font-semibold cursor-pointer border border-red-500/20 transition-colors"
+                className="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 text-xs font-semibold cursor-pointer border border-red-500/20 transition-colors pointer-coarse:min-h-11"
               >
                 Anular factura
               </button>
@@ -113,7 +114,7 @@ export function InvoiceDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
             >
               Cerrar
             </button>
@@ -122,7 +123,7 @@ export function InvoiceDetailModal({
               <button
                 type="button"
                 onClick={() => onDevolucionClick(factura)}
-                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer shadow-lg shadow-rose-500/20"
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold transition-colors cursor-pointer shadow-lg shadow-rose-500/20 pointer-coarse:min-h-11"
               >
                 Registrar devolución
               </button>
@@ -221,7 +222,8 @@ export function InvoiceDetailModal({
             </div>
 
             <div className="rounded-xl border border-border overflow-hidden">
-              <table className="w-full text-left text-xs">
+              <TablaDesplazable etiqueta="Productos facturados">
+                <table className="w-full min-w-[460px] sm:min-w-0 text-left text-xs">
                 <thead>
                   <tr className="border-b border-border superficie-control text-text-muted text-[10px] uppercase font-mono">
                     <th scope="col" className="py-2.5 px-3">Producto / Descripción</th>
@@ -257,7 +259,8 @@ export function InvoiceDetailModal({
                     );
                   })}
                 </tbody>
-              </table>
+                </table>
+              </TablaDesplazable>
             </div>
           </div>
 

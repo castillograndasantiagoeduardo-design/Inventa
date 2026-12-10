@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { ItemProductoBajoMinimoDto } from '../../types/branch-reports.types';
 import { ExternalLink, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface LowStockReportTableProps {
   items: ItemProductoBajoMinimoDto[];
@@ -39,7 +40,7 @@ export function LowStockReportTable({
 
         <Link
           href="/admin-sucursal/inventario?filtro=stock_bajo"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-brand-500 hover:text-brand-400 font-sans transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-brand-500 hover:text-brand-400 font-sans transition-all pointer-coarse:min-h-11"
         >
           <span>Ir a Inventario</span>
           <ExternalLink className="w-3.5 h-3.5" />
@@ -52,7 +53,7 @@ export function LowStockReportTable({
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <TablaDesplazable etiqueta="Productos con stock bajo">
             <table className="w-full text-xs font-sans text-left">
               <thead>
                 <tr className="border-b border-border/80 text-text-muted uppercase text-[10px] tracking-wider">
@@ -96,7 +97,7 @@ export function LowStockReportTable({
                 })}
               </tbody>
             </table>
-          </div>
+          </TablaDesplazable>
 
           {/* Paginación */}
           {totalPaginas > 1 && (
@@ -109,7 +110,7 @@ export function LowStockReportTable({
                   type="button"
                   onClick={() => onPageChange(page - 1)}
                   disabled={page <= 1}
-                  className="p-1.5 rounded-lg superficie-control border border-border disabled:opacity-40 disabled:cursor-not-allowed hover:text-text"
+                  className="p-1.5 rounded-lg superficie-control border border-border disabled:opacity-40 disabled:cursor-not-allowed hover:text-text pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   aria-label="Página anterior"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -118,7 +119,7 @@ export function LowStockReportTable({
                   type="button"
                   onClick={() => onPageChange(page + 1)}
                   disabled={page >= totalPaginas}
-                  className="p-1.5 rounded-lg superficie-control border border-border disabled:opacity-40 disabled:cursor-not-allowed hover:text-text"
+                  className="p-1.5 rounded-lg superficie-control border border-border disabled:opacity-40 disabled:cursor-not-allowed hover:text-text pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   aria-label="Página siguiente"
                 >
                   <ChevronRight className="w-4 h-4" />

@@ -151,7 +151,7 @@ function ClientesView() {
               <button
                 type="button"
                 onClick={() => setModalAbonoAbierto(true)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-text superficie-control hover:text-brand-400 transition-colors cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-text superficie-control hover:text-brand-400 transition-colors cursor-pointer pointer-coarse:min-h-11"
               >
                 <Wallet className="w-4 h-4" />
                 <span>Registrar abono B2B</span>
@@ -160,7 +160,7 @@ function ClientesView() {
             <button
               type="button"
               onClick={() => setModalCrearAbierto(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] transition-colors shadow-lg shadow-[#e3b341]/20 cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] transition-colors shadow-lg shadow-[#e3b341]/20 cursor-pointer pointer-coarse:min-h-11"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo cliente</span>
@@ -173,7 +173,7 @@ function ClientesView() {
         <button
           type="button"
           onClick={() => setVistaTab('directorio')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
             vistaTab === 'directorio'
               ? 'bg-brand-600 text-white'
               : 'superficie-control text-text-muted hover:text-text'
@@ -185,7 +185,7 @@ function ClientesView() {
         <button
           type="button"
           onClick={() => setVistaTab('avisos')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+          className={`pointer-coarse:min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
             vistaTab === 'avisos'
               ? 'bg-brand-600 text-white'
               : 'superficie-control text-text-muted hover:text-text'
@@ -242,7 +242,7 @@ function ClientesView() {
               <button
                 type="button"
                 onClick={handleLimpiarFiltros}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/10 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/10 transition-colors pointer-coarse:min-h-11"
               >
                 Limpiar filtros
               </button>
@@ -257,7 +257,7 @@ function ClientesView() {
               <button
                 type="button"
                 onClick={() => setModalCrearAbierto(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-black bg-[#e3b341] hover:bg-[#d4a331] transition-colors pointer-coarse:min-h-11"
               >
                 <Plus className="w-4 h-4" />
                 <span>Crear primer cliente</span>

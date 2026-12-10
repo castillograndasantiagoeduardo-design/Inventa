@@ -162,7 +162,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
         <button
           type="button"
           onClick={() => void cargar()}
-          className="px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text hover:border-brand-400 cursor-pointer"
+          className="px-3 py-1.5 rounded-xl superficie-control border border-border text-xs text-text hover:border-brand-400 cursor-pointer pointer-coarse:min-h-11"
         >
           Actualizar
         </button>
@@ -253,7 +253,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                     <button
                       type="button"
                       onClick={() => toggleItems(cot.id)}
-                      className="text-[11px] text-brand-300 hover:underline cursor-pointer"
+                      className="text-[11px] text-brand-300 hover:underline cursor-pointer pointer-coarse:min-h-11"
                     >
                       {expandido ? 'Ocultar productos' : 'Ver productos pedidos'}
                     </button>
@@ -368,7 +368,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                             <button
                               type="button"
                               onClick={() => autocompletarRechazoPorStock(cot)}
-                              className="text-[10px] text-brand-300 hover:underline cursor-pointer"
+                              className="text-[10px] text-brand-300 hover:underline cursor-pointer pointer-coarse:min-h-11"
                             >
                               Copiar motivo por falta de stock
                             </button>
@@ -388,7 +388,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                               setRechazoId(null);
                               setMotivoRechazo('');
                             }}
-                            className="px-3 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-text cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-text cursor-pointer pointer-coarse:min-h-11"
                           >
                             Cancelar
                           </button>
@@ -396,7 +396,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                             type="button"
                             disabled={ocupada || motivoRechazo.trim().length < 5}
                             onClick={() => void handleConfirmarRechazo(cot.id)}
-                            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                           >
                             {ocupada ? 'Rechazando...' : 'Confirmar rechazo'}
                           </button>
@@ -411,7 +411,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                             setRechazoId(cot.id);
                             if (!tieneStock) autocompletarRechazoPorStock(cot);
                           }}
-                          className="px-3.5 py-1.5 rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/15 text-xs font-medium cursor-pointer disabled:opacity-50"
+                          className="px-3.5 py-1.5 rounded-lg border border-red-500/40 text-red-300 hover:bg-red-500/15 text-xs font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                         >
                           Rechazar cotización
                         </button>
@@ -424,7 +424,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                               : 'Otorgar aval comercial para que el vendedor B2B pueda facturar'
                           }
                           onClick={() => void handleAvalar(cot)}
-                          className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          className={`pointer-coarse:min-h-11 px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
                             !tieneStock
                               ? 'bg-white/10 text-white/40 cursor-not-allowed border border-white/10'
                               : 'bg-brand-600 hover:bg-brand-500 text-btn-primario-texto cursor-pointer'
@@ -444,7 +444,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                       type="button"
                       disabled={ocupada}
                       onClick={() => void handleEstadoPedido(cot.id, 'despachado')}
-                      className="px-3.5 py-1.5 rounded-lg bg-brand-600 text-btn-primario-texto text-xs font-medium cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-1.5 rounded-lg bg-brand-600 text-btn-primario-texto text-xs font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                     >
                       Marcar Despachado
                     </button>
@@ -457,7 +457,7 @@ export function BranchCotizacionesB2BPanel({ sucursalId }: BranchCotizacionesB2B
                       type="button"
                       disabled={ocupada}
                       onClick={() => void handleEstadoPedido(cot.id, 'entregado')}
-                      className="px-3.5 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium cursor-pointer disabled:opacity-50 pointer-coarse:min-h-11"
                     >
                       Confirmar Entrega
                     </button>

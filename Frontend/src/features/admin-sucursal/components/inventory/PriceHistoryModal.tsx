@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { formatCOP } from '@/lib/format/moneda';
 import { branchInventoryService } from '../../api/branch-inventory.service';
 import type { ProductoInventarioSede, ItemHistorialPrecio } from '../../types/branch-inventory.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface PriceHistoryModalProps {
   open: boolean;
@@ -50,7 +51,7 @@ export function PriceHistoryModal({ open, producto, onClose }: PriceHistoryModal
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer"
+          className="px-4 py-2 rounded-xl border border-border superficie-control text-text-muted hover:text-text text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
         >
           Cerrar
         </button>
@@ -74,7 +75,7 @@ export function PriceHistoryModal({ open, producto, onClose }: PriceHistoryModal
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <TablaDesplazable etiqueta="Historial de precios">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-border text-text-muted text-[11px] uppercase tracking-wider">
@@ -119,7 +120,7 @@ export function PriceHistoryModal({ open, producto, onClose }: PriceHistoryModal
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaDesplazable>
       )}
     </Modal>
   );

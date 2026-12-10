@@ -14,6 +14,7 @@ import { GlassCard } from './GlassCard';
 import { StatusBadge } from './StatusBadge';
 import { ArrowUpRightIcon, ReceiptTextIcon } from './Icons';
 import type { RecentInvoiceItem } from '../types/branch-dashboard.types';
+import { TablaDesplazable } from '@/components/ui/TablaDesplazable';
 
 interface RecentOperationsTableProps {
   facturas?: RecentInvoiceItem[];
@@ -44,7 +45,7 @@ export function RecentOperationsTable({
         {onVerTodasClick ? (
           <button
             onClick={onVerTodasClick}
-            className="flex items-center gap-1 text-xs font-semibold text-[#e3b341] hover:text-[#f3d37a] transition-colors cursor-pointer font-[family-name:var(--font-ui)] uppercase"
+            className="flex items-center gap-1 text-xs font-semibold text-[#e3b341] hover:text-[#f3d37a] transition-colors cursor-pointer font-[family-name:var(--font-ui)] uppercase pointer-coarse:min-h-11"
           >
             <span>Ver todas</span>
             <ArrowUpRightIcon size={14} />
@@ -52,7 +53,7 @@ export function RecentOperationsTable({
         ) : (
           <Link
             href="/pos"
-            className="flex items-center gap-1 text-xs font-semibold text-[#e3b341] hover:text-[#f3d37a] transition-colors cursor-pointer font-[family-name:var(--font-ui)] uppercase"
+            className="flex items-center gap-1 text-xs font-semibold text-[#e3b341] hover:text-[#f3d37a] transition-colors cursor-pointer font-[family-name:var(--font-ui)] uppercase pointer-coarse:min-h-11"
           >
             <span>Ver todas</span>
             <ArrowUpRightIcon size={14} />
@@ -62,7 +63,7 @@ export function RecentOperationsTable({
 
       {/* 2. Tabla de Datos de Alta Densidad o Estado Vacío */}
       {lista && lista.length > 0 ? (
-        <div className="w-full overflow-x-auto">
+        <TablaDesplazable etiqueta="Operaciones recientes" className="w-full">
           <table className="w-full text-left border-collapse select-none">
             <thead>
               <tr className="border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-slate-400 font-[family-name:var(--font-ui)]">
@@ -130,7 +131,7 @@ export function RecentOperationsTable({
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaDesplazable>
       ) : (
         <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl bg-white/[0.02] border border-white/[0.04] my-auto">
           <div className="w-10 h-10 rounded-xl bg-[#e3b341]/10 border border-[#e3b341]/20 flex items-center justify-center text-[#e3b341] mb-2.5">

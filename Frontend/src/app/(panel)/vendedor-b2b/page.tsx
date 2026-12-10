@@ -155,7 +155,7 @@ export default function VendedorB2BPage() {
           <button
             type="button"
             onClick={() => setAlertaSuperAdminMsg(null)}
-            className="p-1 rounded-lg text-amber-500 hover:text-amber-700 dark:hover:text-amber-100 hover:bg-amber-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11"
+            className="p-1 rounded-lg text-amber-500 hover:text-amber-700 dark:hover:text-amber-100 hover:bg-amber-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             title="Cerrar notificación"
           >
             <X className="w-4 h-4" />
@@ -172,7 +172,7 @@ export default function VendedorB2BPage() {
           <button
             type="button"
             onClick={() => setCreditoLiberadoMsg(null)}
-            className="p-1 rounded-lg text-green-500 hover:text-green-700 dark:hover:text-green-100 hover:bg-green-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11"
+            className="p-1 rounded-lg text-green-500 hover:text-green-700 dark:hover:text-green-100 hover:bg-green-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             title="Cerrar notificación"
           >
             <X className="w-4 h-4" />
@@ -191,7 +191,7 @@ export default function VendedorB2BPage() {
           <button
             type="button"
             onClick={() => setCotizacionEnviada(null)}
-            className="p-1 rounded-lg text-brand-500 hover:text-brand-700 dark:hover:text-brand-100 hover:bg-brand-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11"
+            className="p-1 rounded-lg text-brand-500 hover:text-brand-700 dark:hover:text-brand-100 hover:bg-brand-500/10 transition-colors cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             title="Cerrar notificación"
           >
             <X className="w-4 h-4" />

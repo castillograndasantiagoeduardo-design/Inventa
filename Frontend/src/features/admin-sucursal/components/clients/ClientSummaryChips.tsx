@@ -29,7 +29,7 @@ export function ClientSummaryChips({
       <button
         type="button"
         onClick={() => onSelectFiltro({ tipoCliente: undefined, creditoHabilitado: undefined })}
-        className={`vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
+        className={`pointer-coarse:min-h-11 vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
           esTotalActivo
             ? 'border-[#e3b341]/60 shadow-[0_0_15px_rgba(227,179,65,0.15)] bg-white/[0.04]'
             : 'border-white/[0.08] hover:border-white/20'
@@ -52,7 +52,7 @@ export function ClientSummaryChips({
             tipoCliente: esB2BActivo ? undefined : 'B2B',
           })
         }
-        className={`vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
+        className={`pointer-coarse:min-h-11 vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
           esB2BActivo
             ? 'border-purple-500/60 shadow-[0_0_15px_rgba(168,85,247,0.15)] bg-purple-500/[0.06]'
             : 'border-white/[0.08] hover:border-white/20'
@@ -75,7 +75,7 @@ export function ClientSummaryChips({
             tipoCliente: esB2CActivo ? undefined : 'B2C',
           })
         }
-        className={`vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
+        className={`pointer-coarse:min-h-11 vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
           esB2CActivo
             ? 'border-blue-500/60 shadow-[0_0_15px_rgba(59,130,246,0.15)] bg-blue-500/[0.06]'
             : 'border-white/[0.08] hover:border-white/20'
@@ -98,7 +98,7 @@ export function ClientSummaryChips({
             creditoHabilitado: esCreditoActivo ? undefined : true,
           })
         }
-        className={`vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
+        className={`pointer-coarse:min-h-11 vidrio p-3.5 rounded-xl text-left transition-all duration-200 border ${
           esCreditoActivo
             ? 'border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.15)] bg-emerald-500/[0.06]'
             : 'border-white/[0.08] hover:border-white/20'

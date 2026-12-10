@@ -155,7 +155,7 @@ export default function FacturasPage() {
             <button
               type="button"
               onClick={handleLimpiarFiltros}
-              className="px-3 py-1.5 rounded-lg border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-border superficie-control text-text-muted hover:text-text transition-colors text-xs font-semibold cursor-pointer pointer-coarse:min-h-11"
             >
               Limpiar filtros
             </button>

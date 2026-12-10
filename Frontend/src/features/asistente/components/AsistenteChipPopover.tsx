@@ -88,7 +88,7 @@ export function AsistenteChipPopover({
           type="button"
           onClick={onCerrar}
           aria-label="Cerrar"
-          className="text-text-muted hover:text-text p-1 rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11"
+          className="text-text-muted hover:text-text p-1 rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <X className="w-3.5 h-3.5" />
         </button>

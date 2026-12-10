@@ -83,7 +83,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
             type="button"
             onClick={onClose}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all"
+            className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-all pointer-coarse:min-h-11"
           >
             Cancelar
           </button>
@@ -91,7 +91,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
             type="button"
             onClick={handleSubmit}
             disabled={guardando}
-            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-neutral-900 bg-white hover:bg-neutral-200 active:scale-[0.98] rounded-xl transition-all shadow-sm pointer-coarse:min-h-11"
           >
             {guardando ? 'Guardando...' : 'Guardar cambios'}
           </button>
@@ -105,7 +105,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-400 mb-1">
               Código / Placa
@@ -114,7 +114,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
               type="text"
               disabled
               value={activo?.codigoActivo || ''}
-              className="w-full px-3 py-2 font-mono bg-neutral-900/30 border border-white/5 rounded-xl text-sm text-neutral-400 cursor-not-allowed"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/30 border border-white/5 rounded-xl text-sm text-neutral-400 cursor-not-allowed pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -125,7 +125,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
             <select
               value={categoriaActivoId}
               onChange={(e) => setCategoriaActivoId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             >
               <option value="" className="bg-neutral-900 text-neutral-200">Sin categoría</option>
               {categorias.map((c) => (
@@ -146,11 +146,11 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
             required
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-neutral-300 mb-1">
               Valor de adquisición (COP)
@@ -161,7 +161,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
               step="1"
               value={valorAdquisicion}
               onChange={(e) => setValorAdquisicion(e.target.value)}
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-white/30 pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
 
@@ -173,7 +173,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
               type="date"
               value={fechaAdquisicion}
               onChange={(e) => setFechaAdquisicion(e.target.value)}
-              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+              className="w-full px-3 py-2 font-mono bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
             />
           </div>
         </div>
@@ -185,7 +185,7 @@ export function EditAssetModal({ activo, onClose, onSubmit }: EditAssetModalProp
           <select
             value={condicion}
             onChange={(e) => setCondicion(e.target.value)}
-            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer"
+            className="w-full px-3 py-2 bg-neutral-900/60 border border-white/10 rounded-xl text-sm text-neutral-200 focus:outline-none focus:border-white/30 cursor-pointer pointer-coarse:min-h-11 max-sm:text-base"
           >
             <option value="Excelente" className="bg-neutral-900 text-neutral-200">Excelente</option>
             <option value="Bueno" className="bg-neutral-900 text-neutral-200">Bueno</option>

@@ -64,7 +64,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11"
+            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             aria-label="Cerrar notificación"
           >
             <X className="w-4 h-4" />
@@ -161,7 +161,7 @@ export function EmpresaB2BDetalle({ clienteId }: EmpresaB2BDetalleProps) {
           <button
             type="button"
             onClick={() => setNotificacion(null)}
-            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11"
+            className="p-1 rounded-lg hover:bg-green-500/10 cursor-pointer shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             aria-label="Cerrar notificación"
           >
             <X className="w-4 h-4" />
