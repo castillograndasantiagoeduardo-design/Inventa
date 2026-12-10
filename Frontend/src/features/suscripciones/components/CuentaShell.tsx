@@ -29,7 +29,7 @@ export function CuentaShell({
         {children}
       </main>
 
-      <footer className="pb-5 text-center font-sans text-xs text-text-muted tabular-nums">
+      <footer className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center font-sans text-xs text-text-muted tabular-nums">
         Inventa &copy; {new Date().getFullYear()} &mdash; Sistema Integral de Gestión Comercial &amp; Logística
       </footer>
     </div>
@@ -39,7 +39,7 @@ export function CuentaShell({
 /** Tarjeta de vidrio centrada con el filo ámbar superior. */
 export function TarjetaCuenta({ children, ancho = 'max-w-[460px]' }: { children: React.ReactNode; ancho?: string }) {
   return (
-    <div className={`vidrio relative overflow-hidden rounded-2xl w-full ${ancho} p-7 sm:p-8`}>
+    <div className={`vidrio relative overflow-hidden rounded-2xl w-full ${ancho} p-5 sm:p-8`}>
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-ambar/60 to-transparent" />
       {children}
     </div>

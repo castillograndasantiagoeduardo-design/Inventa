@@ -103,7 +103,7 @@ export function SelectorLogoPng({
             type="button"
             onClick={() => input.current?.click()}
             disabled={deshabilitado}
-            className="mt-1.5 font-sans text-[13px] font-medium text-brand-600 dark:text-brand-300 hover:underline cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="mt-1.5 font-sans text-[13px] font-medium text-brand-600 dark:text-brand-300 hover:underline cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed pointer-coarse:py-3 pointer-coarse:-my-3"
           >
             {valor ? 'Cambiar logo' : 'Elegir archivo PNG'}
           </button>

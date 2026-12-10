@@ -11,7 +11,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Building2, Users } from 'lucide-react';
-import { BOTON_PRIMARIO, CAJA_INFO, ENLACE, TITULO, TITULO_ACENTO } from './auth.estilos';
+import { BOTON_PRIMARIO, CAJA_INFO, ENLACE, OBJETIVO_TACTIL, TITULO, TITULO_ACENTO } from './auth.estilos';
 
 interface RegisterNoticeProps {
   isMobile?: boolean;
@@ -48,7 +48,7 @@ export function RegisterNotice({ isMobile = false, onSwitchToLogin }: RegisterNo
 
         {onSwitchToLogin && (
           <p className="text-center">
-            <button type="button" onClick={onSwitchToLogin} className={`${ENLACE} cursor-pointer`}>
+            <button type="button" onClick={onSwitchToLogin} className={`${ENLACE} ${OBJETIVO_TACTIL} cursor-pointer`}>
               Ya tengo cuenta: iniciar sesión
             </button>
           </p>

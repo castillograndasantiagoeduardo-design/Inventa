@@ -23,7 +23,7 @@ export const CAMPO_ERROR =
 
 /** Input dentro de CAMPO. */
 export const INPUT =
-  'w-full bg-transparent font-sans text-sm text-text placeholder:text-text-muted/60 focus:outline-none disabled:opacity-50';
+  'w-full bg-transparent font-sans text-base sm:text-sm text-text placeholder:text-text-muted/60 focus:outline-none disabled:opacity-50 pointer-coarse:py-3 pointer-coarse:-my-3';
 
 /** Mensaje de error bajo un campo. */
 export const ERROR_CAMPO = 'font-sans text-xs text-red-600 dark:text-red-400 mt-1';
@@ -34,11 +34,21 @@ export const BOTON_PRIMARIO =
 
 /** Botón secundario (contorno). */
 export const BOTON_SECUNDARIO =
-  'min-h-[40px] px-5 py-2 rounded-[10px] superficie-control border border-border text-text font-sans text-[13px] font-medium cursor-pointer hover:border-brand-500/40 transition-colors';
+  'min-h-[40px] pointer-coarse:min-h-11 px-5 py-2 rounded-[10px] superficie-control border border-border text-text font-sans text-[13px] font-medium cursor-pointer hover:border-brand-500/40 transition-colors';
 
 /** Enlace de texto. */
 export const ENLACE =
   'font-sans text-[13px] text-brand-600 dark:text-brand-300 hover:underline transition-colors focus-visible:outline-none focus-visible:underline';
+
+/**
+ * Amplía el área táctil (≥44px) de enlaces y botones de texto en pantallas táctiles
+ * sin alterar el layout: el relleno vertical se compensa con margen negativo.
+ */
+export const OBJETIVO_TACTIL = 'pointer-coarse:py-3.5 pointer-coarse:-my-3.5';
+
+/** Botón "mostrar/ocultar contraseña" dentro de CAMPO (44px táctil, foco visible). */
+export const BOTON_OJO =
+  'ml-2 shrink-0 inline-flex items-center justify-center rounded-md text-text-muted hover:text-brand-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:-my-2.5 pointer-coarse:-mr-2';
 
 /** Texto separador ("o usa tu correo institucional"). */
 export const SEPARADOR = 'font-sans text-xs text-center text-text-muted mb-4';

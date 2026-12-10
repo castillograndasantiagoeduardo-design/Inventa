@@ -15,7 +15,7 @@ interface SocialAuthButtonsProps {
 }
 
 const BOTON =
-  'size-10 rounded-[10px] grid place-items-center superficie-control border border-border text-text-muted hover:text-text hover:border-brand-500/40 transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400';
+  'size-10 pointer-coarse:size-11 rounded-[10px] grid place-items-center superficie-control border border-border text-text-muted hover:text-text hover:border-brand-500/40 transition-all duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400';
 
 export function SocialAuthButtons({ onSelectProvider }: SocialAuthButtonsProps) {
   const handleClick = (provider: 'google' | 'github' | 'microsoft') => {

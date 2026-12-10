@@ -109,7 +109,7 @@ export function AuthCard() {
           </div>
           <button type="button"
             onClick={() => setRolError(null)}
-            className="text-current hover:text-text transition-colors text-xs font-mono px-1.5 py-0.5 rounded cursor-pointer"
+            className="text-current hover:text-text transition-colors text-xs font-mono px-1.5 py-0.5 rounded cursor-pointer shrink-0 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:-m-2.5"
             aria-label="Cerrar aviso"
           >
             ✕
@@ -169,7 +169,7 @@ export function AuthCard() {
         {/* ============================================================== */}
         {/* LAYOUT MÓVIL (< 1024px): Formulario Centrado con Toggle        */}
         {/* ============================================================== */}
-        <div className="block lg:hidden px-5 py-6 relative z-10">
+        <div className="block lg:hidden px-4 sm:px-5 py-6 relative z-10">
           {paso2FA ? (
             <TwoFactorStep onSuccess={handleAuthSuccess} />
           ) : isLogin ? (

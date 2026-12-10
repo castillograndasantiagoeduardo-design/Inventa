@@ -25,6 +25,8 @@ import {
   INPUT,
   TITULO,
   TITULO_ACENTO,
+  BOTON_OJO,
+  OBJETIVO_TACTIL,
 } from './auth.estilos';
 
 /** Ícono de cabecera de cada paso. */
@@ -305,7 +307,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
           <span className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-ambar/60 to-transparent" />
         </div>
 
-        <div className="relative p-7 sm:p-8 z-10">
+        <div className="relative p-5 sm:p-8 z-10">
           {/* ═══════════════════════════════════════════════════════════════════
               ESTADO: EMAIL (Pedir correo si no fue provisto)
              ═══════════════════════════════════════════════════════════════════ */}
@@ -362,7 +364,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
                 <button
                   type="button"
                   onClick={() => router.push('/acceso')}
-                  className="font-sans text-[13px] text-text-muted hover:text-text transition-colors cursor-pointer"
+                  className="font-sans text-[13px] text-text-muted hover:text-text transition-colors cursor-pointer pointer-coarse:min-h-11"
                 >
                   &larr; Volver a iniciar sesión
                 </button>
@@ -398,7 +400,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
               )}
 
               {/* 4 casillas de dígitos unidas por una línea sutil */}
-              <div className="relative flex justify-center items-center gap-3 sm:gap-4 my-6">
+              <div className="relative flex justify-center items-center gap-2.5 min-[360px]:gap-3 sm:gap-4 my-6">
                 <div className="absolute h-px left-6 right-6 bg-gradient-to-r from-transparent via-brand-500/40 to-transparent pointer-events-none" />
 
                 {digits.map((digit, idx) => {
@@ -416,7 +418,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
                         onKeyDown={(e) => handleKeyDown(idx, e)}
                         disabled={isLoading}
                         aria-label={`Dígito ${idx + 1}`}
-                        className={`w-14 h-16 sm:w-16 sm:h-[72px] rounded-xl text-center text-2xl sm:text-3xl font-mono font-semibold transition-all duration-200 outline-none select-all ${
+                        className={`w-12 h-14 min-[360px]:w-14 min-[360px]:h-16 sm:w-16 sm:h-[72px] rounded-xl text-center text-2xl sm:text-3xl font-mono font-semibold transition-all duration-200 outline-none select-all ${
                           tieneValor
                             ? 'bg-brand-500/15 text-brand-600 dark:text-brand-300 border-2 border-brand-500 shadow-lg shadow-brand-500/20'
                             : 'superficie-control text-text border border-border focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25'
@@ -437,7 +439,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
                     type="button"
                     onClick={() => handleSolicitarCodigo()}
                     disabled={isLoading}
-                    className={`${ENLACE} font-medium underline cursor-pointer disabled:opacity-50`}
+                    className={`${ENLACE} ${OBJETIVO_TACTIL} font-medium underline cursor-pointer disabled:opacity-50`}
                   >
                     Reenviar
                   </button>
@@ -453,7 +455,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
                     setDigits(['', '', '', '']);
                     setErrorMsg(null);
                   }}
-                  className="font-sans text-xs text-text-muted hover:text-text transition-colors cursor-pointer"
+                  className="font-sans text-xs text-text-muted hover:text-text transition-colors cursor-pointer pointer-coarse:min-h-11"
                 >
                   Cambiar correo electrónico
                 </button>
@@ -544,7 +546,7 @@ export function GlassyOtpCard({ emailInicial = '' }: GlassyOtpCardProps) {
                       type="button"
                       onClick={() => setShowPassword((p) => !p)}
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                      className="text-text-muted hover:text-brand-500 ml-2 transition-colors cursor-pointer"
+                      className={BOTON_OJO}
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
