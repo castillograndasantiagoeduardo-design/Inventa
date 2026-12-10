@@ -9,3 +9,4 @@ export * from './usePanelMenu';
 export * from './InventaLogo';
 export * from './InventaWordmark';
 export * from './EstrellaInventa';
+export * from './CajonNavegacion';

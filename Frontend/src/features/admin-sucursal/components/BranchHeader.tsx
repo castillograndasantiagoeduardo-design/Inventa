@@ -101,14 +101,14 @@ export function BranchHeader({
 
   return (
     <header className={`sticky top-4 z-30 w-full overflow-visible ${className}`}>
-      <div className="vidrio-fuerte px-4 sm:px-5 py-2.5 flex items-center justify-between gap-4 overflow-visible">
+      <div className="vidrio-fuerte px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 sm:gap-4 overflow-visible">
         {/* Lado Izquierdo: Botón Menú Móvil + Cápsula de Sucursal + Buscador Rápido (si está habilitado) */}
-        <div className="flex items-center gap-3 flex-1 max-w-xl">
+        <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
           {onOpenMobileMenu && (
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              className="md:hidden superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+              className="md:hidden superficie-control rounded-xl p-2 min-w-11 min-h-11 inline-flex items-center justify-center text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
               title="Abrir menú de navegación"
               aria-label="Abrir menú de navegación"
             >
@@ -117,9 +117,9 @@ export function BranchHeader({
           )}
 
           {/* Cápsula de Sucursal Activa */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control shrink-0">
-            <Building2 className="w-3.5 h-3.5 text-brand-500" />
-            <span className="font-sans font-medium text-xs text-text truncate max-w-[130px] sm:max-w-[180px]">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control min-w-0">
+            <Building2 className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+            <span className="font-sans font-medium text-xs text-text truncate max-w-[110px] sm:max-w-[180px]">
               {sucursalNombre}
             </span>
             <Insignia variante="success" conPunto tamano="sm" className="hidden sm:inline-flex">
@@ -146,7 +146,7 @@ export function BranchHeader({
         </div>
 
         {/* Lado Derecho: Rango de Fechas + SelectorPaleta + Toggle Tema + Cápsula Perfil */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Selector de Período (Hoy | 7D | 30D) */}
           {showPeriodoSelector && (
             <div className="hidden md:flex items-center p-1 rounded-xl superficie-control text-xs">
@@ -177,7 +177,7 @@ export function BranchHeader({
           <button
             type="button"
             onClick={alternarModo}
-            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer"
+            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center"
             title={modo === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             aria-label="Cambiar tema de color"
           >
@@ -197,7 +197,7 @@ export function BranchHeader({
                 onOpenProfile?.();
               }
             }}
-            className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-xl superficie-control cursor-pointer hover:border-brand-400/30 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+            className="flex items-center gap-2.5 pl-1.5 pr-1.5 lg:pr-3 py-1 pointer-coarse:min-h-11 rounded-xl superficie-control cursor-pointer hover:border-brand-400/30 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
             title="Mi perfil de administrador"
             role="button"
             tabIndex={0}

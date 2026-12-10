@@ -6,8 +6,10 @@
  * y cajón en móvil. Las entradas salen de menu.config.ts filtradas por permisos.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
+import { useSidebarColapsable } from '@/hooks/useSidebarColapsable';
+import { CajonNavegacion } from '@/components/panel/CajonNavegacion';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -51,14 +53,14 @@ function esActivo(pathname: string, href: string): boolean {
 }
 
 const BOTON_ICONO =
-  'p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors shrink-0 cursor-pointer';
+  'p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/8 transition-colors shrink-0 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center';
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname() || '';
   const items = usePanelMenu();
   const { logout } = useAuth();
-  const [colapsado, setColapsado] = useState(false);
+  const [colapsado, setColapsado] = useSidebarColapsable();
 
   const cerrarSesion = async () => {
     await logout();
@@ -70,7 +72,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     const activo = esActivo(pathname, item.href);
     const forma = compacto
       ? 'p-2.5 justify-center w-11 h-11'
-      : 'w-full px-3 py-2 text-left gap-3 text-xs font-sans font-medium';
+      : 'w-full px-3 py-2 pointer-coarse:min-h-11 text-left gap-3 text-xs font-sans font-medium';
 
     if (item.proximamente) {
       return (
@@ -115,7 +117,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     return (
       <aside
         className={`vidrio-fuerte rounded-2xl flex flex-col justify-between transition-all duration-300 select-none overflow-hidden shrink-0 ${
-          enCajon ? 'h-full w-64' : `h-[calc(100vh-2rem)] ${compacto ? 'w-20' : 'w-64'}`
+          enCajon ? 'h-full w-64' : `h-[calc(100dvh-2rem)] ${compacto ? 'w-20' : 'w-64'}`
         }`}
         aria-label="Navegación del panel"
       >
@@ -192,7 +194,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             onClick={cerrarSesion}
             title={compacto ? 'Cerrar sesión' : undefined}
             className={`w-full flex items-center gap-3 rounded-xl text-xs font-sans font-medium text-text-muted hover:text-text hover:bg-slate-900/5 dark:hover:bg-white/6 transition-colors cursor-pointer ${
-              compacto ? 'justify-center p-2.5' : 'px-3 py-2.5'
+              compacto ? 'justify-center p-2.5' : 'px-3 py-2.5 pointer-coarse:min-h-11'
             }`}
           >
             <LogOut className="w-4 h-4 shrink-0 text-text-muted" />
@@ -206,12 +208,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   return (
     <>
       <div className="hidden md:block">{contenido(false)}</div>
-      {open && (
-        <div className="fixed inset-0 z-50 md:hidden flex p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" aria-hidden="true" onClick={onClose} />
-          <div className="relative z-10 h-full">{contenido(true)}</div>
-        </div>
-      )}
+      <CajonNavegacion abierto={open} onCerrar={onClose} etiqueta="Menú del panel">
+        {contenido(true)}
+      </CajonNavegacion>
     </>
   );
 }

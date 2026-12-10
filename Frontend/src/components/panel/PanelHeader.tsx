@@ -50,12 +50,12 @@ export function PanelHeader({ onMenuClick }: { onMenuClick: () => void }) {
 
   return (
     <header className="sticky top-4 z-30 w-full overflow-visible">
-      <div className="vidrio-fuerte px-4 sm:px-5 py-2.5 flex items-center justify-between gap-4 overflow-visible">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="vidrio-fuerte px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 sm:gap-4 overflow-visible">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onMenuClick}
-            className="md:hidden superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
+            className="md:hidden superficie-control rounded-xl p-2 min-w-11 min-h-11 inline-flex items-center justify-center text-text-muted hover:text-text transition-colors cursor-pointer shrink-0"
             title="Abrir menú de navegación"
             aria-label="Abrir menú de navegación"
           >
@@ -63,7 +63,7 @@ export function PanelHeader({ onMenuClick }: { onMenuClick: () => void }) {
           </button>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl superficie-control min-w-0">
             <Building2 className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-            <span className="font-sans font-medium text-xs text-text truncate max-w-[160px] sm:max-w-[220px]">
+            <span className="font-sans font-medium text-xs text-text truncate max-w-[120px] sm:max-w-[220px]">
               Todas las sedes
             </span>
             <Insignia variante="brand" conPunto tamano="sm" className="hidden sm:inline-flex">
@@ -72,12 +72,12 @@ export function PanelHeader({ onMenuClick }: { onMenuClick: () => void }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <SelectorPaleta />
           <button
             type="button"
             onClick={alternarModo}
-            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer"
+            className="superficie-control rounded-xl p-2 text-text-muted hover:text-text transition-colors cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center"
             title={modo === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             aria-label="Cambiar tema de color"
           >
@@ -85,7 +85,7 @@ export function PanelHeader({ onMenuClick }: { onMenuClick: () => void }) {
           </button>
           <Link
             href="/dashboard/cuenta"
-            className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-xl superficie-control hover:border-brand-400/30 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
+            className="flex items-center gap-2.5 pl-1.5 pr-1.5 lg:pr-3 py-1 pointer-coarse:min-h-11 rounded-xl superficie-control hover:border-brand-400/30 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
             title="Mi cuenta"
           >
             <AvatarMarca className="w-8 h-8 rounded-lg bg-brand-600 text-btn-primario-texto flex items-center justify-center font-titulos font-semibold text-xs shadow-sm">
