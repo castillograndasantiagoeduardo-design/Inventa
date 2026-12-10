@@ -1,0 +1,10 @@
+# Contexto de build de deploy/render/Dockerfile (raíz del repo).
+# Solo se copian Backend/, Shared/, Docs/database/ y deploy/render/.
+.git
+**/node_modules
+**/.deno
+**/.next
+**/.env
+**/.env.*
+Frontend
+Http
