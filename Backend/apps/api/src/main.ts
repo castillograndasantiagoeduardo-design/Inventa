@@ -40,11 +40,12 @@ app.use(
   }),
 );
 
+// Health check (Render, Docker): se registra antes del middleware multiempresa para que
+// responda sin resolver empresa ni tocar la base de datos.
+app.get('/health', (c) => c.text('Inventa API - OK'));
+
 // Multiempresa: cada petición corre en el contexto de su empresa (una base de datos por empresa).
 app.use('*', empresaMiddleware(container));
-
-// Rutas base
-app.get('/health', (c) => c.text('Inventa API - OK'));
 
 // Registro de módulos
 const authRoutes = createAutenticacionRoutes(container);
@@ -72,6 +73,10 @@ app.route('/logistica', logisticaRoutes);
 const swaggerRoutes = createSwaggerRoutes();
 app.route('/', swaggerRoutes);
 
-console.log('🚀 Inventa API escuchando en http://localhost:8017');
-console.log('📖 Swagger UI disponible en http://localhost:8017/swagger');
-Deno.serve({ port: 8017 }, app.fetch);
+// Puerto y host configurables (Render inyecta PORT); en local sigue siendo localhost:8017.
+const port = Number(Deno.env.get('PORT') || 8017);
+const hostname = Deno.env.get('HOST') || '0.0.0.0';
+
+console.log(`🚀 Inventa API escuchando en http://${hostname}:${port}`);
+console.log(`📖 Swagger UI disponible en http://localhost:${port}/swagger`);
+Deno.serve({ port, hostname }, app.fetch);
