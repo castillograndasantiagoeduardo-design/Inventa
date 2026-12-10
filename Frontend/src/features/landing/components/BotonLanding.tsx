@@ -30,7 +30,7 @@ export function BotonLanding({
   children: React.ReactNode;
 }) {
   return (
-    <Link href={href} className={`${BASE} ${VARIANTES[variante]} ${className}`}>
+    <Link href={href} className={`inline-flex items-center pointer-coarse:min-h-11 ${BASE} ${VARIANTES[variante]} ${className}`}>
       {children}
     </Link>
   );
