@@ -101,7 +101,7 @@ export function MarcaCuentaCard({ colorPrincipal, logoVersion, onCambio }: Marca
               type="button"
               onClick={() => setNuevo(null)}
               disabled={guardando}
-              className="px-3 py-2 rounded-lg text-[13px] font-medium text-text-muted hover:text-text cursor-pointer"
+              className="px-3 py-2 rounded-lg text-[13px] font-medium text-text-muted hover:text-text cursor-pointer pointer-coarse:min-h-11"
             >
               Cancelar
             </button>
@@ -109,7 +109,7 @@ export function MarcaCuentaCard({ colorPrincipal, logoVersion, onCambio }: Marca
               type="button"
               onClick={guardar}
               disabled={guardando}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-btn-primario-texto text-[13px] font-semibold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-btn-primario-texto text-[13px] font-semibold cursor-pointer disabled:opacity-60 pointer-coarse:min-h-11"
             >
               {guardando && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               Guardar logo

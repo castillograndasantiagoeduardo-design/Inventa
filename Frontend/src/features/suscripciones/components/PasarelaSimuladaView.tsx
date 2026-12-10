@@ -75,7 +75,7 @@ export function PasarelaSimuladaView() {
 
   if (!pago) {
     return error
-      ? <TarjetaCuenta><p role="alert" className="text-sm text-text-muted text-center">{error} <Link href="/cuenta" className={ENLACE}>Volver a mi cuenta</Link></p></TarjetaCuenta>
+      ? <TarjetaCuenta><p role="alert" className="text-sm text-text-muted text-center">{error} <Link href="/cuenta" className={`${ENLACE} pointer-coarse:py-3.5 pointer-coarse:-my-3.5`}>Volver a mi cuenta</Link></p></TarjetaCuenta>
       : <p className="flex items-center gap-2 text-sm text-text-muted" role="status"><Loader2 className="size-4 animate-spin" /> Conectando con la pasarela...</p>;
   }
 
@@ -97,7 +97,7 @@ export function PasarelaSimuladaView() {
             <strong className="font-semibold">Pago rechazado.</strong> {rechazo}
           </div>
           <Link href={`/cuenta/comprar?plan=${pago.plan.id}`} className={BOTON_PRIMARIO}>Intentar con otra tarjeta</Link>
-          <Link href="/cuenta" className={`${BOTON_SECUNDARIO} flex items-center justify-center`}>Volver a mi cuenta</Link>
+          <Link href="/cuenta" className={`pointer-coarse:min-h-11 ${BOTON_SECUNDARIO} flex items-center justify-center`}>Volver a mi cuenta</Link>
         </div>
       ) : (
         <>
@@ -107,7 +107,7 @@ export function PasarelaSimuladaView() {
               <label htmlFor={`${id}-numero`} className={`${ETIQUETA} mb-1.5`}>Número de tarjeta</label>
               <div className={`flex items-center ${CAMPO}`}>
                 <CreditCard className="size-4 text-text-muted mr-2" aria-hidden="true" />
-                <input id={`${id}-numero`} inputMode="numeric" autoComplete="cc-number" value={tarjeta.numero} onChange={(e) => setTarjeta((t) => ({ ...t, numero: agrupar(e.target.value) }))} className={`${INPUT} font-mono tracking-wider`} placeholder="0000 0000 0000 0000" />
+                <input id={`${id}-numero`} inputMode="numeric" autoComplete="cc-number" value={tarjeta.numero} onChange={(e) => setTarjeta((t) => ({ ...t, numero: agrupar(e.target.value) }))} className={`pointer-coarse:min-h-11 max-sm:text-base ${INPUT} font-mono tracking-wider`} placeholder="0000 0000 0000 0000" />
               </div>
             </div>
             <div>
@@ -120,13 +120,13 @@ export function PasarelaSimuladaView() {
               <div>
                 <label htmlFor={`${id}-venc`} className={`${ETIQUETA} mb-1.5`}>Vencimiento</label>
                 <div className={CAMPO}>
-                  <input id={`${id}-venc`} inputMode="numeric" autoComplete="cc-exp" value={tarjeta.vencimiento} onChange={(e) => setTarjeta((t) => ({ ...t, vencimiento: formatoVencimiento(e.target.value) }))} className={`${INPUT} font-mono`} placeholder="MM/AA" />
+                  <input id={`${id}-venc`} inputMode="numeric" autoComplete="cc-exp" value={tarjeta.vencimiento} onChange={(e) => setTarjeta((t) => ({ ...t, vencimiento: formatoVencimiento(e.target.value) }))} className={`pointer-coarse:min-h-11 max-sm:text-base ${INPUT} font-mono`} placeholder="MM/AA" />
                 </div>
               </div>
               <div>
                 <label htmlFor={`${id}-cvv`} className={`${ETIQUETA} mb-1.5`}>CVV</label>
                 <div className={CAMPO}>
-                  <input id={`${id}-cvv`} inputMode="numeric" autoComplete="cc-csc" type="password" value={tarjeta.cvv} onChange={(e) => setTarjeta((t) => ({ ...t, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) }))} className={`${INPUT} font-mono`} placeholder="123" />
+                  <input id={`${id}-cvv`} inputMode="numeric" autoComplete="cc-csc" type="password" value={tarjeta.cvv} onChange={(e) => setTarjeta((t) => ({ ...t, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) }))} className={`pointer-coarse:min-h-11 max-sm:text-base ${INPUT} font-mono`} placeholder="123" />
                 </div>
               </div>
             </div>
@@ -144,7 +144,7 @@ export function PasarelaSimuladaView() {
                   <button
                     type="button"
                     onClick={() => setTarjeta({ numero: t.numero, titular: 'Cliente de prueba', vencimiento: '12/30', cvv: '123' })}
-                    className={`${ENLACE} cursor-pointer`}
+                    className={`pointer-coarse:min-h-11 ${ENLACE} cursor-pointer`}
                   >
                     Usar
                   </button>

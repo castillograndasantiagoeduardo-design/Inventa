@@ -126,7 +126,7 @@ export function CheckoutView() {
       </form>
 
       <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-text-muted">
-        <ShieldCheck className="size-3.5 text-brand-500" aria-hidden="true" /> Pago seguro · <Link href="/cuenta" className={ENLACE}>Volver a mi cuenta</Link>
+        <ShieldCheck className="size-3.5 text-brand-500" aria-hidden="true" /> Pago seguro · <Link href="/cuenta" className={`${ENLACE} pointer-coarse:py-3.5 pointer-coarse:-my-3.5`}>Volver a mi cuenta</Link>
       </p>
     </TarjetaCuenta>
   );

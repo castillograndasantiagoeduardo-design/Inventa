@@ -74,7 +74,7 @@ export function ResultadoPagoView() {
         </p>
         {/* Navegación completa: carga la sesión del panel abierta tras el pago. */}
         <a href="/dashboard" className={BOTON_PRIMARIO}>Ir a mi panel <ArrowRight className="size-4" aria-hidden="true" /></a>
-        <Link href="/cuenta" className={`${BOTON_SECUNDARIO} mt-3 flex items-center justify-center`}>Ver mi cuenta</Link>
+        <Link href="/cuenta" className={`pointer-coarse:min-h-11 ${BOTON_SECUNDARIO} mt-3 flex items-center justify-center`}>Ver mi cuenta</Link>
       </TarjetaCuenta>
     );
   }
@@ -97,7 +97,7 @@ export function ResultadoPagoView() {
       <h1 className={`${TITULO} mb-2`}>Pago rechazado</h1>
       <p className="text-center text-sm text-text-muted mb-6">{resultado?.motivo ?? 'La transacción no fue aprobada.'} No se hizo ningún cobro.</p>
       {pago && <Link href={`/cuenta/comprar?plan=${pago.plan.id}`} className={BOTON_PRIMARIO}>Intentar de nuevo</Link>}
-      <Link href="/cuenta" className={`${BOTON_SECUNDARIO} mt-3 flex items-center justify-center`}>Volver a mi cuenta</Link>
+      <Link href="/cuenta" className={`pointer-coarse:min-h-11 ${BOTON_SECUNDARIO} mt-3 flex items-center justify-center`}>Volver a mi cuenta</Link>
     </TarjetaCuenta>
   );
 }

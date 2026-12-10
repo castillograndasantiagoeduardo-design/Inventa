@@ -149,7 +149,7 @@ export function RegistroCuentaForm() {
 
       <p className="mt-5 text-center font-sans text-[13px] text-text-muted">
         ¿Ya tienes cuenta?{' '}
-        <Link href={destino === '/cuenta' ? '/acceso' : rutaLogin(destino)} className={`${ENLACE} ${OBJETIVO_TACTIL}`}>Inicia sesión</Link>
+        <Link href={destino === '/cuenta' ? '/acceso' : rutaLogin(destino)} className={`inline-flex items-center pointer-coarse:min-h-11 ${ENLACE} ${OBJETIVO_TACTIL}`}>Inicia sesión</Link>
       </p>
     </TarjetaCuenta>
   );

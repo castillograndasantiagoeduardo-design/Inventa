@@ -81,7 +81,7 @@ export function MarcaEmpresaCard() {
                 activarPaletaEmpresa(colorPrincipal);
                 toast.info('Tema «Mi empresa» aplicado en el panel.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-brand-600 dark:text-brand-300 hover:text-text transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl superficie-control text-xs font-medium text-brand-600 dark:text-brand-300 hover:text-text transition-colors cursor-pointer pointer-coarse:min-h-11"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Aplicar color del logo

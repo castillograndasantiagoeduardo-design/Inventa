@@ -90,11 +90,11 @@ export function MiCuentaView() {
         <div className="flex flex-wrap gap-3">
           {cuenta.empresaId !== null && (
             // Navegación completa: recarga la sesión del panel que abrió el login o el pago.
-            <a href="/dashboard" className={`${BOTON_PRIMARIO} !w-auto`}>
+            <a href="/dashboard" className={`inline-flex items-center pointer-coarse:min-h-11 ${BOTON_PRIMARIO} !w-auto`}>
               Ir a mi panel <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           )}
-          <button type="button" onClick={salir} className={`${BOTON_SECUNDARIO} inline-flex items-center gap-2`}>
+          <button type="button" onClick={salir} className={`pointer-coarse:min-h-11 ${BOTON_SECUNDARIO} inline-flex items-center gap-2`}>
             <LogOut className="size-4" aria-hidden="true" /> Cerrar sesión
           </button>
         </div>

@@ -13,6 +13,7 @@ import { InventaWordmark } from '@/components/panel/InventaWordmark';
 import type { SeccionLanding } from '../types/landing.types';
 import { BotonLanding } from './BotonLanding';
 import { BotonTema } from './BotonTema';
+import { LandingMenuMovil } from './LandingMenuMovil';
 
 const ENLACES: { id: SeccionLanding; etiqueta: string }[] = [
   { id: 'inicio', etiqueta: 'Inicio' },
@@ -54,13 +55,21 @@ export function LandingNavbar({
     return () => observador.disconnect();
   }, [fueraDeLanding]);
 
+  const hrefAccion = accion === 'mi-cuenta' ? '/cuenta' : '/registro';
+  const textoAccion = accion === 'mi-cuenta' ? 'Mi cuenta' : 'Crear cuenta';
+  // En < md los enlaces de sección y las acciones que no caben viajan al menú desplegable.
+  const accionesMovil = [
+    ...(!fueraDeLanding ? [{ href: '/acceso', etiqueta: 'Iniciar sesión' }] : []),
+    ...(accion !== 'ninguna' ? [{ href: hrefAccion, etiqueta: textoAccion, principal: true }] : []),
+  ];
+
   return (
     <header className="sticky top-0 z-40 px-4 sm:px-8 lg:px-16 pt-4 sm:pt-5">
       <nav
         aria-label="Navegación principal"
-        className="vidrio-fuerte flex items-center justify-between gap-4 rounded-2xl pl-4 pr-3 sm:pl-5 py-2.5"
+        className="vidrio-fuerte flex items-center justify-between gap-2 sm:gap-4 rounded-2xl pl-3 pr-2 sm:pl-5 sm:pr-3 py-2"
       >
-        <Link href={`${base}#inicio`} aria-label="Inventa, ir al inicio" className="flex items-center gap-2.5 shrink-0">
+        <Link href={`${base}#inicio`} aria-label="Inventa, ir al inicio" className="flex items-center gap-2.5 shrink-0 min-h-11 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
           <InventaLogo className="w-9 rounded-lg" />
           <InventaWordmark className="text-[26px] text-text" />
         </Link>
@@ -71,7 +80,7 @@ export function LandingNavbar({
               <a
                 href={`${base}#${id}`}
                 aria-current={activa === id ? 'true' : undefined}
-                className={`block rounded-[10px] px-3.5 py-2 font-sans text-sm font-medium transition-colors ${
+                className={`block rounded-[10px] px-3.5 py-2 pointer-coarse:py-3 font-sans text-sm font-medium transition-colors ${
                   activa === id ? 'superficie-control text-text' : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -84,17 +93,21 @@ export function LandingNavbar({
         <div className="flex items-center gap-2">
           <BotonTema />
           {!fueraDeLanding && (
-            <BotonLanding href="/acceso" variante="secundario" className="!px-4 !py-2.5">
+            <BotonLanding href="/acceso" variante="secundario" className="max-sm:hidden !px-4 !py-2.5">
               Iniciar sesión
             </BotonLanding>
           )}
           {accion !== 'ninguna' && (
             <span className="hidden sm:inline-flex">
-              <BotonLanding href={accion === 'mi-cuenta' ? '/cuenta' : '/registro'} className="!px-4 !py-2.5">
-                {accion === 'mi-cuenta' ? 'Mi cuenta' : 'Crear cuenta'}
+              <BotonLanding href={hrefAccion} className="!px-4 !py-2.5">
+                {textoAccion}
               </BotonLanding>
             </span>
           )}
+          <LandingMenuMovil
+            enlaces={ENLACES.map(({ id, etiqueta }) => ({ href: `${base}#${id}`, etiqueta, activo: activa === id }))}
+            acciones={accionesMovil}
+          />
         </div>
       </nav>
     </header>
