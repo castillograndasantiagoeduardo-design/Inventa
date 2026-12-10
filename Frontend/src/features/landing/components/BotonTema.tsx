@@ -35,7 +35,7 @@ export function BotonTema() {
       onClick={alternar}
       title={etiqueta}
       aria-label={etiqueta}
-      className="superficie-control grid size-10 place-items-center rounded-[10px] border border-border text-text-muted transition-colors hover:text-text hover:border-ambar/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      className="superficie-control grid size-10 pointer-coarse:size-11 place-items-center rounded-[10px] border border-border text-text-muted transition-colors hover:text-text hover:border-ambar/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
     >
       {modo === 'dark' ? (
         <Sun className="size-4 text-ambar" aria-hidden="true" />

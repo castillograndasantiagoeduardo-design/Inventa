@@ -28,13 +28,13 @@ function RecuperarPasswordContenido() {
       <LandingNavbar fueraDeLanding accion="crear-cuenta" />
 
       <main
-        className="flex-1 w-full flex items-center justify-center px-4 py-12"
+        className="flex-1 w-full flex items-center justify-center px-4 py-8 sm:py-12"
         aria-label="Recuperación de contraseña"
       >
         <GlassyOtpCard emailInicial={emailParam} />
       </main>
 
-      <footer className="pb-5 text-center font-sans text-xs text-text-muted tabular-nums">
+      <footer className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center font-sans text-xs text-text-muted tabular-nums">
         Inventa &copy; {new Date().getFullYear()} &mdash; Sistema de Seguridad y Autenticación Criptográfica
       </footer>
     </div>

@@ -23,6 +23,8 @@ import {
   INPUT,
   TITULO,
   TITULO_ACENTO,
+  BOTON_OJO,
+  OBJETIVO_TACTIL,
 } from '@/features/autenticacion/components/auth.estilos';
 import { suscripcionesService, rutaLogin } from '../api/suscripciones.service';
 import { TarjetaCuenta } from './CuentaShell';
@@ -111,7 +113,7 @@ export function RegistroCuentaForm() {
           <label htmlFor={`${id}-password`} className={`${ETIQUETA} mb-1.5`}>Contraseña</label>
           <div className={`flex items-center ${campo('password')}`}>
             <input id={`${id}-password`} type={verClave ? 'text' : 'password'} autoComplete="new-password" value={valores.password} onChange={(e) => cambiar('password', e.target.value)} className={INPUT} placeholder="Mínimo 8 caracteres" aria-invalid={!!errores.password} />
-            <button type="button" onClick={() => setVerClave((v) => !v)} aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="text-text-muted hover:text-brand-500 ml-2 transition-colors cursor-pointer">
+            <button type="button" onClick={() => setVerClave((v) => !v)} aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'} className={BOTON_OJO}>
               {verClave ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
@@ -133,7 +135,7 @@ export function RegistroCuentaForm() {
         />
 
         <div>
-          <label className="flex items-start gap-2 font-sans text-[13px] text-text-muted cursor-pointer select-none">
+          <label className="flex items-start gap-2 font-sans text-[13px] text-text-muted cursor-pointer select-none pointer-coarse:py-1">
             <input type="checkbox" checked={valores.aceptaTerminos} onChange={(e) => cambiar('aceptaTerminos', e.target.checked)} className="mt-0.5 size-4 accent-brand-600 cursor-pointer" />
             <span>Acepto los términos y condiciones y la política de tratamiento de datos.</span>
           </label>
@@ -147,7 +149,7 @@ export function RegistroCuentaForm() {
 
       <p className="mt-5 text-center font-sans text-[13px] text-text-muted">
         ¿Ya tienes cuenta?{' '}
-        <Link href={destino === '/cuenta' ? '/acceso' : rutaLogin(destino)} className={ENLACE}>Inicia sesión</Link>
+        <Link href={destino === '/cuenta' ? '/acceso' : rutaLogin(destino)} className={`${ENLACE} ${OBJETIVO_TACTIL}`}>Inicia sesión</Link>
       </p>
     </TarjetaCuenta>
   );

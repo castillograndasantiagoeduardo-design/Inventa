@@ -102,7 +102,7 @@ export function TwoFactorStep({ onSuccess }: TwoFactorStepProps) {
           type="button"
           onClick={cancelar}
           disabled={isSubmitting}
-          className="w-full text-center font-sans text-[13px] text-text-muted hover:text-text transition-colors cursor-pointer py-1"
+          className="w-full text-center font-sans text-[13px] text-text-muted hover:text-text transition-colors cursor-pointer py-1 pointer-coarse:min-h-11"
         >
           &larr; Volver al inicio de sesión
         </button>

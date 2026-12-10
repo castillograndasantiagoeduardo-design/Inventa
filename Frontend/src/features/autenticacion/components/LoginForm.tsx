@@ -26,6 +26,8 @@ import {
   SEPARADOR,
   TITULO,
   TITULO_ACENTO,
+  BOTON_OJO,
+  OBJETIVO_TACTIL,
 } from './auth.estilos';
 
 interface LoginFormProps {
@@ -123,7 +125,7 @@ export function LoginForm({
             <label htmlFor={passwordInputId} className={ETIQUETA}>
               Contraseña
             </label>
-            <a href="#recuperar" onClick={handleRecuperarPassword} className={`${ENLACE} !text-xs`}>
+            <a href="#recuperar" onClick={handleRecuperarPassword} className={`${ENLACE} pointer-coarse:py-2 pointer-coarse:-my-2 !text-xs`}>
               ¿Olvidaste?
             </a>
           </div>
@@ -144,7 +146,7 @@ export function LoginForm({
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              className="text-text-muted hover:text-brand-500 ml-2 transition-colors focus-visible:outline-none cursor-pointer"
+              className={BOTON_OJO}
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
@@ -169,13 +171,13 @@ export function LoginForm({
             />
             <label
               htmlFor={rememberCheckboxId}
-              className="font-sans text-[13px] text-text-muted select-none cursor-pointer hover:text-text transition-colors"
+              className={`font-sans text-[13px] text-text-muted select-none cursor-pointer hover:text-text transition-colors ${OBJETIVO_TACTIL}`}
             >
               Recordar (30 días)
             </label>
           </div>
 
-          <a href="/recuperar-password" className={ENLACE}>
+          <a href="/recuperar-password" className={`${ENLACE} ${OBJETIVO_TACTIL}`}>
             ¿Olvidaste tu clave?
           </a>
         </div>
