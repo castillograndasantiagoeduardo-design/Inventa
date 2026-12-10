@@ -32,6 +32,13 @@ terminar() {
 }
 trap 'terminar; exit 0' TERM INT
 
+# Render puede entregar el contenedor con un límite de archivos abiertos enorme (nofile ≈ 1e9);
+# MySQL 8 reserva memoria en proporción a ese límite y, con 512 MB, el kernel lo mata (OOM)
+# durante la inicialización de InnoDB sin dejar ningún error. Se fija un límite razonable.
+ulimit -n 65536 2>/dev/null || true
+MEMORIA_LIMITE="$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo desconocida)"
+log "Límites del contenedor: nofile=$(ulimit -n), memoria=${MEMORIA_LIMITE}"
+
 # --- 1. MySQL ------------------------------------------------------------------
 if [[ ! -d "$DATADIR/mysql" ]]; then
   log "Datadir vacío: inicializando y sembrando la base (lento; normalmente ocurre en el build)."
@@ -47,7 +54,12 @@ for i in $(seq 1 180); do
     log "MySQL listo (${i}s)."
     break
   fi
-  if ! kill -0 "$MYSQL_PID" 2>/dev/null; then log "ERROR: mysqld terminó durante el arranque"; exit 1; fi
+  if ! kill -0 "$MYSQL_PID" 2>/dev/null; then
+    wait "$MYSQL_PID"
+    codigo_mysql=$?
+    log "ERROR: mysqld terminó durante el arranque (código ${codigo_mysql}; 137 = SIGKILL, normalmente memoria agotada)"
+    exit 1
+  fi
   sleep 1
 done
 if ! mysqladmin --socket="$SOCKET" -uroot ping --silent 2>/dev/null; then
